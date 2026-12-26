@@ -4191,6 +4191,13 @@ MonoBehaviour:
       y: 0
       width: 0.21999997
       height: 0.99
+  - guest: {fileID: 4072654690456155098, guid: a0f38047f08be284db8c36eb28b5a15b, type: 3}
+    visible:
+      serializedVersion: 2
+      x: 0.02
+      y: 0
+      width: 0.98
+      height: 0.85
   window: {fileID: 292612921}
   guestButtons:
   - {fileID: 282559005}

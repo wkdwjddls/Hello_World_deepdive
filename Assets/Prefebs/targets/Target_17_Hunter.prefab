@@ -181,7 +181,7 @@ MonoBehaviour:
   mouthPoint: {x: 0.013, y: 0.181}
   leftEyePoint: {x: -0.04, y: 0.248}
   rightEyePoint: {x: 0.053, y: 0.248}
-  breathAmount: 0.006
+  breathAmount: 0.004
   hopHeight: 0.35
   shakeWidth: 0.09
   sinkDepth: 0.22

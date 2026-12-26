@@ -6,7 +6,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
-/// <summary>화면에 펼쳐진 타로카드 한 장. 뒤집힌 채 날아와 앞면으로 뒤집히고, 마우스를 올리면 떠오른다.</summary>
+/// <summary>화면에 펼쳐진 타로카드 한 장. 뒤집힌 채 날아와 앞면으로 뒤집히고, 마우스를 올리면 떠오르며 금박이 반짝인다.</summary>
 public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
 {
     private const float DealDuration = 0.5f;
@@ -20,7 +20,12 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
     private const float FloatHeight = 6f;
     private const float FloatSpeed = 1.5f;
     // 저주가 걸릴 때 빛이 깜빡이는 빠르기
-    private const float PresentPulse = 7f;
+    private const float PresentPulse = 4f;
+    // 금박에 빛이 스치는 시간과, 마우스를 올려 둔 동안 다시 스치기까지의 시간(초)
+    private const float SweepDuration = 0.9f;
+    private const float SweepInterval = 1.9f;
+
+    private static readonly int Sweep = Shader.PropertyToID("_Sweep");
 
     [Tooltip("움직이는 카드. 이 오브젝트는 제자리에 남아 마우스를 받는다")]
     [SerializeField] private RectTransform body;
@@ -28,11 +33,18 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
     [SerializeField] private GameObject front;
     [SerializeField] private GameObject back;
     [SerializeField] private Image glow;
+    [Tooltip("마우스를 올렸을 때의 빛")]
+    [SerializeField] private Color hoverGlow = Color.yellow;
+    [Tooltip("골라서 저주가 걸릴 때의 빛")]
+    [SerializeField] private Color presentGlow = Color.magenta;
+    [Tooltip("UI/CardFoil 셰이더를 쓰는 금박 그림들. 빛줄기가 함께 스친다")]
+    [SerializeField] private Image[] foils;
     [Tooltip("카드가 날아오는 곳과 버려지는 곳 (화면 가운데 기준)")]
     [SerializeField] private Vector2 deckPosition = new Vector2(0f, -950f);
 
     [Header("앞면")]
     [SerializeField] private Image art;
+    [SerializeField] private Image sign;
     [SerializeField] private TMP_Text numeralText;
     [SerializeField] private TMP_Text nameText;
     [SerializeField] private TMP_Text titleText;
@@ -41,6 +53,8 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
     private bool isHovered;
     private bool isPresented;
     private float hover;
+    private Material foil;
+    private float sweepTime = float.PositiveInfinity;
 
     public TarotCard Card { get; private set; }
 
@@ -53,6 +67,21 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
 
     // 화면 가운데에서 본 이 카드의 자리. body의 위치는 이 자리를 기준으로 한다.
     private Vector2 Home => ((RectTransform)transform).anchoredPosition;
+
+    private void Awake()
+    {
+        // 카드마다 따로 반짝이도록 머티리얼을 복사해서 쓴다.
+        foil = new Material(foils[0].material);
+        foreach (Image image in foils)
+        {
+            image.material = foil;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        Destroy(foil);
+    }
 
     /// <summary>카드 없이 자리를 비운다.</summary>
     public void Hide()
@@ -72,17 +101,19 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
     {
         Card = card;
         art.sprite = card.Art;
+        sign.sprite = card.Sign;
         numeralText.text = card.Numeral;
-        nameText.text = card.CardName;
+        nameText.text = $"{card.CardName}  ·  {card.SignName}";
         titleText.text = card.Title;
         descriptionText.text = card.Description;
         StartCoroutine(DealRoutine());
     }
 
-    /// <summary>고른 카드. 화면 가운데로 나와 붉게 빛난다.</summary>
+    /// <summary>고른 카드. 화면 가운데로 나와 저주의 빛을 낸다.</summary>
     public void Present()
     {
         isPresented = true;
+        sweepTime = 0f;
         transform.SetAsLastSibling();
         StartCoroutine(Move(Vector2.zero, -Home, 1f, PresentScale, 0f, LeaveDuration));
     }
@@ -124,6 +155,7 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
         }
         ShowSide(true);
         body.localScale = Vector3.one;
+        sweepTime = 0f;
         IsMoving = false;
     }
 
@@ -160,7 +192,10 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
         bool isRaised = isHovered && IsSelectable;
         hover = Mathf.MoveTowards(hover, isRaised ? 1f : 0f, HoverSpeed * Time.unscaledDeltaTime);
         float light = isPresented ? 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * PresentPulse) : hover;
-        glow.color = new Color(glow.color.r, glow.color.g, glow.color.b, light);
+        Color color = isPresented ? presentGlow : hoverGlow;
+        color.a *= light;
+        glow.color = color;
+        UpdateFoil(isRaised || isPresented);
 
         if (IsSelectable && !IsMoving)
         {
@@ -169,6 +204,16 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
             body.anchoredPosition = Vector2.up * (drift + HoverLift * raised);
             body.localScale = Vector3.one * Mathf.Lerp(1f, HoverScale, raised);
         }
+    }
+
+    private void UpdateFoil(bool repeats)
+    {
+        sweepTime += Time.unscaledDeltaTime;
+        if (repeats && sweepTime >= SweepInterval)
+        {
+            sweepTime = 0f;
+        }
+        foil.SetFloat(Sweep, Mathf.Clamp01(sweepTime / SweepDuration));
     }
 
     private void ShowSide(bool isFront)

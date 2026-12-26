@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// 책상 위 컨닝 도구들을 관리한다. 도구를 누르면 화면 아래에 크게 나타나고, 빈 곳을 누르거나 화면 어디서든 우클릭하면 내려놓는다. 질문이 바뀌면 대답 조각을 섞어 컨닝마다 숨기고,
+/// 책상 위 컨닝 도구들을 관리한다. 도구를 누르면 화면 아래에 크게 나타나고, 빈 곳을 누르거나 화면 어디서든 우클릭하거나, 스페이스바를 누르면 내려놓는다. 질문이 바뀌면 대답 조각을 섞어 컨닝마다 숨기고,
 /// 찾은 조각은 문장 조합(SentencePuzzle)으로 넘긴다. 고서에서는 조각을 여러 개 얻으므로, 어느 조각이 어디서 나올지는 찾는 순서에 따라 달라진다.
 /// </summary>
 public class CheatDesk : MonoBehaviour
@@ -82,7 +82,8 @@ public class CheatDesk : MonoBehaviour
     private void Update()
     {
         bool isRightClicked = Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
-        if (isRightClicked && openGame != null && !GameClock.IsPaused)
+        bool isSpacePressed = Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
+        if ((isRightClicked || isSpacePressed) && openGame != null && !GameClock.IsPaused)
         {
             PutDownByPlayer();
         }

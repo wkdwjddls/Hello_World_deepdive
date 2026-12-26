@@ -14,6 +14,9 @@ public class TarotCard : ScriptableObject
     [SerializeField] private string numeral;
     [SerializeField] private string cardName;
     [SerializeField] private Sprite art;
+    [Tooltip("점성술에서 이 카드에 대응하는 별자리나 행성의 기호")]
+    [SerializeField] private Sprite sign;
+    [SerializeField] private string signName;
     [SerializeField] private string title;
     [SerializeField, TextArea(2, 3)] private string description;
 
@@ -22,6 +25,8 @@ public class TarotCard : ScriptableObject
     public string Numeral => numeral;
     public string CardName => cardName;
     public Sprite Art => art;
+    public Sprite Sign => sign;
+    public string SignName => signName;
 
     /// <summary>저주를 한마디로 나타낸 말.</summary>
     public string Title => title;

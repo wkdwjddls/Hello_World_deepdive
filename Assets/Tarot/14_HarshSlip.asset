@@ -19,6 +19,8 @@ MonoBehaviour:
   numeral: XII
   cardName: "\uB9E4\uB2EC\uB9B0 \uC0AC\uB78C"
   art: {fileID: 21300000, guid: 9bb62a6187a533e4fb841d36109b699d, type: 3}
+  sign: {fileID: 21300000, guid: 72fe9b72210bb154196f10b92763193d, type: 3}
+  signName: "\uD574\uC655\uC131"
   title: "\uBF08\uC544\uD508 \uC2E4\uC218"
   description: "\uC2E4\uC218\uD560 \uB54C \uC624\uB974\uB294\n\uC758\uC2EC\uB3C4\uAC00
     1.5\uBC30\uAC00 \uB41C\uB2E4"

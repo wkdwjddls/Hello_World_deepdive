@@ -193,14 +193,14 @@ MonoBehaviour:
   sleepy: {fileID: 21300000, guid: 8b39555757193bc46a3605cda943fae8, type: 3}
   sleep: {fileID: 21300000, guid: 80f871215a8f47ce8274fae02b096830, type: 3}
   happy: {fileID: 21300000, guid: 0ee9caeeca6c74047a309da6b14a911e, type: 3}
-  away: {fileID: 21300000, guid: 8b39555757193bc46a3605cda943fae8, type: 3}
-  blink: {fileID: 21300000, guid: dc7b22779dad08c4bad0ade0cddb3ba7, type: 3}
-  canBlink: 1
+  away: {fileID: 21300000, guid: 8902fb598cfed034aa0c7894c9d7ac19, type: 3}
+  blink: {fileID: 0}
+  canBlink: 0
   markPoint: {x: 0.2, y: 0.34}
   mouthPoint: {x: 0.03, y: 0.14}
   leftEyePoint: {x: -0.07, y: 0.17}
   rightEyePoint: {x: 0.06, y: 0.17}
-  breathAmount: 0.006
+  breathAmount: 0.004
   hopHeight: 0.35
   shakeWidth: 0.09
   sinkDepth: 0.22

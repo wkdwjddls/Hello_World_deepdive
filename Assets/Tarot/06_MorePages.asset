@@ -18,5 +18,7 @@ MonoBehaviour:
   numeral: V
   cardName: "\uAD50\uD669"
   art: {fileID: 21300000, guid: 8ae01055890205a4985e848d019604b6, type: 3}
+  sign: {fileID: 21300000, guid: af0b45a163154394784d6fe5c54eff78, type: 3}
+  signName: "\uD669\uC18C\uC790\uB9AC"
   title: "\uB450\uAEBC\uC6CC\uC9C4 \uACE0\uC11C"
   description: "\uACE0\uC11C\uC758 \uCABD\uC218\uAC00\n20\uCABD \uB298\uC5B4\uB09C\uB2E4"

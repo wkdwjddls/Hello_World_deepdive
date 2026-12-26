@@ -19,6 +19,8 @@ MonoBehaviour:
   numeral: XVII
   cardName: "\uBCC4"
   art: {fileID: 21300000, guid: cfab45c3e8a10544886e73362376185e, type: 3}
+  sign: {fileID: 21300000, guid: 8a6056f0706ec7d419f9c03c6ad54608, type: 3}
+  signName: "\uBB3C\uBCD1\uC790\uB9AC"
   title: "\uB9CE\uC544\uC9C4 \uBCC4"
   description: "\uB9DD\uC6D0\uACBD\uC5D0 \uBCC4\uC774 \uB354 \uB9CE\uC740\n\uBCC4\uC790\uB9AC\uAC00
     \uB098\uD0C0\uB09C\uB2E4"

@@ -111,7 +111,7 @@ public class GuestExpression : MonoBehaviour
     [SerializeField] private Vector2 rightEyePoint = new Vector2(0.06f, 0.17f);
 
     [Header("몸짓")]
-    [SerializeField, Min(0f)] private float breathAmount = 0.006f;
+    [SerializeField, Min(0f)] private float breathAmount = 0.004f;
     [SerializeField, Min(0f)] private float hopHeight = 0.35f;
     [SerializeField, Min(0f)] private float shakeWidth = 0.09f;
     [Tooltip("졸거나 잘 때 고개와 몸이 처지는 거리")]

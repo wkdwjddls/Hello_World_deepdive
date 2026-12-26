@@ -18,6 +18,8 @@ MonoBehaviour:
   numeral: VI
   cardName: "\uC5F0\uC778"
   art: {fileID: 21300000, guid: 4638deff55cfd624988be595ad3fd05a, type: 3}
+  sign: {fileID: 21300000, guid: dcc1c6cd6ba0b1c4bbad04a58ecaa267, type: 3}
+  signName: "\uC30D\uB465\uC774\uC790\uB9AC"
   title: "\uC131\uAE09\uD55C \uC190\uB2D8"
   description: "\uC190\uB2D8\uC774 \uCE68\uBB35\uC744 \uACAC\uB514\uB294\n\uC2DC\uAC04\uC774
     \uC808\uBC18\uC774 \uB41C\uB2E4"

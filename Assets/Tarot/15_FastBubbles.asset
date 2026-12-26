@@ -18,5 +18,7 @@ MonoBehaviour:
   numeral: 0
   cardName: "\uAD11\uB300"
   art: {fileID: 21300000, guid: cbd596a923519314aa34576afff63508, type: 3}
+  sign: {fileID: 21300000, guid: c5d45f03ef52bbb4c8347789df3aee6a, type: 3}
+  signName: "\uCC9C\uC655\uC131"
   title: "\uBE68\uB77C\uC9C4 \uBC29\uC6B8"
   description: "\uB300\uB2F5 \uBC29\uC6B8\uC774\n1.8\uBC30 \uBE60\uB974\uAC8C \uB5A0\uB2E4\uB2CC\uB2E4"
