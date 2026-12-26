@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ccbbd882e8418786d34dd37f774915c, type: 3}
+  m_Name: 06_MorePages
+  m_EditorClassIdentifier: Assembly-CSharp::TarotCard
+  kind: 5
+  amount: 20
+  amountNote: "\uB298\uC5B4\uB098\uB294 \uCABD\uC218 (\uC9DD\uC218)"
+  numeral: V
+  cardName: "\uAD50\uD669"
+  art: {fileID: 21300000, guid: 8ae01055890205a4985e848d019604b6, type: 3}
+  title: "\uB450\uAEBC\uC6CC\uC9C4 \uACE0\uC11C"
+  description: "\uACE0\uC11C\uC758 \uCABD\uC218\uAC00\n20\uCABD \uB298\uC5B4\uB09C\uB2E4"

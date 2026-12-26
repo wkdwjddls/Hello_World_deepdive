@@ -1290,7 +1290,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4288456602
   m_fontColor: {r: 0.6039216, g: 0.654902, b: 0.6117647, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -1303,7 +1303,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -1649,8 +1649,8 @@ MonoBehaviour:
         \uBB34\uC5C7\uC744 \uD574\uB3C4 \uB4E4\uD0A4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
     - icon: {fileID: 21300000, guid: f108509e662d47c4dbf41f15e1abb4ae, type: 3}
       title: "\uACE0\uC591\uC774 \uBA39\uC774"
-      text: "\uB204\uB974\uBA74 \uC7A0\uC2DC \uB4A4 \uACE0\uC591\uC774\uAC00 \uCC3E\uC544\uC640\n\uC190\uB2D8\uC758
-        \uC2DC\uC120\uC744 \uBE7C\uC557\uC2B5\uB2C8\uB2E4."
+      text: "\uC758\uC2EC\uB3C4\uAC00 50% \uC774\uC0C1\uC77C \uB54C \uB204\uB974\uBA74\n\uACE0\uC591\uC774\uAC00
+        \uCC3E\uC544\uC640 \uC2DC\uC120\uC744 \uBE7C\uC557\uC2B5\uB2C8\uB2E4."
     - icon: {fileID: 21300000, guid: 0c0cb70e7b0081f40a29b7e00ea0aced, type: 3}
       title: "\uB3C4\uAD6C \uB0B4\uB824\uB193\uAE30"
       text: "\uAEBC\uB0B8 \uB3C4\uAD6C\uC758 \uBC14\uAE65\uC744 \uB204\uB974\uBA74
@@ -2176,7 +2176,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 138, y: 316}
+  m_AnchoredPosition: {x: 142, y: 190}
   m_SizeDelta: {x: 700, y: 190}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &330887305
@@ -3189,7 +3189,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 144, y: 110}
+  m_AnchoredPosition: {x: 142, y: -33}
   m_SizeDelta: {x: 480, y: 108}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &506682848
@@ -3720,7 +3720,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 392, y: -22}
+  m_AnchoredPosition: {x: 390, y: -165.00003}
   m_SizeDelta: {x: 232, y: 84}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &581299768
@@ -4448,7 +4448,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4291617254
   m_fontColor: {r: 0.9019608, g: 0.88235295, b: 0.8, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -4461,7 +4461,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -4585,7 +4585,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4288466902
   m_fontColor: {r: 0.8392157, g: 0.8117647, b: 0.6117647, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -4598,7 +4598,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -6190,7 +6190,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 144, y: -22}
+  m_AnchoredPosition: {x: 142, y: -165.00003}
   m_SizeDelta: {x: 232, y: 84}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &963428234
@@ -11873,7 +11873,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 392, y: -122}
+  m_AnchoredPosition: {x: 390, y: -265.00003}
   m_SizeDelta: {x: 232, y: 84}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1807976786
@@ -12779,7 +12779,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 144, y: -122}
+  m_AnchoredPosition: {x: 142, y: -265.00003}
   m_SizeDelta: {x: 232, y: 84}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1997154643

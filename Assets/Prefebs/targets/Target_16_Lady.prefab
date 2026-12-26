@@ -190,8 +190,8 @@ MonoBehaviour:
   suspicious: {fileID: 21300000, guid: 8b39555757193bc46a3605cda943fae8, type: 3}
   sigh: {fileID: 21300000, guid: 8902fb598cfed034aa0c7894c9d7ac19, type: 3}
   thinking: {fileID: 21300000, guid: 23bb1edaf196f4d41bd9b7ffb232b6dd, type: 3}
-  sleepy: {fileID: 21300000, guid: 83302b4de03d7674c8ab9cbaea0c7445, type: 3}
-  sleep: {fileID: 21300000, guid: dc7b22779dad08c4bad0ade0cddb3ba7, type: 3}
+  sleepy: {fileID: 21300000, guid: dc7b22779dad08c4bad0ade0cddb3ba7, type: 3}
+  sleep: {fileID: 21300000, guid: 80f871215a8f47ce8274fae02b096830, type: 3}
   happy: {fileID: 21300000, guid: 0ee9caeeca6c74047a309da6b14a911e, type: 3}
   away: {fileID: 21300000, guid: dc7b22779dad08c4bad0ade0cddb3ba7, type: 3}
   canBlink: 1

@@ -34,6 +34,9 @@ public class TargetDisplay : MonoBehaviour
     /// <summary>이번 판에 등장하는 손님의 수.</summary>
     public int GuestCount => roster.Length;
 
+    /// <summary>아직 등장하지 않은 손님이 있는지 여부.</summary>
+    public bool HasNext => nextIndex < roster.Length;
+
     /// <summary>손님이 다 사라졌을 때 호출된다.</summary>
     public event Action TargetLeft;
 
@@ -63,7 +66,7 @@ public class TargetDisplay : MonoBehaviour
             TargetLeft?.Invoke();
         }
 
-        if (nextIndex >= roster.Length)
+        if (!HasNext)
         {
             TargetChanged?.Invoke(null);
             yield break;

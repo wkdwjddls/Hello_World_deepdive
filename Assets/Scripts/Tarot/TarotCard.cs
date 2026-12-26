@@ -1,0 +1,29 @@
+using UnityEngine;
+
+/// <summary>타로카드 한 장. 고르면 다음 손님부터 저주가 걸린다.</summary>
+[CreateAssetMenu(menuName = "Tarot Card")]
+public class TarotCard : ScriptableObject
+{
+    [SerializeField] private DebuffKind kind;
+    [Tooltip("저주의 세기. 뜻은 아래 메모에 있다. 바꾸면 설명의 숫자도 함께 고친다")]
+    [SerializeField] private float amount = 1f;
+    [Tooltip("amount의 뜻 (개발자용 메모)")]
+    [SerializeField] private string amountNote;
+
+    [Header("카드에 보이는 것")]
+    [SerializeField] private string numeral;
+    [SerializeField] private string cardName;
+    [SerializeField] private Sprite art;
+    [SerializeField] private string title;
+    [SerializeField, TextArea(2, 3)] private string description;
+
+    public DebuffKind Kind => kind;
+    public float Amount => amount;
+    public string Numeral => numeral;
+    public string CardName => cardName;
+    public Sprite Art => art;
+
+    /// <summary>저주를 한마디로 나타낸 말.</summary>
+    public string Title => title;
+    public string Description => description;
+}

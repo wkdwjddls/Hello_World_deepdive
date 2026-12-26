@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ccbbd882e8418786d34dd37f774915c, type: 3}
+  m_Name: 05_Ink
+  m_EditorClassIdentifier: Assembly-CSharp::TarotCard
+  kind: 4
+  amount: 4
+  amountNote: "\uD55C\uAEBC\uBC88\uC5D0 \uB0A8\uC544 \uC788\uB294 \uC5BC\uB8E9\uC758
+    \uC218"
+  numeral: XV
+  cardName: "\uC545\uB9C8"
+  art: {fileID: 21300000, guid: f127bbc5c38dcbe478b99641fba7368f, type: 3}
+  title: "\uD654\uBA74\uC744 \uAC00\uB9AC\uB294 \uBA39\uBB3C"
+  description: "\uBA39\uBB3C\uC774 \uD280\uC5B4\n\uD654\uBA74 \uACF3\uACF3\uC744
+    \uAC00\uB9B0\uB2E4"

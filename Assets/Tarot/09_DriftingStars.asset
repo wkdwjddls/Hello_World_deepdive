@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ccbbd882e8418786d34dd37f774915c, type: 3}
+  m_Name: 09_DriftingStars
+  m_EditorClassIdentifier: Assembly-CSharp::TarotCard
+  kind: 8
+  amount: 22
+  amountNote: "\uBCC4\uC774 \uC81C\uC790\uB9AC\uC5D0\uC11C \uBC97\uC5B4\uB098\uB294
+    \uAC70\uB9AC"
+  numeral: XVIII
+  cardName: "\uB2EC"
+  art: {fileID: 21300000, guid: 5f96dd925ef49134fb59e0bd901f032a, type: 3}
+  title: "\uC6C0\uC9C1\uC774\uB294 \uBCC4"
+  description: "\uB9DD\uC6D0\uACBD \uC18D \uBCC4\uB4E4\uC774\n\uC870\uAE08\uC529
+    \uC6C0\uC9C1\uC778\uB2E4"

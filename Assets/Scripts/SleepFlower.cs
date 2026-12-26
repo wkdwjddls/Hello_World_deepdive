@@ -63,7 +63,7 @@ public class SleepFlower : MonoBehaviour
     {
         if (Current != State.Bloom)
         {
-            timeLeft -= Time.deltaTime;
+            timeLeft -= Time.deltaTime / Debuffs.Amount(DebuffKind.SlowFlower, 1f);
             if (timeLeft <= 0f)
             {
                 Grow();

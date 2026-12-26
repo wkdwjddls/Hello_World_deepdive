@@ -24,19 +24,22 @@ public class TimeBar : MonoBehaviour
     [SerializeField] private Color normalColor = Color.white;
     [SerializeField] private Color warningColor = Color.red;
 
+    // 저주까지 셈한, 이번 손님의 제한 시간
+    private float limit;
+
     /// <summary>남은 시간(초).</summary>
     public float Remaining { get; private set; }
 
     /// <summary>남은 시간의 비율 (0 ~ 1).</summary>
-    public float Ratio => Mathf.Clamp01(Remaining / timeLimit);
+    public float Ratio => Mathf.Clamp01(Remaining / limit);
 
     /// <summary>남은 시간이 얼마 없는지 여부.</summary>
-    public bool IsWarning => Remaining <= timeLimit * warningRatio;
+    public bool IsWarning => Remaining <= limit * warningRatio;
 
     private void Awake()
     {
         display.TargetChanged += OnTargetChanged;
-        Remaining = timeLimit;
+        Remaining = limit = timeLimit;
         Refresh();
     }
 
@@ -63,7 +66,8 @@ public class TimeBar : MonoBehaviour
     private void OnTargetChanged(Target target)
     {
         gameObject.SetActive(target != null);
-        Remaining = target != null ? timeLimit : 0f;
+        limit = timeLimit * Debuffs.Amount(DebuffKind.ShortTime, 1f);
+        Remaining = target != null ? limit : 0f;
         Refresh();
     }
 

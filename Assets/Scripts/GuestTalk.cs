@@ -64,7 +64,7 @@ public class GuestTalk : MonoBehaviour
     public Phase Current { get; private set; }
 
     /// <summary>침묵이 너무 길어 의심받고 있는지 여부.</summary>
-    public bool IsSilent => silence >= silenceLimit && CountsSilence;
+    public bool IsSilent => silence >= silenceLimit * Patience && CountsSilence;
 
     /// <summary>강제로 말을 거는 중이라 꼭 질문을 골라야 하는지 여부.</summary>
     public bool MustChoose => menu.IsForced;
@@ -80,6 +80,8 @@ public class GuestTalk : MonoBehaviour
     /// <summary>스킬 체크 실패나 긴 침묵으로 손님을 놀라게 했을 때 호출된다.</summary>
     public event Action Startled;
 
+    // 저주에 걸리면 손님이 침묵을 덜 참는다.
+    private static float Patience => Debuffs.Amount(DebuffKind.Impatient, 1f);
     private bool HasTopic => target != null && target.Topics.Count > 0;
     private bool CountsSilence => HasTopic && Current == Phase.None && !menu.IsOpen && !judge.IsReacting && !gaze.IsOccupied;
     private TalkTopic Topic => target.Topics[topicIndex % target.Topics.Count];
@@ -107,7 +109,7 @@ public class GuestTalk : MonoBehaviour
         if (CountsSilence)
         {
             silence += Time.deltaTime;
-            if (silence >= forcedTalkLimit && !desk.IsRevealing)
+            if (silence >= forcedTalkLimit * Patience && !desk.IsRevealing)
             {
                 BreakSilence();
             }
@@ -169,7 +171,7 @@ public class GuestTalk : MonoBehaviour
             return;
         }
 
-        suspicion.Add(missPenalty);
+        suspicion.Add(missPenalty * Debuffs.Amount(DebuffKind.HarshSlip, 1f));
         if (HasTopic)
         {
             ForceTalk(TalkReason.Startled);

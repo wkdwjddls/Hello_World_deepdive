@@ -5,10 +5,10 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 지구본 컨닝. 지구본을 드래그해 계속 돌리다 보면 뒤쪽에서 단어가 나타나 앞으로 돌아온다.
-/// 돌리는 도중에 스킬 체크가 나오며, 통과해야 계속 돌릴 수 있다.
+/// 지구본 컨닝. 한 번 드래그해 돌리면 스스로 계속 돈다. 도는 동안 나오는 스킬 체크를 정해진 횟수만큼 맞히면
+/// 느려지면서 뒤쪽에서 단어가 나타나 앞으로 돌아온다.
 /// </summary>
-public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDragHandler
 {
     private static readonly int RotationId = Shader.PropertyToID("_Rotation");
 
@@ -19,14 +19,22 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     private const float CenteringSpeed = 60f;
 
     // 가장 빠르게 돌 때 덜컹거리는 각도와, 바람이 날리는 간격(초)
-    private const float RattleAngle = 1.6f;
+    private const float RattleAngle = 0.8f;
     private const float WindInterval = 0.07f;
 
-    [Tooltip("단어가 나타날 때까지 돌려야 하는 각도 (360 = 한 바퀴)")]
-    [SerializeField, Min(0f)] private float requiredDegrees = 720f;
-    [Tooltip("손을 뗀 뒤 회전이 느려지는 정도. 클수록 빨리 멈춘다")]
-    [SerializeField, Min(0f)] private float friction = 1.2f;
-    [SerializeField, Min(0f)] private float maxSpeed = 720f;
+    // 돌리는 방향을 알려 주는 안내가 흔들리는 너비와 빠르기
+    private const float HintSway = 26f;
+    private const float HintSpeed = 3.2f;
+
+    // 이만큼(도) 끌면 스스로 돌기 시작한다.
+    private const float StartDegrees = 25f;
+
+    [Tooltip("스스로 도는 속도 (초당 각도, 360 = 1초에 한 바퀴)")]
+    [SerializeField, Min(1f)] private float spinSpeed = 1080f;
+    [Tooltip("단어가 앞으로 돌아올 때의 속도 (초당 각도)")]
+    [SerializeField, Min(1f)] private float revealSpeed = 270f;
+    [Tooltip("빨라지거나 느려지는 정도 (초당 속도의 변화)")]
+    [SerializeField, Min(1f)] private float acceleration = 2400f;
     [Tooltip("빠르게 돌 때 옆으로 날리는 바람")]
     [SerializeField] private ParticleStyle wind;
     [Tooltip("UI/Globe 셰이더를 쓰는 지구본 그림")]
@@ -37,28 +45,42 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
 
     [Header("스킬 체크")]
     [SerializeField] private SkillCheck skillCheck;
-    [Tooltip("단어가 나타날 때까지 나오는 횟수")]
-    [SerializeField, Min(0)] private int checkCount = 2;
-    [Tooltip("실패했을 때 다시 돌려야 하는 각도")]
-    [SerializeField, Min(0f)] private float missSetback = 90f;
+    [Tooltip("단어가 나타날 때까지 맞혀야 하는 횟수")]
+    [SerializeField, Min(0)] private int checkCount = 3;
+    [Tooltip("돌기 시작한 뒤 첫 스킬 체크가 나오기까지의 시간(초). 성공하면 다음 것은 바로 이어서 나온다")]
+    [SerializeField, Min(0f)] private float checkInterval = 0.8f;
     [Tooltip("성공했을 때 터지는 빛")]
     [SerializeField] private ParticleStyle checkBurst;
+    [Tooltip("맞힌 횟수를 보여주는 구슬. 맞힐 때마다 하나씩 켜진다")]
+    [SerializeField] private Image[] checkMarks;
+    [SerializeField] private Color passedColor = Color.green;
+    [SerializeField] private Color waitingColor = Color.gray;
+
+    [Header("안내와 소리")]
+    [Tooltip("아직 돌리지 않았을 때 좌우로 흔들리며 돌리는 방향을 알려 준다")]
+    [SerializeField] private RectTransform dragHint;
+    [SerializeField] private LoopSound spinSound;
+    [Tooltip("스킬 체크를 맞힌 소리. 맞힐수록 높아진다")]
+    [SerializeField] private AudioClip hitSound;
+    [SerializeField] private AudioClip missSound;
 
     private Material material;
     private float rotation;
     private float speed;
-    private float turned;
+    private float dragged;
+    private float nextCheck;
+    // 도는 방향 (1 또는 -1). 돌고 있지 않으면 0.
+    private float direction;
     private float shownSpeed;
     private float nextWind;
     private float wordAngle;
     private int passedChecks;
     private bool isWordOut;
-    private bool isDragging;
 
     /// <summary>스킬 체크에 실패했을 때 호출된다.</summary>
     public event Action CheckMissed;
 
-    private float NextCheckAt => requiredDegrees * (passedChecks + 1) / (checkCount + 1);
+    private bool IsSpinning => direction != 0f;
     private float Radius => globe.rectTransform.rect.width * 0.5f;
 
     private void Awake()
@@ -78,8 +100,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     private void OnDisable()
     {
         skillCheck.Cancel();
-        isDragging = false;
-        speed = 0f;
+        Stop();
         shownSpeed = 0f;
         transform.localRotation = Quaternion.identity;
     }
@@ -87,15 +108,21 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     protected override void OnPrepare()
     {
         rotation = 0f;
-        speed = 0f;
-        turned = 0f;
+        Stop();
         passedChecks = 0;
+        RefreshMarks();
         skillCheck.Cancel();
         isWordOut = false;
         Refresh();
     }
 
     protected override void OnPieceChanged() => wordText.text = Piece;
+
+    private void Stop()
+    {
+        direction = 0f;
+        speed = 0f;
+    }
 
     public void OnPointerDown(PointerEventData eventData)
     {
@@ -104,65 +131,111 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
 
     private void OnCheckFinished(bool isSuccess)
     {
+        nextCheck = checkInterval;
         if (isSuccess)
         {
             passedChecks++;
+            RefreshMarks();
+            checkMarks[Mathf.Min(passedChecks, checkMarks.Length) - 1].GetComponent<UiSpring>().Punch(8f);
+            PlaySound(hitSound, 1f + 0.15f * (passedChecks - 1));
             spring.Punch(1f);
             particles.Emit(globe.transform.position, checkBurst);
+            if (passedChecks < checkCount)
+            {
+                skillCheck.Continue();
+            }
         }
         else
         {
-            turned = Mathf.Max(0f, turned - missSetback);
+            PlaySound(missSound);
             CheckMissed?.Invoke();
         }
     }
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        isDragging = true;
+        dragged = 0f;
     }
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (GameClock.IsPaused || skillCheck.IsRunning)
+        if (GameClock.IsPaused || IsFound || IsSpinning)
         {
             return;
         }
 
         float degrees = -DragDelta(globe.rectTransform, eventData).x / Radius * Mathf.Rad2Deg;
-        speed = Mathf.Clamp(degrees / Mathf.Max(Time.deltaTime, 0.001f), -maxSpeed, maxSpeed);
+        dragged += degrees;
         Rotate(degrees);
+        if (Mathf.Abs(dragged) >= StartDegrees)
+        {
+            direction = Mathf.Sign(dragged);
+            nextCheck = checkInterval;
+        }
     }
 
-    public void OnEndDrag(PointerEventData eventData)
+    private void RefreshMarks()
     {
-        isDragging = false;
+        for (int i = 0; i < checkMarks.Length; i++)
+        {
+            checkMarks[i].gameObject.SetActive(i < checkCount);
+            checkMarks[i].color = i < passedChecks ? passedColor : waitingColor;
+        }
     }
 
     private void Update()
     {
+        dragHint.gameObject.SetActive(!IsSpinning && !IsFound);
+        dragHint.anchoredPosition = new Vector2(Mathf.Sin(Time.time * HintSpeed) * HintSway, dragHint.anchoredPosition.y);
         if (IsFound)
         {
             rotation = Mathf.MoveTowardsAngle(rotation, wordAngle, CenteringSpeed * Time.deltaTime);
             Refresh();
             return;
         }
-        if (isDragging)
+        if (!IsSpinning)
         {
-            // 누른 채 멈춰 있으면 손을 떼도 돌지 않게 한다.
-            speed = Mathf.MoveTowards(speed, 0f, maxSpeed * 4f * Time.deltaTime);
             return;
         }
 
-        speed *= Mathf.Exp(-friction * Time.deltaTime);
-        Rotate(speed * Time.deltaTime);
+        bool isPassed = passedChecks >= checkCount;
+        speed = Mathf.MoveTowards(speed, isPassed ? revealSpeed : spinSpeed, acceleration * Time.deltaTime);
+        if (isPassed)
+        {
+            RevealWord();
+        }
+        else if (!skillCheck.IsRunning)
+        {
+            UpdateNextCheck();
+        }
+        Rotate(direction * speed * Time.deltaTime);
+    }
+
+    private void UpdateNextCheck()
+    {
+        nextCheck -= Time.deltaTime;
+        if (nextCheck <= 0f)
+        {
+            skillCheck.Begin();
+        }
+    }
+
+    // 충분히 느려지면 보이지 않는 뒤쪽에 단어를 놓는다.
+    private void RevealWord()
+    {
+        if (!isWordOut && speed <= revealSpeed)
+        {
+            isWordOut = true;
+            wordAngle = rotation + 180f;
+        }
     }
 
     // 빠르게 돌수록 받침대가 덜컹거리고 바람이 인다.
     private void LateUpdate()
     {
-        float ratio = IsFound ? 0f : Mathf.Abs(speed) / maxSpeed;
+        float ratio = IsFound ? 0f : speed / spinSpeed;
         shownSpeed = Mathf.MoveTowards(shownSpeed, ratio, Time.deltaTime * 4f);
+        spinSound.Level = shownSpeed;
         transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 38f) * RattleAngle * shownSpeed);
 
         nextWind -= Time.deltaTime;
@@ -176,25 +249,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
 
     private void Rotate(float degrees)
     {
-        // 다 찾은 뒤에는 쪽지를 읽을 수 있게 더 돌지 않는다.
-        if (IsFound || skillCheck.IsRunning)
-        {
-            return;
-        }
-
         rotation += degrees;
-        turned += Mathf.Abs(degrees);
-        if (passedChecks < checkCount && turned >= NextCheckAt)
-        {
-            turned = NextCheckAt;
-            speed = 0f;
-            skillCheck.Begin();
-        }
-        if (!isWordOut && turned >= requiredDegrees)
-        {
-            isWordOut = true;
-            wordAngle = rotation + 180f;
-        }
         Refresh();
         if (isWordOut && WordFacing() >= ReadableFacing)
         {

@@ -60,7 +60,7 @@ public class SuspicionBar : MonoBehaviour
     public float Value { get; private set; }
 
     /// <summary>실수해서 의심을 산다.</summary>
-    public void Slip() => Add(slipPenalty);
+    public void Slip() => Add(slipPenalty * Debuffs.Amount(DebuffKind.HarshSlip, 1f));
 
     /// <summary>손님이 보고 있을 때만 의심을 산다.</summary>
     public void SlipIfSeen()
@@ -100,7 +100,7 @@ public class SuspicionBar : MonoBehaviour
     private void OnTargetChanged(Target target)
     {
         gameObject.SetActive(target != null);
-        Value = 0f;
+        Value = Debuffs.Amount(DebuffKind.HighSuspicion, 0f);
     }
 
     private void Update()
@@ -115,7 +115,8 @@ public class SuspicionBar : MonoBehaviour
         bool isRising = attention > 0f;
         if (isRising)
         {
-            Value = Mathf.Min(1f, Value + attention * Time.deltaTime / fillDuration);
+            float speed = attention * Debuffs.Amount(DebuffKind.FastSuspicion, 1f) / fillDuration;
+            Value = Mathf.Min(1f, Value + speed * Time.deltaTime);
         }
         else if (!judge.IsReacting)
         {

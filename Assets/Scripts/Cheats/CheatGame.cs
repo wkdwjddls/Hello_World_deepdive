@@ -19,6 +19,14 @@ public abstract class CheatGame : MonoBehaviour
     [SerializeField] protected UiSpring spring;
     [Tooltip("조각을 찾았을 때 터지는 빛")]
     [SerializeField] private ParticleStyle foundBurst;
+    [Tooltip("조각을 찾았을 때 퍼지는 고리")]
+    [SerializeField] private UiRipple foundRipple;
+
+    [Header("소리")]
+    [Tooltip("소리를 낼 곳. 물건을 내려놓아도 소리가 끊기지 않도록 항상 켜져 있는 것을 쓴다")]
+    [SerializeField] private AudioSource audioSource;
+    [Tooltip("조각을 다 찾았을 때 나는 소리 (없어도 된다)")]
+    [SerializeField] private AudioClip foundSound;
 
     public string Title => title;
     public string Hint => hint;
@@ -75,8 +83,23 @@ public abstract class CheatGame : MonoBehaviour
 
         IsFound = true;
         spring.Punch(1.8f);
-        particles.Emit(spring.transform.position, foundBurst);
+        particles.Emit(Center, foundBurst);
+        foundRipple.Play(Center);
+        PlaySound(foundSound);
         Collect();
+    }
+
+    /// <param name="pitch">1보다 크면 높고 짧은 소리가 난다.</param>
+    /// <summary>답을 찾았을 때 빛과 고리가 퍼지는 곳.</summary>
+    protected virtual Vector3 Center => spring.transform.position;
+
+    protected void PlaySound(AudioClip clip, float pitch = 1f)
+    {
+        if (clip != null)
+        {
+            audioSource.pitch = pitch;
+            audioSource.PlayOneShot(clip);
+        }
     }
 
     /// <summary>화면 좌표를 rect 안의 좌표로 바꾼다.</summary>

@@ -57,7 +57,8 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
         rect.anchoredPosition = Clamp(rect.anchoredPosition, Limit());
         // 가로나 세로로만 움직이면 단조로우므로 대각선에 가깝게 띄운다.
         float angle = (Random.Range(0, 4) * 90f + Random.Range(25f, 65f)) * Mathf.Deg2Rad;
-        velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(speedRange.x, speedRange.y);
+        velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(speedRange.x, speedRange.y)
+            * Debuffs.Amount(DebuffKind.FastBubbles, 1f);
     }
 
     public void SetClickable(bool isClickable)

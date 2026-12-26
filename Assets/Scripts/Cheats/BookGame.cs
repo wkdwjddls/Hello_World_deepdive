@@ -15,6 +15,9 @@ public class BookGame : CheatGame, IScrollHandler
 {
     private const int PagesPerSpread = 2;
 
+    // 넘기는 종이가 세워졌을 때 커지는 비율
+    private const float SheetLift = 0.06f;
+
     /// <summary>쪽에 그려진 글자와, 그 가운데 빛날 수 있는 글귀의 자리.</summary>
     [Serializable]
     private class Script
@@ -54,6 +57,8 @@ public class BookGame : CheatGame, IScrollHandler
     [Tooltip("책등을 축으로 접히므로 Pivot X가 0이어야 한다")]
     [SerializeField] private RectTransform flippingSheet;
     [SerializeField] private Image sheetScript;
+    [Tooltip("넘기는 종이가 세워졌을 때 어두워지는 색")]
+    [SerializeField] private Color sheetShade = Color.gray;
     [Tooltip("책장을 넘길 때 날리는 먼지")]
     [SerializeField] private ParticleStyle pageDust;
 
@@ -62,8 +67,7 @@ public class BookGame : CheatGame, IScrollHandler
     [Tooltip("모든 글귀를 얻으면 나타나는 표시")]
     [SerializeField] private GameObject completeMark;
 
-    [Header("소리")]
-    [SerializeField] private AudioSource audioSource;
+    [Header("고서의 소리")]
     [SerializeField] private AudioClip flipSound;
     [SerializeField] private AudioClip phraseSound;
 
@@ -74,7 +78,11 @@ public class BookGame : CheatGame, IScrollHandler
     // 책을 읽는 것만으로는 의심받지 않는다.
     public override bool IsHarmless => true;
 
-    private int LastSpread => pageCount / PagesPerSpread - 1;
+    private int PageCount => pageCount + Mathf.RoundToInt(Debuffs.Amount(DebuffKind.MorePages, 0f));
+    private int LastSpread => PageCount / PagesPerSpread - 1;
+
+    // 글자의 진하기 (1이면 또렷하다)
+    private static float Clarity => Debuffs.Amount(DebuffKind.FaintText, 1f);
 
     private void Awake()
     {
@@ -99,7 +107,7 @@ public class BookGame : CheatGame, IScrollHandler
         spread = 0;
         completeMark.SetActive(false);
         // 책을 펼치자마자 보이지 않도록 첫 두 쪽은 피한다.
-        phrases = Enumerable.Range(PagesPerSpread, pageCount - PagesPerSpread)
+        phrases = Enumerable.Range(PagesPerSpread, PageCount - PagesPerSpread)
             .OrderBy(_ => Random.value)
             .Take(phraseCount)
             .Select(CreatePhrase)
@@ -141,16 +149,21 @@ public class BookGame : CheatGame, IScrollHandler
         Sprite back = ScriptOf(PageAt(arrivingSide)).sprite;
 
         isFlipping = true;
+        SetClarity(sheetScript);
         ShowPage(leavingSide);
         RefreshEdges();
         spring.Punch(0.5f);
         particles.Emit(flippingSheet.position, pageDust);
-        audioSource.PlayOneShot(flipSound);
+        PlaySound(flipSound, Random.Range(0.92f, 1.08f));
+        var sheetImage = flippingSheet.GetComponent<Image>();
         flippingSheet.gameObject.SetActive(true);
         for (float t = 0f; t < flipDuration; t += Time.deltaTime)
         {
             float width = Mathf.Cos(Mathf.SmoothStep(0f, 1f, t / flipDuration) * Mathf.PI) * direction;
-            flippingSheet.localScale = new Vector3(width, 1f, 1f);
+            // 세워질수록 앞으로 들려 조금 커 보이고 그늘이 진다.
+            float lift = 1f - Mathf.Abs(width);
+            flippingSheet.localScale = new Vector3(width, 1f + lift * SheetLift, 1f);
+            sheetImage.color = Color.Lerp(Color.white, sheetShade, lift);
             // 왼쪽으로 넘어간 종이는 좌우가 뒤집히므로 글자를 다시 뒤집어 바로 보이게 한다.
             sheetScript.sprite = width * direction > 0f ? front : back;
             sheetScript.rectTransform.localScale = new Vector3(width < 0f ? -1f : 1f, 1f, 1f);
@@ -180,17 +193,25 @@ public class BookGame : CheatGame, IScrollHandler
     {
         int page = PageAt(side);
         pages[side].sprite = ScriptOf(page).sprite;
+        SetClarity(pages[side]);
         pageNumbers[side].text = (page + 1).ToString();
 
         Phrase phrase = FindPhrase(side);
         if (phrase != null && !phrase.isTaken)
         {
-            phraseViews[side].Show(pages[side].sprite, phrase.area);
+            phraseViews[side].Show(pages[side].sprite, phrase.area, Clarity);
         }
         else
         {
             phraseViews[side].Hide();
         }
+    }
+
+    private static void SetClarity(Image script)
+    {
+        Color color = script.color;
+        color.a = Clarity;
+        script.color = color;
     }
 
     private int PageAt(int side) => spread * PagesPerSpread + side;
@@ -210,7 +231,7 @@ public class BookGame : CheatGame, IScrollHandler
         phrase.isTaken = true;
         view.FadeOut();
         particles.Emit(view.transform.position, phraseBurst);
-        audioSource.PlayOneShot(phraseSound);
+        PlaySound(phraseSound);
         if (phrases.All(each => each.isTaken))
         {
             completeMark.SetActive(true);

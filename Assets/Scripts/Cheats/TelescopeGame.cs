@@ -15,6 +15,18 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 {
     private const float LineWidth = 7f;
     private const float WrongDuration = 0.45f;
+    private const float FlashDuration = 0.35f;
+
+    // 저주에 걸린 별이 맴도는 빠르기
+    private const float DriftSpeed = 1.3f;
+
+    // 별빛의 진하기: 가만히 있을 때, 이어진 별, 지금 별에서 이을 수 있는 별
+    private const float RestingHalo = 0.16f;
+    private const float LitHalo = 0.42f;
+    private const float NextHalo = 0.75f;
+
+    // 별을 이을 때마다 한 음씩 올라가는 음계 (도 레 미 솔 라 도 ...)
+    private static readonly int[] Scale = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24 };
 
     /// <summary>한 번에 이을 수 있는 별자리. (이어진 선이 홀수 개인 별이 없거나 둘이어야 한다)</summary>
     [Serializable]
@@ -28,6 +40,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     }
 
     [SerializeField] private Constellation[] constellations;
+    [Tooltip("별이 많아지는 저주에 걸렸을 때 대신 나오는 별자리")]
+    [SerializeField] private Constellation[] largeConstellations;
     [Tooltip("별자리가 놓이는 영역")]
     [SerializeField] private RectTransform sky;
     [Tooltip("별에 닿은 것으로 보는 거리")]
@@ -46,6 +60,17 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     [SerializeField] private Color wrongColor = Color.red;
     [Tooltip("별을 이을 때 튀는 반짝임")]
     [SerializeField] private ParticleStyle linkSparks;
+    [Tooltip("복제해서 별 뒤에 둘 빛 (비활성 상태로 둔다)")]
+    [SerializeField] private Image haloTemplate;
+    [Tooltip("복제해서 이은 선 뒤에 둘 빛 (비활성 상태로 둔다). Pivot X는 0으로 둔다")]
+    [SerializeField] private Image lineGlowTemplate;
+    [Tooltip("이은 선 뒤의 빛의 진하기")]
+    [SerializeField, Range(0f, 1f)] private float lineGlowAlpha = 0.5f;
+
+    [Header("별자리의 소리")]
+    [Tooltip("별을 이을 때 나는 소리. 이을수록 높아진다")]
+    [SerializeField] private AudioClip starSound;
+    [SerializeField] private AudioClip wrongSound;
 
     [Header("글자로 변하는 연출")]
     [SerializeField] private TMP_Text wordText;
@@ -60,8 +85,13 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     private readonly List<Image> stars = new List<Image>();
     private readonly List<Image> lines = new List<Image>();
     private readonly List<Image> dusts = new List<Image>();
+    private readonly List<Image> halos = new List<Image>();
+    private readonly List<Image> lineGlows = new List<Image>();
     private Constellation constellation;
     private bool[] isDrawn;
+    private bool[] isLit;
+    // 방금 이은 선이 번쩍이는 정도 (1에서 0으로)
+    private float[] flashes;
     private int drawnCount;
     private int current = -1;
     private Vector2 lastPointer;
@@ -76,22 +106,29 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         Clear(stars);
         Clear(lines);
         Clear(dusts);
+        Clear(halos);
+        Clear(lineGlows);
         isSolved = false;
         wordText.alpha = 0f;
 
-        constellation = constellations[Random.Range(0, constellations.Length)];
+        Constellation[] choices = Debuffs.Has(DebuffKind.MoreStars) ? largeConstellations : constellations;
+        constellation = choices[Random.Range(0, choices.Length)];
         nameText.text = constellation.name;
         nameText.alpha = 1f;
         isDrawn = new bool[constellation.lines.Length];
+        flashes = new float[constellation.lines.Length];
+        isLit = new bool[constellation.stars.Length];
         foreach (Vector2Int line in constellation.lines)
         {
-            Image image = Spawn(lineTemplate, lines);
-            Stretch(image, StarPosition(line.x), StarPosition(line.y));
+            Spawn(lineTemplate, lines);
+            Spawn(lineGlowTemplate, lineGlows);
         }
         for (int i = 0; i < constellation.stars.Length; i++)
         {
-            Spawn(starTemplate, stars).rectTransform.anchoredPosition = StarPosition(i);
+            Spawn(haloTemplate, halos);
+            Spawn(starTemplate, stars);
         }
+        Place();
         ResetDrawing();
     }
 
@@ -113,7 +150,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         }
 
         Vector2 pointer = ToLocal(sky, eventData.position, eventData);
-        int star = Array.FindIndex(constellation.stars, each => Vector2.Distance(ToSky(each), pointer) <= touchRadius);
+        int star = FindStar(pointer);
         if (star < 0)
         {
             return;
@@ -158,6 +195,18 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         }
     }
 
+    private int FindStar(Vector2 pointer)
+    {
+        for (int i = 0; i < stars.Count; i++)
+        {
+            if (Vector2.Distance(StarPosition(i), pointer) <= touchRadius)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     // 지금 별과 아직 잇지 않은 선으로 이어진 별 가운데 손끝이 지나간 것의 선 번호. 없으면 -1.
     private int FindTouched(Vector2 from, Vector2 to)
     {
@@ -177,7 +226,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         TryGetOtherEnd(line, current, out int star);
         isDrawn[line] = true;
         drawnCount++;
-        lines[line].color = drawnColor;
+        flashes[line] = 1f;
         current = star;
         Light(star);
 
@@ -186,6 +235,10 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
             current = -1;
             isSolved = true;
             cursorLine.gameObject.SetActive(false);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                RefreshLine(i);
+            }
             StartCoroutine(TurnIntoWord());
         }
         else if (!HasNextLine())
@@ -215,7 +268,9 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
     private void Light(int star)
     {
+        isLit[star] = true;
         stars[star].color = drawnColor;
+        PlaySound(starSound, Mathf.Pow(2f, Scale[drawnCount % Scale.Length] / 12f));
         particles.Emit(stars[star].transform.position, linkSparks);
     }
 
@@ -224,13 +279,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         current = -1;
         cursorLine.gameObject.SetActive(false);
         wrongLeft = WrongDuration;
-        for (int i = 0; i < lines.Count; i++)
-        {
-            if (isDrawn[i])
-            {
-                lines[i].color = wrongColor;
-            }
-        }
+        spring.Punch(-1.2f);
+        PlaySound(wrongSound);
     }
 
     private void ResetDrawing()
@@ -240,10 +290,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         wrongLeft = 0f;
         cursorLine.gameObject.SetActive(false);
         Array.Clear(isDrawn, 0, isDrawn.Length);
-        foreach (Image line in lines)
-        {
-            line.color = guideColor;
-        }
+        Array.Clear(isLit, 0, isLit.Length);
+        Array.Clear(flashes, 0, flashes.Length);
         foreach (Image star in stars)
         {
             star.color = Color.white;
@@ -257,9 +305,16 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
             return;
         }
 
+        Place();
         for (int i = 0; i < stars.Count; i++)
         {
-            stars[i].rectTransform.localScale = Vector3.one * (1f + 0.16f * Mathf.Sin(Time.time * 3f + i * 1.7f));
+            float twinkle = Mathf.Sin(Time.time * 3f + i * 1.7f);
+            stars[i].rectTransform.localScale = Vector3.one * (1f + 0.16f * twinkle);
+            RefreshHalo(i, twinkle);
+        }
+        for (int i = 0; i < lines.Count; i++)
+        {
+            RefreshLine(i);
         }
         if (wrongLeft > 0f)
         {
@@ -269,6 +324,58 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
                 ResetDrawing();
             }
         }
+    }
+
+    // 별과 선을 제자리에 놓는다. 별이 움직이는 저주에 걸리면 자리가 계속 바뀐다.
+    private void Place()
+    {
+        for (int i = 0; i < stars.Count; i++)
+        {
+            halos[i].rectTransform.anchoredPosition = stars[i].rectTransform.anchoredPosition = StarPosition(i);
+        }
+        for (int i = 0; i < lines.Count; i++)
+        {
+            Vector2 from = StarPosition(constellation.lines[i].x);
+            Vector2 to = StarPosition(constellation.lines[i].y);
+            Stretch(lines[i], from, to, LineWidth);
+            Stretch(lineGlows[i], from, to, lineGlows[i].rectTransform.sizeDelta.y);
+        }
+        if (current >= 0)
+        {
+            MoveCursor(lastPointer);
+        }
+    }
+
+    // 지금 별에서 이을 수 있는 별은 크게 숨 쉬듯 빛나, 다음에 갈 곳을 알려 준다.
+    private void RefreshHalo(int star, float twinkle)
+    {
+        bool isNext = current >= 0 && CanReach(star);
+        float alpha = isNext ? NextHalo : isLit[star] ? LitHalo : RestingHalo;
+        Color color = isLit[star] || isNext ? drawnColor : Color.white;
+        color.a = Mathf.MoveTowards(halos[star].color.a, alpha * (1f + 0.2f * twinkle), Time.deltaTime * 5f);
+        halos[star].color = color;
+        halos[star].rectTransform.localScale = Vector3.one * (isNext ? 1.25f + 0.15f * twinkle : 1f);
+    }
+
+    private void RefreshLine(int line)
+    {
+        flashes[line] = Mathf.MoveTowards(flashes[line], 0f, Time.deltaTime / FlashDuration);
+        Color color = isDrawn[line] ? wrongLeft > 0f ? wrongColor : drawnColor : guideColor;
+        lines[line].color = Color.Lerp(color, Color.white, flashes[line]);
+        color.a = isDrawn[line] ? lineGlowAlpha * (1f + flashes[line]) : 0f;
+        lineGlows[line].color = color;
+    }
+
+    private bool CanReach(int star)
+    {
+        for (int i = 0; i < constellation.lines.Length; i++)
+        {
+            if (!isDrawn[i] && TryGetOtherEnd(i, current, out int other) && other == star)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     // 별자리의 선이 별가루로 흩어져 획 위로 모이고, 그 자리에 글자가 또렷해진다.
@@ -295,6 +402,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         {
             Fade(lines, 1f - t * 2.5f);
             Fade(stars, 1f - t * 1.8f);
+            Fade(halos, LitHalo * (1f - t * 1.8f));
+            Fade(lineGlows, lineGlowAlpha * (2f - t * 5f));
             nameText.alpha = 1f - t * 2f;
             for (int i = 0; i < dusts.Count; i++)
             {
@@ -308,6 +417,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
         Fade(lines, 0f);
         Fade(stars, 0f);
+        Fade(halos, 0f);
+        Fade(lineGlows, 0f);
         nameText.alpha = 0f;
         for (float t = 0f; t < 1f; t += Time.deltaTime / revealDuration)
         {
@@ -320,14 +431,20 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         Complete();
     }
 
-    private Vector2 StarPosition(int star) => ToSky(constellation.stars[star]);
+    // 저주의 세기는 별이 제자리에서 벗어나는 거리다. 별마다 다르게 천천히 맴돈다.
+    private Vector2 StarPosition(int star)
+    {
+        float time = Time.time * DriftSpeed;
+        var drift = new Vector2(Mathf.Sin(time + star * 2.4f), Mathf.Cos(time * 0.8f + star * 1.7f));
+        return ToSky(constellation.stars[star]) + drift * Debuffs.Amount(DebuffKind.DriftingStars, 0f);
+    }
 
     private Vector2 ToSky(Vector2 normalized) => Vector2.Scale(normalized, sky.rect.size * 0.5f);
 
     private void MoveCursor(Vector2 pointer)
     {
         cursorLine.gameObject.SetActive(true);
-        Stretch(cursorLine, StarPosition(current), pointer);
+        Stretch(cursorLine, StarPosition(current), pointer, LineWidth);
     }
 
     private static Image Spawn(Image template, List<Image> list)
@@ -347,11 +464,11 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         images.Clear();
     }
 
-    private static void Stretch(Image line, Vector2 from, Vector2 to)
+    private static void Stretch(Image line, Vector2 from, Vector2 to, float width)
     {
         Vector2 way = to - from;
         line.rectTransform.anchoredPosition = from;
-        line.rectTransform.sizeDelta = new Vector2(way.magnitude, LineWidth);
+        line.rectTransform.sizeDelta = new Vector2(way.magnitude, width);
         line.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg);
     }
 
