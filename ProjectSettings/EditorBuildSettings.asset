@@ -9,6 +9,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Main.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
   - enabled: 1
+    path: Assets/Scenes/Opening.unity
+    guid: d70b92c283b1d384c8e7011d066545fc
+  - enabled: 1
     path: Assets/Scenes/Loading.unity
     guid: f95428be1c259da48b02f80b4642f234
   - enabled: 1
