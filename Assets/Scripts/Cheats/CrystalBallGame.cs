@@ -39,7 +39,7 @@ public class CrystalBallGame : CheatGame, IDragHandler
     public void OnDrag(PointerEventData eventData)
     {
         Vector2 fromCenter = ToLocal(ball, eventData.position, eventData) - ball.rect.center;
-        if (IsFound || fromCenter.magnitude > ball.rect.width * 0.5f)
+        if (GameClock.IsPaused || IsFound || fromCenter.magnitude > ball.rect.width * 0.5f)
         {
             return;
         }

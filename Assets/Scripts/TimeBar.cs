@@ -27,6 +27,9 @@ public class TimeBar : MonoBehaviour
     /// <summary>남은 시간(초).</summary>
     public float Remaining { get; private set; }
 
+    /// <summary>남은 시간의 비율 (0 ~ 1).</summary>
+    public float Ratio => Mathf.Clamp01(Remaining / timeLimit);
+
     /// <summary>남은 시간이 얼마 없는지 여부.</summary>
     public bool IsWarning => Remaining <= timeLimit * warningRatio;
 
@@ -66,9 +69,8 @@ public class TimeBar : MonoBehaviour
 
     private void Refresh()
     {
-        float ratio = Mathf.Clamp01(Remaining / timeLimit);
-        fill.rectTransform.anchorMax = new Vector2(ratio, 1f);
-        fill.color = ratio <= warningRatio ? warningColor : normalColor;
+        fill.rectTransform.anchorMax = new Vector2(Ratio, 1f);
+        fill.color = Ratio <= warningRatio ? warningColor : normalColor;
         timeText.text = $"{Mathf.CeilToInt(Remaining)}초";
     }
 }

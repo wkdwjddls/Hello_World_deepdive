@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// 찾은 대답 조각을 화면에 띄운다. 조각을 모두 찾으면 누를 수 있게 되고, 문장 순서대로 누르면 아래에 나란히 놓여 현자의 대답이 완성된다.
-/// 순서를 틀리면 언제나 의심을 사고, 마지막 조각은 손님이 보고 있을 때 누르면 의심을 산다.
+/// 순서를 틀리면 언제나 의심을 산다.
 /// </summary>
 public class SentencePuzzle : MonoBehaviour
 {
@@ -86,12 +86,6 @@ public class SentencePuzzle : MonoBehaviour
         nextIndex++;
         if (nextIndex == answer.Count)
         {
-            suspicion.SlipIfSeen();
-            // 의심도가 가득 차면 답을 말하기 전에 들킨다.
-            if (suspicion.IsFull)
-            {
-                return;
-            }
             Cheer();
             Completed?.Invoke();
         }

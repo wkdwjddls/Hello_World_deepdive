@@ -1,0 +1,189 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5584974709447909771
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2549490328958749685}
+  - component: {fileID: 334626954035941079}
+  - component: {fileID: 4072654690456155098}
+  - component: {fileID: 3841823791609855871}
+  m_Layer: 0
+  m_Name: Target_17_Hunter
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2549490328958749685
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5584974709447909771}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 8, y: 8, z: 8}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &334626954035941079
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5584974709447909771}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 21300000, guid: ceca08f9465c69e4cb90526ad07a7c00, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1, y: 1}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!114 &4072654690456155098
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5584974709447909771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b0ebfaa8878aa9e9512c30f00cfb3a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Target
+  targetName: "\uC0AC\uB0E5\uAFBC"
+  age: 27
+  occupation: "\uC0AC\uB0E5\uAFBC"
+  backSprite: {fileID: 0}
+  question: "\uC232\uC5D0\uC11C \uD640\uB85C \uC6B8\uACE0 \uC788\uB294 \uC0C8\uB07C
+    \uB291\uB300\uB97C \uBCF4\uC558\uC2B5\uB2C8\uB2E4. \uB370\uB824\uC640 \uAE38\uB7EC\uB3C4
+    \uB418\uACA0\uC2B5\uB2C8\uAE4C?"
+  answerPieces:
+  - "\uC5B4\uBBF8\uAC00"
+  - "\uB3CC\uC544\uC62C"
+  - "\uB54C\uAE4C\uC9C0"
+  - "\uBA40\uB9AC\uC11C"
+  - "\uC9C0\uCF1C\uBCF4\uC544\uB77C"
+  topics:
+  - rightQuestion: "\uADF8 \uC6B8\uC74C\uC18C\uB9AC\uB97C \uC5B8\uC81C \uCC98\uC74C
+      \uB4E4\uC5C8\uB294\uAC00?"
+    mistakes:
+    - question: "\uB291\uB300 \uAC00\uC8FD\uC740 \uC5BC\uB9C8\uC5D0 \uD314\uB9AC\uB294\uAC00?"
+      reaction: "[TEST - \uC0AC\uB0E5\uAFBC \uC798\uBABB\uB41C \uC9C8\uBB38 \uBC18\uC751
+        1]"
+    - question: "\uD65C\uC2DC\uC704\uB294 \uC0C8\uB85C \uAC08\uC558\uB294\uAC00?"
+      reaction: "[TEST - \uC0AC\uB0E5\uAFBC \uC798\uBABB\uB41C \uC9C8\uBB38 \uBC18\uC751
+        2]"
+    confession:
+    - "[TEST - \uC0AC\uB0E5\uAFBC \uD1A0\uB85C 1-1]"
+    - "[TEST - \uC0AC\uB0E5\uAFBC \uD1A0\uB85C 1-2]"
+    - "[TEST - \uC0AC\uB0E5\uAFBC \uD1A0\uB85C 1-3]"
+    - "[TEST - \uC0AC\uB0E5\uAFBC \uD1A0\uB85C 1-4]"
+    - "[TEST - \uC0AC\uB0E5\uAFBC \uD1A0\uB85C 1-5]"
+    - "[TEST - \uC0AC\uB0E5\uAFBC \uD1A0\uB85C 1-6]"
+  - rightQuestion: "\uC804\uC5D0\uB3C4 \uD640\uB85C \uB0A8\uC740 \uC9D0\uC2B9\uC744
+      \uB3CC\uBCF8 \uC801\uC774 \uC788\uB294\uAC00?"
+    mistakes:
+    - question: "\uC624\uB298 \uC800\uB141\uC740 \uC0AC\uC2B4 \uACE0\uAE30\uC778\uAC00?"
+      reaction: "[TEST - \uC0AC\uB0E5\uAFBC \uC798\uBABB\uB41C \uC9C8\uBB38 \uBC18\uC751
+        3]"
+    - question: "\uB9C8\uC744 \uCD95\uC81C\uC5D0\uB294 \uAC00\uC9C0 \uC54A\uB294\uAC00?"
+      reaction: "[TEST - \uC0AC\uB0E5\uAFBC \uC798\uBABB\uB41C \uC9C8\uBB38 \uBC18\uC751
+        4]"
+    confession:
+    - "[TEST - \uC0AC\uB0E5\uAFBC \uD1A0\uB85C 2-1]"
+    - "[TEST - \uC0AC\uB0E5\uAFBC \uD1A0\uB85C 2-2]"
+    - "[TEST - \uC0AC\uB0E5\uAFBC \uD1A0\uB85C 2-3]"
+    - "[TEST - \uC0AC\uB0E5\uAFBC \uD1A0\uB85C 2-4]"
+    - "[TEST - \uC0AC\uB0E5\uAFBC \uD1A0\uB85C 2-5]"
+    - "[TEST - \uC0AC\uB0E5\uAFBC \uD1A0\uB85C 2-6]"
+  successLine: "[TEST - \uC0AC\uB0E5\uAFBC \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
+  failLine: "[TEST - \uC0AC\uB0E5\uAFBC \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744
+    \uB54C \uBA58\uD2B8]"
+  caughtLine: "[TEST - \uC0AC\uB0E5\uAFBC \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744
+    \uB54C \uBA58\uD2B8]"
+--- !u!114 &3841823791609855871
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5584974709447909771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f34ad967de4e223be7896e0d5b8d720d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GuestExpression
+  idle: {fileID: 21300000, guid: ceca08f9465c69e4cb90526ad07a7c00, type: 3}
+  suspicious: {fileID: 21300000, guid: 4e67dc93875de0344a04758a2b74ddfa, type: 3}
+  sigh: {fileID: 21300000, guid: ea2325b26a06fd14896919ba97777065, type: 3}
+  thinking: {fileID: 21300000, guid: ab82180be7af6b241b2ea7b064a029bc, type: 3}
+  sleepy: {fileID: 21300000, guid: 8c691d6e10f3d454387d05933ca267b0, type: 3}
+  sleep: {fileID: 21300000, guid: c92fccb8795dce64eb80ff126d663b38, type: 3}
+  happy: {fileID: 21300000, guid: 5dde892384f20444b93d8672a80d1edc, type: 3}
+  away: {fileID: 21300000, guid: ab82180be7af6b241b2ea7b064a029bc, type: 3}
+  canBlink: 1
+  markPoint: {x: 0.2, y: 0.34}
+  mouthPoint: {x: 0.013, y: 0.181}
+  leftEyePoint: {x: -0.04, y: 0.248}
+  rightEyePoint: {x: 0.053, y: 0.248}
+  breathAmount: 0.006
+  hopHeight: 0.35
+  shakeWidth: 0.09
+  sinkDepth: 0.22
+  sleepTilt: 4
+  nodInterval: 1.6

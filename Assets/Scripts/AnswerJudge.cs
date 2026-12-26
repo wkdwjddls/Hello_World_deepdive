@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 시간 안에, 컨닝을 들키지 않고 현자의 대답을 완성했는지 판정한다. 완성하면 현자의 답을 보여준 뒤 다음 방문객을 부르고,
-/// 시간이 다 되거나 들키면 실패 씬으로, 모든 방문객에게 답하면 엔딩 씬으로 이동한다.
+/// 시간이 다 되거나 들키면 실패 씬으로 이동하고, 모든 방문객에게 답하면 결과 창을 띄운다. 엔딩으로는 결과 창의 버튼으로 넘어간다.
 /// </summary>
 public class AnswerJudge : MonoBehaviour
 {
@@ -15,9 +15,11 @@ public class AnswerJudge : MonoBehaviour
     [Tooltip("답이나 실패 대사를 보여주는 시간(초)")]
     [SerializeField, Min(0f)] private float reactionTime = 2f;
 
-    [Header("게임 종료 (씬은 Build Settings에 등록되어 있어야 함)")]
+    [Header("게임 종료")]
+    [Tooltip("실패하면 이동할 씬 (Build Settings에 등록되어 있어야 함)")]
     [SerializeField] private string failSceneName = "Fail";
-    [SerializeField] private string endingSceneName = "Ending";
+    [Tooltip("모든 방문객에게 답하면 나타나는 결과 창")]
+    [SerializeField] private GameObject resultWindow;
 
     /// <summary>판정이 끝나고 대사를 보여주는 중인지 여부.</summary>
     public bool IsReacting { get; private set; }
@@ -85,7 +87,7 @@ public class AnswerJudge : MonoBehaviour
         }
         else
         {
-            SceneManager.LoadScene(endingSceneName);
+            resultWindow.SetActive(true);
         }
     }
 }

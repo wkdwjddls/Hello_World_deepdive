@@ -59,8 +59,6 @@ public class SuspicionBar : MonoBehaviour
     /// <summary>의심도 (0 ~ 1).</summary>
     public float Value { get; private set; }
 
-    public bool IsFull => Value >= 1f;
-
     /// <summary>실수해서 의심을 산다.</summary>
     public void Slip() => Add(slipPenalty);
 
@@ -108,7 +106,7 @@ public class SuspicionBar : MonoBehaviour
     private void Update()
     {
         // 줄어들기 전에 먼저 확인해야, 한 번에 가득 찼을 때도 들킨다.
-        if (IsFull && !judge.IsReacting)
+        if (Value >= 1f && !judge.IsReacting)
         {
             judge.Caught();
         }

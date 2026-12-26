@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 책상 위 컨닝 도구들을 관리한다. 도구를 누르면 화면 아래에 크게 나타나고, 빈 곳을 누르면 내려놓는다. 질문이 바뀌면 대답 조각을 섞어 컨닝마다 숨기고,
-/// 찾은 조각은 문장 조합(SentencePuzzle)으로 넘긴다. 고서에서는 조각을 여러 개 얻을 수 있으므로 모든 컨닝을 다 풀지 않아도 된다.
+/// 찾은 조각은 문장 조합(SentencePuzzle)으로 넘긴다. 고서에서는 조각을 여러 개 얻으므로, 어느 조각이 어디서 나올지는 찾는 순서에 따라 달라진다.
 /// </summary>
 public class CheatDesk : MonoBehaviour
 {

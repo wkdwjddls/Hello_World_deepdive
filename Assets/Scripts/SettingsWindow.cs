@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>설정창. 버튼의 On Click()에 Open / Close를 연결해 사용하고, Esc로도 닫는다.</summary>
@@ -12,6 +11,8 @@ public class SettingsWindow : MonoBehaviour
     [SerializeField] private TMP_Text volumeText;
     [SerializeField] private Toggle fullscreenToggle;
 
+    public bool IsOpen => window.activeSelf;
+
     private void Awake()
     {
         window.SetActive(false);
@@ -21,7 +22,7 @@ public class SettingsWindow : MonoBehaviour
 
     private void Update()
     {
-        if (window.activeSelf && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        if (window.activeSelf && EscapeKey.TryUse())
         {
             Close();
         }

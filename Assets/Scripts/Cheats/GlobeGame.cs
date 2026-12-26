@@ -124,7 +124,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (skillCheck.IsRunning)
+        if (GameClock.IsPaused || skillCheck.IsRunning)
         {
             return;
         }

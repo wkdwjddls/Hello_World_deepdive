@@ -74,6 +74,9 @@ public class GuestTalk : MonoBehaviour
     /// <summary>질문을 골랐을 때 호출된다. 올바른 질문이면 true를 전달한다.</summary>
     public event Action<bool> Asked;
 
+    /// <summary>손님이 털어놓기 시작했을 때, 몇 번째 이야기인지 전달한다.</summary>
+    public event Action<int> Confessed;
+
     /// <summary>스킬 체크 실패나 긴 침묵으로 손님을 놀라게 했을 때 호출된다.</summary>
     public event Action Startled;
 
@@ -214,6 +217,7 @@ public class GuestTalk : MonoBehaviour
         suspicion.Add(-rightRelief);
         silence = 0f;
         StartCoroutine(Confess(Topic.Confession));
+        Confessed?.Invoke(topicIndex % target.Topics.Count);
         topicIndex++;
         Asked?.Invoke(true);
     }

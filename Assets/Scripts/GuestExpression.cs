@@ -117,14 +117,14 @@ public class GuestExpression : MonoBehaviour
 
         Current = mood;
         moodTime = 0f;
-        SetFront(SpriteOf(mood));
+        SetFront(PictureOf(mood));
         squashVelocity = ChangePunch;
     }
 
     /// <summary>표정은 그대로 두고 눈만 잠깐 감는다.</summary>
     public void SetBlink(bool isClosed)
     {
-        SetFront(isClosed && canBlink ? AwaySprite : SpriteOf(Current));
+        SetFront(isClosed && canBlink ? AwaySprite : PictureOf(Current));
     }
 
     /// <summary>뒷모습으로 바꾼다. null이면 다시 앞을 본다.</summary>
@@ -191,8 +191,8 @@ public class GuestExpression : MonoBehaviour
         body.sprite = back != null ? back : front;
     }
 
-    // 그림을 넣지 않은 표정은 기본 얼굴로 대신한다.
-    private Sprite SpriteOf(Mood mood)
+    /// <summary>표정에 맞는 그림. 그림을 넣지 않은 표정은 기본 얼굴로 대신한다.</summary>
+    public Sprite PictureOf(Mood mood)
     {
         Sprite sprite = mood switch
         {

@@ -128,7 +128,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (current < 0)
+        if (GameClock.IsPaused || current < 0)
         {
             return;
         }

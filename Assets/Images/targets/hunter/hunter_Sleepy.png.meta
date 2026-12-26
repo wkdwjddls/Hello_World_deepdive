@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 8b39555757193bc46a3605cda943fae8
+guid: 8c691d6e10f3d454387d05933ca267b0
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 8538414654132983165
-    second: lady_anger_0
+      213: 4500881992584686414
+    second: hunter_Sleepy_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -50,8 +50,8 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 0
   alignment: 9
-  spritePivot: {x: 0.4297, y: 0.576}
-  spritePixelsToUnits: 1024
+  spritePivot: {x: 0.712, y: 0.576}
+  spritePixelsToUnits: 1080
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: lady_anger_0
+      name: hunter_Sleepy_0
       rect:
         serializedVersion: 2
-        x: 657
+        x: 1302
         y: 0
-        width: 447
-        height: 989
+        width: 471
+        height: 1072
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: d751694b3ea8e7670800000000000000
-      internalID: 8538414654132983165
+      spriteID: e4b66f75358567e30800000000000000
+      internalID: 4500881992584686414
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      lady_anger_0: 8538414654132983165
+      hunter_Sleepy_0: 4500881992584686414
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

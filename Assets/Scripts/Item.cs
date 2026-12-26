@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 가마솥에 넣는 재료 하나의 정보. 재료마다 프리팹을 만들어 CauldronGame의 재료 목록에 드래그한다.
+/// 물건 하나의 정보. 물건마다 프리팹을 만든다.
 /// 이미지는 같은 오브젝트의 Sprite Renderer에서 바꾼다.
 /// </summary>
 [RequireComponent(typeof(SpriteRenderer))]

@@ -1,17 +1,21 @@
 using System;
 using System.Collections;
+using System.Linq;
 using TMPro;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 /// <summary>
-/// 방문객 프리팹을 순서대로 화면 중앙에 서서히 등장시키고, 말풍선에 질문과 대사를 표시한다.
+/// 방문객 프리팹을 하나씩 화면 중앙에 서서히 등장시키고, 말풍선에 질문과 대사를 표시한다.
 /// </summary>
 public class TargetDisplay : MonoBehaviour
 {
-    [Header("등장할 방문객 프리팹 (위에서부터 순서대로)")]
+    [Header("등장할 방문객 프리팹 ")]
     [SerializeField] private Target[] targetPrefabs;
-    [Tooltip("테스트용. 넣어 두면 위의 목록 대신 이 손님들만 순서대로 등장한다. 비우면 원래대로 돌아간다")]
+    [Tooltip("테스트용. 넣어 두면 위의 목록 대신 이 손님들만 등장한다. 비우면 원래대로 돌아간다")]
     [SerializeField] private Target[] onlyTargets;
+    [Tooltip("켜면 판마다 등장 순서를 섞는다. 끄면 목록의 위에서부터 등장한다")]
+    [SerializeField] private bool isShuffled = true;
     [SerializeField] private Transform spawnPoint;
 
     [Header("등장과 퇴장 (초)")]
@@ -24,7 +28,11 @@ public class TargetDisplay : MonoBehaviour
     [SerializeField] private GameObject speechBubble;
     [SerializeField] private TMP_Text speechText;
 
+    private Target[] roster;
     private int nextIndex;
+
+    /// <summary>이번 판에 등장하는 손님의 수.</summary>
+    public int GuestCount => roster.Length;
 
     /// <summary>손님이 다 사라졌을 때 호출된다.</summary>
     public event Action TargetLeft;
@@ -38,6 +46,8 @@ public class TargetDisplay : MonoBehaviour
     private IEnumerator Start()
     {
         Say(null);
+        Target[] guests = onlyTargets.Length > 0 ? onlyTargets : targetPrefabs;
+        roster = isShuffled ? guests.OrderBy(_ => Random.value).ToArray() : guests;
         return ShowNext();
     }
 
@@ -53,7 +63,6 @@ public class TargetDisplay : MonoBehaviour
             TargetLeft?.Invoke();
         }
 
-        Target[] roster = onlyTargets.Length > 0 ? onlyTargets : targetPrefabs;
         if (nextIndex >= roster.Length)
         {
             TargetChanged?.Invoke(null);
