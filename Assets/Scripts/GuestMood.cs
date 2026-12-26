@@ -234,7 +234,7 @@ public class GuestMood : MonoBehaviour
 
         if (desk.IsCheating || suspicion.Value > 0f)
         {
-            guest.Show(Mood.Anger);
+            guest.Show(Mood.Suspicious);
         }
         else if (timeBar.IsWarning)
         {
@@ -331,7 +331,7 @@ public class GuestMood : MonoBehaviour
 
     private IEnumerator Rage()
     {
-        guest.Show(Mood.Anger);
+        guest.Show(Mood.Suspicious);
         guest.Shake(1.2f);
         ShowMark(angerMark, 3f);
         for (int i = 0; i < 4; i++)

@@ -9865,7 +9865,9 @@ MonoBehaviour:
   - {fileID: 4072654690456155098, guid: 5b9b8a6b1467d2d4fa12c88b21126bde, type: 3}
   - {fileID: 4072654690456155098, guid: 661e9568bd7e01341bd422f3acc14374, type: 3}
   - {fileID: 4072654690456155098, guid: a0f38047f08be284db8c36eb28b5a15b, type: 3}
-  onlyTarget: {fileID: 4072654690456155098, guid: abed37b008a28864b84a0a58b419f930, type: 3}
+  onlyTargets:
+  - {fileID: 4072654690456155098, guid: abed37b008a28864b84a0a58b419f930, type: 3}
+  - {fileID: 4072654690456155098, guid: 5b9b8a6b1467d2d4fa12c88b21126bde, type: 3}
   spawnPoint: {fileID: 1629664909}
   appearDuration: 2
   leaveDuration: 1.8

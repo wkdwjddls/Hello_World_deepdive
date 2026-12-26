@@ -10,8 +10,8 @@ public class TargetDisplay : MonoBehaviour
 {
     [Header("등장할 방문객 프리팹 (위에서부터 순서대로)")]
     [SerializeField] private Target[] targetPrefabs;
-    [Tooltip("테스트용. 넣어 두면 위의 목록 대신 이 손님만 등장한다. 비우면 원래대로 돌아간다")]
-    [SerializeField] private Target onlyTarget;
+    [Tooltip("테스트용. 넣어 두면 위의 목록 대신 이 손님들만 순서대로 등장한다. 비우면 원래대로 돌아간다")]
+    [SerializeField] private Target[] onlyTargets;
     [SerializeField] private Transform spawnPoint;
 
     [Header("등장과 퇴장 (초)")]
@@ -53,7 +53,7 @@ public class TargetDisplay : MonoBehaviour
             TargetLeft?.Invoke();
         }
 
-        Target[] roster = onlyTarget != null ? new[] { onlyTarget } : targetPrefabs;
+        Target[] roster = onlyTargets.Length > 0 ? onlyTargets : targetPrefabs;
         if (nextIndex >= roster.Length)
         {
             TargetChanged?.Invoke(null);

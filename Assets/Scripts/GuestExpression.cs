@@ -11,7 +11,7 @@ public enum Mood
     Sleepy,
     Sleep,
     Sad,
-    Anger,
+    Suspicious,
 }
 
 /// <summary>
@@ -31,20 +31,22 @@ public class GuestExpression : MonoBehaviour
     [SerializeField] private Sprite neutral;
     [Tooltip("답을 들었을 때")]
     [SerializeField] private Sprite smile;
-    [Tooltip("현자를 보고 있지 않을 때, 눈을 깜빡일 때")]
+    [Tooltip("현자를 보고 있지 않을 때, 눈을 깜빡일 때. 비워 두면 잠든 그림을 쓴다")]
     [SerializeField] private Sprite eyesClosed;
+    [Tooltip("눈을 깜빡일지 여부. 눈 감은 그림에 입김처럼 다른 것이 그려져 있으면 끈다")]
+    [SerializeField] private bool canBlink = true;
     [Tooltip("기다리다 한숨 쉴 때")]
     [SerializeField] private Sprite sigh;
     [Tooltip("털어놓다가 생각에 잠겼을 때. 비워 두면 눈 감은 그림을 쓴다")]
     [SerializeField] private Sprite thinking;
     [Tooltip("수면초에 취해 졸 때. 비워 두면 기본 얼굴로 눈을 떴다 감았다 한다")]
     [SerializeField] private Sprite sleepy;
-    [Tooltip("잠들었을 때. 비워 두면 눈 감은 그림을 쓴다")]
+    [Tooltip("잠들었을 때")]
     [SerializeField] private Sprite sleep;
     [Tooltip("시간이 얼마 남지 않았을 때, 답을 듣지 못했을 때")]
     [SerializeField] private Sprite sad;
     [Tooltip("의심도가 있거나 알아챘을 때")]
-    [SerializeField] private Sprite anger;
+    [SerializeField] private Sprite suspicious;
 
     [Header("효과가 나타나는 위치 (그림 기준)")]
     [Tooltip("느낌표 같은 표시가 뜨는 머리 옆")]
@@ -78,6 +80,8 @@ public class GuestExpression : MonoBehaviour
 
     public Mood Current { get; private set; }
 
+    private Sprite ClosedSprite => eyesClosed != null ? eyesClosed : sleep;
+
     /// <summary>졸다가 고개가 많이 떨어졌는지 여부.</summary>
     public bool IsNodding => Current == Mood.Sleepy && sink > 0.45f;
 
@@ -101,7 +105,7 @@ public class GuestExpression : MonoBehaviour
         body = GetComponent<SpriteRenderer>();
         baseScale = transform.localScale;
         Current = Mood.EyesClosed;
-        SetFront(eyesClosed);
+        SetFront(ClosedSprite);
     }
 
     public void Show(Mood mood)
@@ -120,7 +124,7 @@ public class GuestExpression : MonoBehaviour
     /// <summary>표정은 그대로 두고 눈만 잠깐 감는다.</summary>
     public void SetBlink(bool isClosed)
     {
-        SetFront(isClosed ? eyesClosed : SpriteOf(Current));
+        SetFront(isClosed && canBlink ? ClosedSprite : SpriteOf(Current));
     }
 
     /// <summary>뒷모습으로 바꾼다. null이면 다시 앞을 본다.</summary>
@@ -193,13 +197,13 @@ public class GuestExpression : MonoBehaviour
         Sprite sprite = mood switch
         {
             Mood.Smile => smile,
-            Mood.EyesClosed => eyesClosed,
+            Mood.EyesClosed => ClosedSprite,
             Mood.Sigh => sigh,
-            Mood.Thinking => thinking != null ? thinking : eyesClosed,
+            Mood.Thinking => thinking != null ? thinking : ClosedSprite,
             Mood.Sleepy => sleepy,
-            Mood.Sleep => sleep != null ? sleep : eyesClosed,
+            Mood.Sleep => sleep,
             Mood.Sad => sad,
-            Mood.Anger => anger,
+            Mood.Suspicious => suspicious,
             _ => neutral,
         };
         return sprite != null ? sprite : neutral;
