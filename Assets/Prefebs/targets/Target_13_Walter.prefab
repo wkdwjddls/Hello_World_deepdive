@@ -104,19 +104,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b0ebfaa8878aa9e9512c30f00cfb3a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Target
-  targetName: Walter
+  targetName: "\uB9C8\uBC95\uC0AC"
   age: 71
-  occupation: "\uBB18\uC9C0\uAE30"
+  occupation: "\uB9C8\uBC95\uC0AC"
   backSprite: {fileID: 21300000, guid: a53c07617183f6347ba766689a365bd2, type: 3}
-  question: "\uC544\uC9C1 \uBB3B\uC5B4 \uC8FC\uC9C0 \uBABB\uD55C \uC774\uB97C \uC5B4\uCC0C\uD574\uC57C
-    \uD569\uB2C8\uAE4C?"
+  question: "\uACE0\uB300 \uBB38\uD5CC\uC5D0 \uC801\uD78C \uB8EC \uBB38\uC790\uAC00
+    \uB3C4\uBB34\uC9C0 \uC77D\uD788\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uC5B4\uB5BB\uAC8C
+    \uD574\uC57C \uC77D\uC744 \uC218 \uC788\uC2B5\uB2C8\uAE4C?"
   answerPieces:
-  - "\uADF8\uC758"
-  - "\uC774\uB984\uC744"
-  - "\uBD80\uB974\uBA70"
-  - "\uAF43\uC744"
-  - "\uBC14\uCCD0\uB77C"
-  successLine: "[TEST - Walter \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
-  failLine: "[TEST - Walter \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744 \uB54C \uBA58\uD2B8]"
-  caughtLine: "[TEST - Walter \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C
-    \uBA58\uD2B8]"
+  - "\uBCF4\uB984\uB2EC\uC774"
+  - "\uB72C \uBC24\uC5D0"
+  - "\uAC70\uC6B8\uC5D0"
+  - "\uBE44\uCD94\uC5B4"
+  - "\uC77D\uC5B4\uB77C"
+  successLine: "[TEST - \uB9C8\uBC95\uC0AC \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
+  failLine: "[TEST - \uB9C8\uBC95\uC0AC \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744
+    \uB54C \uBA58\uD2B8]"
+  caughtLine: "[TEST - \uB9C8\uBC95\uC0AC \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744
+    \uB54C \uBA58\uD2B8]"

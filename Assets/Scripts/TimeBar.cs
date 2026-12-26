@@ -27,6 +27,9 @@ public class TimeBar : MonoBehaviour
     /// <summary>남은 시간(초).</summary>
     public float Remaining { get; private set; }
 
+    /// <summary>남은 시간이 얼마 없는지 여부.</summary>
+    public bool IsWarning => Remaining <= timeLimit * warningRatio;
+
     private void Awake()
     {
         display.TargetChanged += OnTargetChanged;

@@ -4,6 +4,7 @@ using UnityEngine;
 /// <summary>
 /// 손님의 시선. 손님은 뒤돌아 있다가 가끔 앞을 돌아본다. 돌아보기 직전에는 움찔해서 눈치챌 수 있다.
 /// 컨닝하는 모습을 보면 의심하느라, 현자가 멈출 때까지 다시 뒤돌지 않는다.
+/// 뒷모습 그림이 없고 표정 그림(GuestExpression)이 있는 손님은 뒤도는 대신 눈을 감는다.
 /// </summary>
 public class GuestGaze : MonoBehaviour
 {
@@ -37,6 +38,7 @@ public class GuestGaze : MonoBehaviour
     [SerializeField] private CheatDesk desk;
 
     private Target target;
+    private GuestExpression expression;
     private SpriteRenderer body;
     private Sprite frontSprite;
     private Color frontColor;
@@ -44,6 +46,9 @@ public class GuestGaze : MonoBehaviour
     private Vector3 home;
 
     public State Current { get; private set; }
+
+    /// <summary>지금 손님이 뒤도는 대신 눈을 감는지 여부.</summary>
+    public bool ClosesEyes => target != null && expression != null && target.BackSprite == null;
 
     private void Awake()
     {
@@ -69,6 +74,7 @@ public class GuestGaze : MonoBehaviour
             return;
         }
 
+        expression = target.GetComponent<GuestExpression>();
         body = target.GetComponent<SpriteRenderer>();
         frontSprite = body.sprite;
         frontColor = body.color;
@@ -127,7 +133,8 @@ public class GuestGaze : MonoBehaviour
             Current = State.Away;
         }
 
-        for (float t = 0f; t < TurnDuration; t += Time.deltaTime)
+        // 눈을 뜨고 감는 표정은 GuestMood가 바꾼다.
+        for (float t = 0f; t < TurnDuration && !ClosesEyes; t += Time.deltaTime)
         {
             if (t >= TurnDuration * 0.5f)
             {
@@ -136,8 +143,11 @@ public class GuestGaze : MonoBehaviour
             SetWidth(Mathf.Abs(Mathf.Cos(t / TurnDuration * Mathf.PI)));
             yield return null;
         }
-        SetLook(toFront);
-        SetWidth(1f);
+        if (!ClosesEyes)
+        {
+            SetLook(toFront);
+            SetWidth(1f);
+        }
 
         if (toFront)
         {
@@ -147,6 +157,12 @@ public class GuestGaze : MonoBehaviour
 
     private void SetLook(bool isFront)
     {
+        if (expression != null)
+        {
+            expression.SetBack(isFront ? null : target.BackSprite);
+            return;
+        }
+
         bool hasBack = target.BackSprite != null;
         body.sprite = isFront || !hasBack ? frontSprite : target.BackSprite;
         body.color = isFront || hasBack ? frontColor : frontColor * backTint;
@@ -154,6 +170,11 @@ public class GuestGaze : MonoBehaviour
 
     private void SetWidth(float ratio)
     {
+        if (expression != null)
+        {
+            expression.Width = ratio;
+            return;
+        }
         target.transform.localScale = new Vector3(frontScale.x * ratio, frontScale.y, frontScale.z);
     }
 
@@ -165,6 +186,7 @@ public class GuestGaze : MonoBehaviour
         }
 
         float shake = Current == State.Warning ? Mathf.Sin(Time.time * 45f) * WarningShake : 0f;
-        target.transform.position = home + new Vector3(shake, 0f, 0f);
+        Vector3 gesture = expression != null ? expression.Offset : Vector3.zero;
+        target.transform.position = home + gesture + new Vector3(shake, 0f, 0f);
     }
 }

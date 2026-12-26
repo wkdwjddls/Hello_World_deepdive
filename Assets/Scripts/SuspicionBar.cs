@@ -116,10 +116,10 @@ public class SuspicionBar : MonoBehaviour
                 ShowGaze(openEye, "보고 있다!", lookingColor);
                 break;
             case GuestGaze.State.Warning:
-                ShowGaze(openEye, "돌아본다...", warningColor);
+                ShowGaze(openEye, gaze.ClosesEyes ? "눈을 뜬다..." : "돌아본다...", warningColor);
                 break;
             default:
-                ShowGaze(closedEye, "뒤돌아 있음", awayColor);
+                ShowGaze(closedEye, "안 보는 중", awayColor);
                 break;
         }
     }
