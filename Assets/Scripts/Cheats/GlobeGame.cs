@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 지구본 컨닝. 한 번 드래그해 돌리면 스스로 계속 돈다. 도는 동안 나오는 스킬 체크를 정해진 횟수만큼 맞히면
+/// 지구본 컨닝. 한 번 드래그해 돌리면 스스로 계속 돈다. 도는 동안 나오는 스킬 체크를 정해진 횟수만큼 맞히면(놓치거나 틀려도 이어진다)
 /// 느려지면서 뒤쪽에서 단어가 나타나 앞으로 돌아온다.
 /// </summary>
 public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDragHandler
@@ -77,7 +77,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     private int passedChecks;
     private bool isWordOut;
 
-    /// <summary>스킬 체크에 실패했을 때 호출된다.</summary>
+    /// <summary>스킬 체크의 초록 칸 밖에서 눌렀을 때 호출된다.</summary>
     public event Action CheckMissed;
 
     private bool IsSpinning => direction != 0f;
@@ -88,7 +88,8 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
         // 원본 머티리얼 파일이 바뀌지 않도록 복사해서 쓴다.
         material = new Material(globe.material);
         globe.material = material;
-        skillCheck.Finished += OnCheckFinished;
+        skillCheck.Passed += OnCheckPassed;
+        skillCheck.Missed += OnCheckMissed;
         Refresh();
     }
 
@@ -129,27 +130,25 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
         skillCheck.Press();
     }
 
-    private void OnCheckFinished(bool isSuccess)
+    private void OnCheckPassed()
     {
-        nextCheck = checkInterval;
-        if (isSuccess)
+        passedChecks++;
+        RefreshMarks();
+        checkMarks[Mathf.Min(passedChecks, checkMarks.Length) - 1].GetComponent<UiSpring>().Punch(8f);
+        PlaySound(hitSound, 1f + 0.15f * (passedChecks - 1));
+        spring.Punch(1f);
+        particles.Emit(globe.transform.position, checkBurst);
+        if (passedChecks < checkCount)
         {
-            passedChecks++;
-            RefreshMarks();
-            checkMarks[Mathf.Min(passedChecks, checkMarks.Length) - 1].GetComponent<UiSpring>().Punch(8f);
-            PlaySound(hitSound, 1f + 0.15f * (passedChecks - 1));
-            spring.Punch(1f);
-            particles.Emit(globe.transform.position, checkBurst);
-            if (passedChecks < checkCount)
-            {
-                skillCheck.Continue();
-            }
+            skillCheck.Continue();
         }
-        else
-        {
-            PlaySound(missSound);
-            CheckMissed?.Invoke();
-        }
+    }
+
+    private void OnCheckMissed()
+    {
+        PlaySound(missSound);
+        spring.Punch(-1f);
+        CheckMissed?.Invoke();
     }
 
     public void OnBeginDrag(PointerEventData eventData)

@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// 말 걸기. 손님의 사연에 맞는 질문을 고르면 손님이 이야기에 빠져들어 한동안 현자를 덜 본다.
-/// 지구본 스킬 체크에 실패하면 의심을 사고 강제로 말을 걸게 된다. 오래 말을 걸지 않으면 의심도가 오르다가,
+/// 지구본 스킬 체크의 초록 칸 밖을 누르면 손님이 바로 돌아보며 의심한다. 오래 말을 걸지 않으면 의심도가 오르다가,
 /// 침묵이 아주 길어지면 크게 의심받으며 강제로 말을 걸게 된다.
 /// </summary>
 public class GuestTalk : MonoBehaviour
@@ -23,7 +23,7 @@ public class GuestTalk : MonoBehaviour
     [Header("의심도 (0.1 = 10%)")]
     [Tooltip("올바른 질문을 했을 때 줄어드는 양")]
     [SerializeField, Range(0f, 1f)] private float rightRelief = 0.3f;
-    [Tooltip("지구본 스킬 체크에 실패했을 때 늘어나는 양")]
+    [Tooltip("지구본 스킬 체크의 초록 칸 밖을 눌렀을 때 늘어나는 양")]
     [SerializeField, Range(0f, 1f)] private float missPenalty = 0.2f;
 
     [Header("침묵")]
@@ -77,7 +77,7 @@ public class GuestTalk : MonoBehaviour
     /// <summary>손님이 털어놓기 시작했을 때, 몇 번째 이야기인지 전달한다.</summary>
     public event Action<int> Confessed;
 
-    /// <summary>스킬 체크 실패나 긴 침묵으로 손님을 놀라게 했을 때 호출된다.</summary>
+    /// <summary>스킬 체크 실수나 긴 침묵으로 손님을 놀라게 했을 때 호출된다.</summary>
     public event Action Startled;
 
     // 저주에 걸리면 손님이 침묵을 덜 참는다.
@@ -163,7 +163,7 @@ public class GuestTalk : MonoBehaviour
         menu.Show(questions, reason);
     }
 
-    // 자고 있는 손님은 알아채지 못한다.
+    // 하던 이야기나 딴짓을 멈추고 돌아보며 의심한다. 자고 있는 손님은 알아채지 못한다.
     private void OnCheckMissed()
     {
         if (target == null || judge.IsReacting || gaze.Current == GuestGaze.State.Sleeping)
@@ -172,34 +172,26 @@ public class GuestTalk : MonoBehaviour
         }
 
         suspicion.Add(missPenalty * Debuffs.Amount(DebuffKind.HarshSlip, 1f));
-        if (HasTopic)
-        {
-            ForceTalk(TalkReason.Startled);
-        }
-        else
-        {
-            Interrupt();
-            desk.PutDown();
-            Startled?.Invoke();
-            gaze.Resume();
-        }
+        Interrupt();
+        Startled?.Invoke();
+        gaze.Resume();
     }
 
     private void BreakSilence()
     {
         silence = 0f;
         suspicion.RaiseTo(forcedTalkSuspicion);
-        ForceTalk(TalkReason.Silence);
+        ForceTalk();
     }
 
     // 하던 일을 멈추고, 손님이 보는 앞에서 질문을 골라야 한다.
-    private void ForceTalk(TalkReason reason)
+    private void ForceTalk()
     {
         Interrupt();
         desk.PutDown();
         Startled?.Invoke();
         StartCoroutine(gaze.FaceFront());
-        ShowQuestions(reason);
+        ShowQuestions(TalkReason.Silence);
     }
 
     private void OnChosen(int index)

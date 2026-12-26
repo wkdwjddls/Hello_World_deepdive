@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>스킬 체크. 한 바퀴 도는 바늘이 초록 칸에 들어왔을 때 Press()가 불리면 성공, 일찍 누르거나 지나치면 실패한다. 성공한 뒤 이어서 다음 칸을 낼 수도 있다.</summary>
+/// <summary>스킬 체크. 계속 도는 바늘이 초록 칸에 들어왔을 때 Press()가 불리면 성공하고, 칸 밖에서 불리면 실수다. 칸을 그냥 지나치거나 실수해도 성공할 때까지 바늘은 계속 돈다.</summary>
 public class SkillCheck : MonoBehaviour
 {
     [Tooltip("바늘이 한 바퀴 도는 시간(초)")]
@@ -27,10 +27,13 @@ public class SkillCheck : MonoBehaviour
 
     public bool IsRunning { get; private set; }
 
-    /// <summary>끝났을 때 호출된다. 성공하면 true를 전달한다.</summary>
-    public event Action<bool> Finished;
+    /// <summary>초록 칸에서 눌러 성공했을 때 호출된다.</summary>
+    public event Action Passed;
 
-    private bool IsInZone => angle >= start;
+    /// <summary>초록 칸 밖에서 눌렀을 때 호출된다. 스킬 체크는 그대로 이어진다.</summary>
+    public event Action Missed;
+
+    private bool IsInZone => angle >= start && angle <= start + size;
 
     private void Awake()
     {
@@ -65,9 +68,19 @@ public class SkillCheck : MonoBehaviour
 
     public void Press()
     {
-        if (IsRunning)
+        if (!IsRunning)
         {
-            Finish(IsInZone);
+            return;
+        }
+
+        if (IsInZone)
+        {
+            Cancel();
+            Passed?.Invoke();
+        }
+        else
+        {
+            Missed?.Invoke();
         }
     }
 
@@ -81,17 +94,12 @@ public class SkillCheck : MonoBehaviour
     private void Update()
     {
         angle += 360f / roundDuration * Time.deltaTime;
-        Refresh();
+        // 지나친 칸은 제자리에 남아, 한 바퀴 뒤에 다시 만난다.
         if (angle > start + size)
         {
-            Finish(false);
+            start += 360f;
         }
-    }
-
-    private void Finish(bool isSuccess)
-    {
-        Cancel();
-        Finished?.Invoke(isSuccess);
+        Refresh();
     }
 
     private void Refresh()

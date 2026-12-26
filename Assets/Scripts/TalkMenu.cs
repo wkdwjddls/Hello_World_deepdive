@@ -8,7 +8,6 @@ using UnityEngine.UI;
 public enum TalkReason
 {
     Clicked,
-    Startled,
     Silence,
 }
 
@@ -32,7 +31,6 @@ public class TalkMenu : MonoBehaviour
     [SerializeField] private TMP_Text title;
     [SerializeField] private Button[] choiceButtons;
     [SerializeField] private string chooseTitle = "무엇을 물어볼까?";
-    [SerializeField] private string startledTitle = "들킬 뻔했다! 얼른 말을 돌리자";
     [SerializeField] private string silenceTitle = "침묵이 너무 길었다! 얼른 말을 걸자";
     [SerializeField, Range(0f, 1f)] private float dim = 0.3f;
     [SerializeField, Range(0f, 1f)] private float forcedDim = 0.6f;
@@ -66,7 +64,6 @@ public class TalkMenu : MonoBehaviour
         isForced = reason != TalkReason.Clicked;
         title.text = reason switch
         {
-            TalkReason.Startled => startledTitle,
             TalkReason.Silence => silenceTitle,
             _ => chooseTitle,
         };

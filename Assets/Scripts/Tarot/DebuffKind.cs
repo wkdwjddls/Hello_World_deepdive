@@ -5,8 +5,8 @@ public enum DebuffKind
     HighSuspicion,
     FastSuspicion,
     Flash,
-    Ink,
-    MorePages,
+    // 4번은 없앤 카드의 번호이므로 비워 둔다.
+    MorePages = 5,
     FaintText,
     MoreStars,
     DriftingStars,

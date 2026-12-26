@@ -8,7 +8,7 @@ using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// 고서. 마우스 휠이나 페이지 양 끝을 눌러 책장을 넘기며 빛나는 글귀를 찾아 클릭한다. 글귀마다 조각을 하나씩 얻는다.
+/// 고서. 페이지를 누르거나 마우스 휠을 굴려 책장을 넘기며 빛나는 글귀를 찾아 클릭한다. 글귀마다 조각을 하나씩 얻는다.
 /// 손님이 보고 있어도 읽을 수 있지만, 그때 글귀를 클릭하면 의심을 산다. (CheatDesk)
 /// </summary>
 public class BookGame : CheatGame, IScrollHandler
@@ -48,9 +48,9 @@ public class BookGame : CheatGame, IScrollHandler
     [SerializeField] private Image[] pages;
     [SerializeField] private TMP_Text[] pageNumbers;
     [SerializeField] private BookPhrase[] phraseViews;
-    [Tooltip("왼쪽 페이지의 바깥쪽 끝. 누르면 이전 장으로 넘어간다")]
+    [Tooltip("왼쪽 페이지. 글귀가 아닌 곳을 누르면 이전 장으로 넘어간다")]
     [SerializeField] private Button previousButton;
-    [Tooltip("오른쪽 페이지의 바깥쪽 끝. 누르면 다음 장으로 넘어간다")]
+    [Tooltip("오른쪽 페이지. 글귀가 아닌 곳을 누르면 다음 장으로 넘어간다")]
     [SerializeField] private Button nextButton;
 
     [Header("넘어가는 종이")]
@@ -151,7 +151,7 @@ public class BookGame : CheatGame, IScrollHandler
         isFlipping = true;
         SetClarity(sheetScript);
         ShowPage(leavingSide);
-        RefreshEdges();
+        RefreshButtons();
         spring.Punch(0.5f);
         particles.Emit(flippingSheet.position, pageDust);
         PlaySound(flipSound, Random.Range(0.92f, 1.08f));
@@ -180,10 +180,10 @@ public class BookGame : CheatGame, IScrollHandler
         {
             ShowPage(side);
         }
-        RefreshEdges();
+        RefreshButtons();
     }
 
-    private void RefreshEdges()
+    private void RefreshButtons()
     {
         previousButton.interactable = spread > 0;
         nextButton.interactable = spread < LastSpread;
