@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// START 버튼을 누르면 로딩 씬으로 이동한다. Button의 On Click()에 StartGame을 연결해 사용한다.
@@ -11,6 +10,6 @@ public class StartButton : MonoBehaviour
 
     public void StartGame()
     {
-        SceneManager.LoadScene(loadingSceneName);
+        SceneFader.Load(loadingSceneName);
     }
 }

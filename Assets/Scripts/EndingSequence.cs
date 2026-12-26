@@ -3,7 +3,6 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
@@ -109,7 +108,7 @@ public class EndingSequence : MonoBehaviour, IPointerClickHandler
         yield return PlayDoor();
         yield return PlayShout();
         yield return PlayCredits();
-        SceneManager.LoadScene(nextSceneName);
+        SceneFader.Load(nextSceneName);
     }
 
     private IEnumerator PlaySlides()

@@ -58,6 +58,7 @@ public class LoadingBar : MonoBehaviour
 
         statusText.text = "COMPLETE!";
         yield return new WaitForSecondsRealtime(completeDelay);
+        yield return SceneFader.FadeOut();
         load.allowSceneActivation = true;
     }
 

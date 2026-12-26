@@ -33,6 +33,9 @@ public class LightFlicker : MonoBehaviour
     /// <summary>다른 연출이 조명을 어둡게 할 때 곱하는 값 (1이면 원래 밝기, 0이면 꺼짐).</summary>
     public float Dimmer { get; set; } = 1f;
 
+    /// <summary>지금 조명이 깜빡이는 중인지 여부.</summary>
+    public bool IsDipping { get; private set; }
+
     private void Awake()
     {
         baseIntensities = new float[lights.Length];
@@ -47,7 +50,9 @@ public class LightFlicker : MonoBehaviour
     private void Update()
     {
         float noise = Mathf.PerlinNoise(seed, Time.time * wobbleSpeed) * 2f - 1f;
-        float level = (1f + noise * wobble) * (1f - DipAmount()) * Dimmer;
+        float dip = DipAmount();
+        IsDipping = dip > 0f;
+        float level = (1f + noise * wobble) * (1f - dip) * Dimmer;
         for (int i = 0; i < lights.Length; i++)
         {
             lights[i].intensity = baseIntensities[i] * level;
