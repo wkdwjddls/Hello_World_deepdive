@@ -187,13 +187,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuestExpression
   idle: {fileID: 21300000, guid: 07d8ef3a344441a498c85928246a3c1f, type: 3}
-  suspicious: {fileID: 21300000, guid: 8b39555757193bc46a3605cda943fae8, type: 3}
+  suspicious: {fileID: 21300000, guid: 819792c439c1c57e447100fcff5190bf, type: 3}
   sigh: {fileID: 21300000, guid: 8902fb598cfed034aa0c7894c9d7ac19, type: 3}
   thinking: {fileID: 21300000, guid: 23bb1edaf196f4d41bd9b7ffb232b6dd, type: 3}
-  sleepy: {fileID: 21300000, guid: dc7b22779dad08c4bad0ade0cddb3ba7, type: 3}
+  sleepy: {fileID: 21300000, guid: 8b39555757193bc46a3605cda943fae8, type: 3}
   sleep: {fileID: 21300000, guid: 80f871215a8f47ce8274fae02b096830, type: 3}
   happy: {fileID: 21300000, guid: 0ee9caeeca6c74047a309da6b14a911e, type: 3}
-  away: {fileID: 21300000, guid: dc7b22779dad08c4bad0ade0cddb3ba7, type: 3}
+  away: {fileID: 21300000, guid: 8b39555757193bc46a3605cda943fae8, type: 3}
   canBlink: 1
   markPoint: {x: 0.2, y: 0.34}
   mouthPoint: {x: 0.03, y: 0.14}

@@ -51,6 +51,14 @@ public class FogMask
         Apply();
     }
 
+    /// <summary>그 자리에 남은 안개의 양 (0 ~ 1). 좌표는 Wipe()와 같다.</summary>
+    public float AmountAt(Vector2 position)
+    {
+        int x = Mathf.Clamp((int)((position.x + 1f) * 0.5f * Size), 0, Size - 1);
+        int y = Mathf.Clamp((int)((position.y + 1f) * 0.5f * Size), 0, Size - 1);
+        return amounts[y * Size + x];
+    }
+
     private void Stamp(Vector2 center, float radius, float strength)
     {
         for (int i = 0; i < amounts.Length; i++)

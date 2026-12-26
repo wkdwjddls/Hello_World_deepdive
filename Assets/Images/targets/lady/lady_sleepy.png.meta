@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: dc7b22779dad08c4bad0ade0cddb3ba7
+guid: 8b39555757193bc46a3605cda943fae8
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5107900887937986782
-    second: lady_eyeoff_0
+      213: 8538414654132983165
+    second: lady_anger_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,7 +100,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: lady_eyeoff_0
+      name: lady_anger_0
       rect:
         serializedVersion: 2
         x: 657
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 22fcd8a84371d19b0800000000000000
-      internalID: -5107900887937986782
+      spriteID: d751694b3ea8e7670800000000000000
+      internalID: 8538414654132983165
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      lady_eyeoff_0: -5107900887937986782
+      lady_anger_0: 8538414654132983165
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
