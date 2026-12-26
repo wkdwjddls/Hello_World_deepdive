@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -22,6 +23,13 @@ public class Target : MonoBehaviour
     [Tooltip("플레이어가 알아챌 수 있는 수상한 점 (제작용 메모)")]
     [SerializeField, TextArea(2, 4)] private string clue;
 
+    [Header("소지품 (Item 프리팹을 드래그)")]
+    [SerializeField] private Item[] items;
+
+    [Header("도구 검사 결과")]
+    [Tooltip("사용했을 때 이상이 검출되는 도구를 모두 체크")]
+    [SerializeField] private InspectionTool detectedBy;
+
     [Header("대사")]
     [SerializeField, TextArea(2, 5)] private string appearLine = "안녕하세요.";
     [SerializeField, TextArea(2, 5)] private string acceptedLine;
@@ -34,9 +42,13 @@ public class Target : MonoBehaviour
     public bool IsHuman => isHuman;
     public bool IsDangerous => isDangerous;
     public string Clue => clue;
+    public IReadOnlyList<Item> Items => items;
     public string AppearLine => appearLine;
     public string AcceptedLine => acceptedLine;
     public string RejectedLine => rejectedLine;
+
+    /// <summary>해당 도구로 검사했을 때 이상이 검출되는지 여부.</summary>
+    public bool IsDetectedBy(InspectionTool tool) => (detectedBy & tool) != 0;
 
     /// <summary>알현을 허가하는 것이 정답인지 여부.</summary>
     public bool ShouldAccept => isHuman && !isDangerous;
