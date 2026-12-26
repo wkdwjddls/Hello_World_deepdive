@@ -116,7 +116,6 @@ MonoBehaviour:
   - "\uC0B4\uB9AC\uB824\uACE0"
   - "\uBCF4\uB0B8"
   - "\uACBD\uACE0\uC600\uB2E4"
-  appearLine: "[TEST - Samuel \uB4F1\uC7A5 \uC2DC \uBA58\uD2B8]"
   successLine: "[TEST - Samuel \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
   failLine: "[TEST - Samuel \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744 \uB54C \uBA58\uD2B8]"
   caughtLine: "[TEST - Samuel \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C

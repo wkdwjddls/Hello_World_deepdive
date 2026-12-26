@@ -115,7 +115,6 @@ MonoBehaviour:
   - "\uC0AC\uB791\uC774"
   - "\uC2DC\uD0A4\uB294 \uB300\uB85C"
   - "\uB2F5\uD558\uB77C"
-  appearLine: "[TEST - Rose \uB4F1\uC7A5 \uC2DC \uBA58\uD2B8]"
   successLine: "[TEST - Rose \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
   failLine: "[TEST - Rose \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744 \uB54C \uBA58\uD2B8]"
   caughtLine: "[TEST - Rose \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C \uBA58\uD2B8]"

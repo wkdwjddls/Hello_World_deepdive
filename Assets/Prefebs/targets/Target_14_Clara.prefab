@@ -115,7 +115,6 @@ MonoBehaviour:
   - "\uC77C\uBD80\uC784\uC744"
   - "\uC54C\uACE0"
   - "\uAE30\uB2E4\uB824\uB77C"
-  appearLine: "[TEST - Clara \uB4F1\uC7A5 \uC2DC \uBA58\uD2B8]"
   successLine: "[TEST - Clara \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
   failLine: "[TEST - Clara \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744 \uB54C \uBA58\uD2B8]"
   caughtLine: "[TEST - Clara \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C \uBA58\uD2B8]"

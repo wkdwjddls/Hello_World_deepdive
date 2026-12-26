@@ -13,6 +13,13 @@ public abstract class CheatGame : MonoBehaviour
     [Tooltip("이름 아래에 보여줄 조작 방법")]
     [SerializeField] private string hint;
 
+    [Header("효과")]
+    [SerializeField] protected UiParticles particles;
+    [Tooltip("건드렸을 때 튕기는 부분")]
+    [SerializeField] protected UiSpring spring;
+    [Tooltip("조각을 찾았을 때 터지는 빛")]
+    [SerializeField] private ParticleStyle foundBurst;
+
     public string Title => title;
     public string Hint => hint;
 
@@ -42,6 +49,8 @@ public abstract class CheatGame : MonoBehaviour
         }
 
         IsFound = true;
+        spring.Punch(1.8f);
+        particles.Emit(spring.transform.position, foundBurst);
         Found?.Invoke(this);
     }
 
@@ -50,6 +59,12 @@ public abstract class CheatGame : MonoBehaviour
     {
         RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, screenPosition, eventData.pressEventCamera, out Vector2 local);
         return local;
+    }
+
+    /// <summary>포인터가 가리키는 곳의 월드 좌표.</summary>
+    protected static Vector3 PointerPosition(RectTransform rect, PointerEventData eventData)
+    {
+        return rect.TransformPoint(ToLocal(rect, eventData.position, eventData));
     }
 
     /// <summary>이번 드래그로 움직인 거리를 rect 기준으로 구한다. 화면 해상도가 달라도 같은 느낌으로 조작된다.</summary>

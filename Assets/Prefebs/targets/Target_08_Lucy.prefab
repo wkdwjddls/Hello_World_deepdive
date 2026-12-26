@@ -115,7 +115,6 @@ MonoBehaviour:
   - "\uBC24\uC5D0"
   - "\uBB38\uC744"
   - "\uB450\uB4DC\uB9B0\uB2E4"
-  appearLine: "[TEST - Lucy \uB4F1\uC7A5 \uC2DC \uBA58\uD2B8]"
   successLine: "[TEST - Lucy \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
   failLine: "[TEST - Lucy \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744 \uB54C \uBA58\uD2B8]"
   caughtLine: "[TEST - Lucy \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C \uBA58\uD2B8]"

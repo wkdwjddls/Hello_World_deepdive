@@ -116,7 +116,6 @@ MonoBehaviour:
   - "\uD070"
   - "\uD6C4\uD68C\uB97C"
   - "\uB0A8\uAE34\uB2E4"
-  appearLine: "[TEST - Victor \uB4F1\uC7A5 \uC2DC \uBA58\uD2B8]"
   successLine: "[TEST - Victor \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
   failLine: "[TEST - Victor \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744 \uB54C \uBA58\uD2B8]"
   caughtLine: "[TEST - Victor \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C

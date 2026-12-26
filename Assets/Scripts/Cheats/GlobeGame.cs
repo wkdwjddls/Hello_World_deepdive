@@ -14,11 +14,17 @@ public class GlobeGame : CheatGame, IBeginDragHandler, IDragHandler, IEndDragHan
     // 찾은 뒤 쪽지가 정면으로 돌아오는 속도 (초당 각도)
     private const float CenteringSpeed = 60f;
 
+    // 가장 빠르게 돌 때 덜컹거리는 각도와, 바람이 날리는 간격(초)
+    private const float RattleAngle = 1.6f;
+    private const float WindInterval = 0.07f;
+
     [Tooltip("단어가 나타날 때까지 돌려야 하는 각도 (360 = 한 바퀴)")]
     [SerializeField, Min(0f)] private float requiredDegrees = 720f;
     [Tooltip("손을 뗀 뒤 회전이 느려지는 정도. 클수록 빨리 멈춘다")]
     [SerializeField, Min(0f)] private float friction = 1.2f;
     [SerializeField, Min(0f)] private float maxSpeed = 720f;
+    [Tooltip("빠르게 돌 때 옆으로 날리는 바람")]
+    [SerializeField] private ParticleStyle wind;
     [Tooltip("UI/Globe 셰이더를 쓰는 지구본 그림")]
     [SerializeField] private RawImage globe;
     [Tooltip("지구본에 붙어 함께 도는 쪽지")]
@@ -29,6 +35,8 @@ public class GlobeGame : CheatGame, IBeginDragHandler, IDragHandler, IEndDragHan
     private float rotation;
     private float speed;
     private float turned;
+    private float shownSpeed;
+    private float nextWind;
     private float wordAngle;
     private bool isWordOut;
     private bool isDragging;
@@ -52,6 +60,8 @@ public class GlobeGame : CheatGame, IBeginDragHandler, IDragHandler, IEndDragHan
     {
         isDragging = false;
         speed = 0f;
+        shownSpeed = 0f;
+        transform.localRotation = Quaternion.identity;
     }
 
     protected override void OnPrepare()
@@ -98,6 +108,22 @@ public class GlobeGame : CheatGame, IBeginDragHandler, IDragHandler, IEndDragHan
 
         speed *= Mathf.Exp(-friction * Time.deltaTime);
         Rotate(speed * Time.deltaTime);
+    }
+
+    // 빠르게 돌수록 받침대가 덜컹거리고 바람이 인다.
+    private void LateUpdate()
+    {
+        float ratio = IsFound ? 0f : Mathf.Abs(speed) / maxSpeed;
+        shownSpeed = Mathf.MoveTowards(shownSpeed, ratio, Time.deltaTime * 4f);
+        transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 38f) * RattleAngle * shownSpeed);
+
+        nextWind -= Time.deltaTime;
+        if (shownSpeed > 0.4f && nextWind <= 0f)
+        {
+            nextWind = WindInterval;
+            Vector2 rim = Random.insideUnitCircle.normalized * Radius;
+            particles.Emit(globe.transform.TransformPoint(rim), wind);
+        }
     }
 
     private void Rotate(float degrees)

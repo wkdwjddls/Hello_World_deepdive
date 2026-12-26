@@ -8,9 +8,6 @@ using UnityEngine;
 public class Item : MonoBehaviour
 {
     [SerializeField] private string itemName = "이름 없음";
-    [Tooltip("가마솥에 넣었을 때 현자가 하는 말")]
-    [SerializeField, TextArea(2, 4)] private string description;
 
     public string ItemName => itemName;
-    public string Description => description;
 }

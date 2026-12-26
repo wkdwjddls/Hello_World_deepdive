@@ -30,6 +30,8 @@ public class TimeBar : MonoBehaviour
     private void Awake()
     {
         display.TargetChanged += OnTargetChanged;
+        Remaining = timeLimit;
+        Refresh();
     }
 
     private void OnDestroy()
@@ -39,7 +41,7 @@ public class TimeBar : MonoBehaviour
 
     private void Update()
     {
-        if (Remaining <= 0f || judge.IsReacting)
+        if (Remaining <= 0f || judge.IsReacting || display.Current == null)
         {
             return;
         }

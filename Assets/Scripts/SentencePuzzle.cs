@@ -1,85 +1,133 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
-/// <summary>화면에 떠다니는 문장 조각을 순서대로 눌러 현자의 대답을 완성한다.</summary>
+/// <summary>
+/// 찾은 대답 조각을 화면에 띄운다. 조각을 모두 찾으면 누를 수 있게 되고, 문장 순서대로 누르면 아래에 나란히 놓여 현자의 대답이 완성된다.
+/// </summary>
 public class SentencePuzzle : MonoBehaviour
 {
-    [SerializeField] private WordBoard board;
+    [SerializeField] private TargetDisplay display;
     [SerializeField] private AnswerJudge judge;
-    [SerializeField] private PlayerSpeech playerSpeech;
     [Tooltip("복제해서 사용할 조각 (비활성 상태로 둔다). 부모의 영역 안에서 떠다닌다")]
     [SerializeField] private FloatingPiece pieceTemplate;
+    [Tooltip("순서대로 누른 조각이 왼쪽부터 놓이는 자리")]
+    [SerializeField] private RectTransform answerRow;
 
-    [Header("대사")]
-    [SerializeField, TextArea(1, 3)] private string beginLine = "[TEST - 문장 조합 시작 시 현자의 멘트]";
-    [SerializeField, TextArea(1, 3)] private string wrongLine = "[TEST - 조각 순서가 틀렸을 때 현자의 멘트]";
+    [Header("효과")]
+    [SerializeField] private UiParticles particles;
+    [Tooltip("조각이 문장에 들어맞을 때")]
+    [SerializeField] private ParticleStyle settleBurst;
+    [Tooltip("문장을 완성했을 때 조각이 차례로 뛰어오르는 간격(초)")]
+    [SerializeField, Min(0f)] private float cheerInterval = 0.09f;
 
-    private readonly List<FloatingPiece> floating = new List<FloatingPiece>();
-    private IReadOnlyList<string> answer;
+    private readonly List<FloatingPiece> pieces = new List<FloatingPiece>();
+    private IReadOnlyList<string> answer = Array.Empty<string>();
     private int nextIndex;
 
     /// <summary>문장을 완성했을 때 호출된다.</summary>
     public event Action Completed;
 
+    private bool IsReady => pieces.Count == answer.Count;
+
     private void Awake()
     {
+        display.TargetChanged += OnTargetChanged;
+        display.TargetLeft += Clear;
         judge.Judged += OnJudged;
     }
 
     private void OnDestroy()
     {
+        display.TargetChanged -= OnTargetChanged;
+        display.TargetLeft -= Clear;
         judge.Judged -= OnJudged;
     }
 
-    /// <summary>조각들을 화면에 띄우고 조합을 시작한다.</summary>
-    /// <param name="pieces">올바른 순서의 조각.</param>
-    public void Begin(IReadOnlyList<string> pieces)
+    /// <summary>찾은 조각을 띄운다.</summary>
+    /// <param name="from">조각이 튀어나오는 위치 (월드 좌표).</param>
+    public void Add(string text, Vector3 from)
     {
-        answer = pieces;
-        nextIndex = 0;
-        board.Clear();
-        playerSpeech.Say(beginLine);
+        FloatingPiece piece = Instantiate(pieceTemplate, pieceTemplate.transform.parent);
+        piece.gameObject.SetActive(true);
+        piece.Launch(text, from);
+        piece.Clicked += OnPieceClicked;
+        pieces.Add(piece);
 
-        // 놓인 순서로 답을 짐작할 수 없도록 섞고, 처음부터 겹치지 않도록 가로로 고르게 띄운다.
-        string[] shuffled = pieces.OrderBy(_ => UnityEngine.Random.value).ToArray();
-        for (int i = 0; i < shuffled.Length; i++)
+        // 다 모으기 전에는 뒤에 있는 책상 위 물건을 누를 수 있도록 조각이 클릭을 막지 않는다.
+        foreach (FloatingPiece each in pieces)
         {
-            FloatingPiece piece = Instantiate(pieceTemplate, pieceTemplate.transform.parent);
-            piece.gameObject.SetActive(true);
-            piece.Launch(shuffled[i], (float)i / Mathf.Max(1, shuffled.Length - 1));
-            piece.Clicked += OnPieceClicked;
-            floating.Add(piece);
+            each.SetClickable(IsReady);
         }
     }
 
     private void OnPieceClicked(FloatingPiece piece)
     {
+        if (!IsReady || nextIndex >= answer.Count)
+        {
+            return;
+        }
         if (piece.Text != answer[nextIndex])
         {
             piece.Refuse();
-            playerSpeech.Say(wrongLine);
             return;
         }
 
-        floating.Remove(piece);
-        Destroy(piece.gameObject);
-        board.Add(piece.Text);
+        Rect row = answerRow.rect;
+        float x = row.xMin + row.width * (nextIndex + 0.5f) / answer.Count;
+        particles.Emit(piece.transform.position, settleBurst);
+        piece.Settle(answerRow.TransformPoint(new Vector3(x, row.center.y)));
         nextIndex++;
         if (nextIndex == answer.Count)
         {
+            Cheer();
             Completed?.Invoke();
         }
     }
 
-    // 시간이 다 되면 남은 조각을 치운다.
+    // 문장 순서대로 왼쪽부터 뛰어오른다.
+    private void Cheer()
+    {
+        foreach (FloatingPiece piece in pieces)
+        {
+            piece.Cheer(cheerInterval * (1 + IndexOf(piece.Text)));
+        }
+    }
+
+    private int IndexOf(string text)
+    {
+        for (int i = 0; i < answer.Count; i++)
+        {
+            if (answer[i] == text)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void OnTargetChanged(Target target)
+    {
+        Clear();
+        answer = target != null ? target.AnswerPieces : Array.Empty<string>();
+    }
+
+    // 성공하면 완성한 대답을 손님이 떠날 때까지 보여준다.
     private void OnJudged(bool isSuccess)
     {
-        foreach (FloatingPiece piece in floating)
+        if (!isSuccess)
+        {
+            Clear();
+        }
+    }
+
+    private void Clear()
+    {
+        foreach (FloatingPiece piece in pieces)
         {
             Destroy(piece.gameObject);
         }
-        floating.Clear();
+        pieces.Clear();
+        nextIndex = 0;
     }
 }

@@ -27,12 +27,12 @@ public class CauldronGame : CheatGame
     [SerializeField] private Color doneColor = Color.green;
     [SerializeField] private RectTransform[] bubbles;
     [SerializeField] private float bubbleHeight = 90f;
+    [Tooltip("재료가 빠질 때 튀는 물방울. 색은 그때의 물 색을 따른다")]
+    [SerializeField] private ParticleStyle splash;
 
     [Header("단어")]
     [SerializeField] private TMP_Text wordText;
     [SerializeField] private float riseHeight = 130f;
-    [Tooltip("재료를 넣으면 그 재료의 설명을 현자가 말한다")]
-    [SerializeField] private PlayerSpeech playerSpeech;
 
     private readonly List<Ingredient> shelf = new List<Ingredient>();
     private int count;
@@ -84,7 +84,8 @@ public class CauldronGame : CheatGame
         count++;
         ingredient.SetUsed(true);
         liquid.color = Color.Lerp(startColor, doneColor, (float)count / requiredCount);
-        playerSpeech.Say(ingredient.Item.Description);
+        particles.Emit(liquid.transform.position, splash, liquid.color);
+        spring.Punch(1.6f);
         if (count >= requiredCount)
         {
             StartCoroutine(RaiseWord());

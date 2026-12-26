@@ -6,6 +6,11 @@ using UnityEngine.UI;
 public class Ingredient : MonoBehaviour,
     IPointerEnterHandler, IPointerMoveHandler, IPointerExitHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
+    private const float FollowSharpness = 14f;
+    private const float BobHeight = 5f;
+    private const float HoverScale = 1.18f;
+    private const float DragScale = 1.3f;
+
     [SerializeField] private CauldronGame cauldron;
     [SerializeField] private Image icon;
     [SerializeField] private ItemTooltip tooltip;
@@ -57,7 +62,7 @@ public class Ingredient : MonoBehaviour,
     {
         if (isDragging)
         {
-            ReturnHome();
+            isDragging = false;
             cauldron.Drop(this, eventData);
         }
     }
@@ -86,6 +91,20 @@ public class Ingredient : MonoBehaviour,
         HideTooltip();
     }
 
+    // 가만히 있을 때는 둥실거리고, 놓치면 제자리로 미끄러져 돌아온다.
+    private void Update()
+    {
+        float follow = 1f - Mathf.Exp(-FollowSharpness * Time.deltaTime);
+        float scale = isDragging ? DragScale : isHovered ? HoverScale : 1f;
+        icon.transform.localScale = Vector3.Lerp(icon.transform.localScale, Vector3.one * scale, follow);
+        if (!isDragging)
+        {
+            float phase = transform.GetSiblingIndex() * 0.9f;
+            var home = new Vector3(0f, Mathf.Sin(Time.time * 2f + phase) * BobHeight, 0f);
+            icon.transform.localPosition = Vector3.Lerp(icon.transform.localPosition, home, follow);
+        }
+    }
+
     // 드래그하거나 툴팁이 떠 있는 동안 창이 닫히는 경우를 처리한다.
     private void OnDisable()
     {
@@ -97,6 +116,7 @@ public class Ingredient : MonoBehaviour,
     {
         isDragging = false;
         icon.transform.localPosition = Vector3.zero;
+        icon.transform.localScale = Vector3.one;
     }
 
     private void HideTooltip()

@@ -75,8 +75,11 @@ public class AnswerJudge : MonoBehaviour
         if (!isSuccess)
         {
             SceneManager.LoadScene(failSceneName);
+            yield break;
         }
-        else if (display.ShowNext())
+
+        yield return display.ShowNext();
+        if (display.Current != null)
         {
             IsReacting = false;
         }

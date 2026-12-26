@@ -12,6 +12,7 @@ public class CatGame : CheatGame, IPointerDownHandler
     private const float LeaveDuration = 0.6f;
     private const int HopCount = 3;
     private const float HopHeight = 40f;
+    private const float BreathAmount = 0.012f;
 
     [Tooltip("비켜 줄 때까지 눌러야 하는 횟수")]
     [SerializeField, Min(1)] private int requiredClicks = 7;
@@ -23,6 +24,13 @@ public class CatGame : CheatGame, IPointerDownHandler
     [SerializeField] private Sprite annoyedSprite;
     [SerializeField] private TMP_Text wordText;
 
+    [Header("고양이 효과")]
+    [SerializeField] private UiBlink blink;
+    [SerializeField] private Sprite calmBlinkSprite;
+    [SerializeField] private Sprite annoyedBlinkSprite;
+    [Tooltip("누를 때 날리는 털")]
+    [SerializeField] private ParticleStyle fur;
+
     private int clicks;
     private Coroutine motion;
 
@@ -30,13 +38,14 @@ public class CatGame : CheatGame, IPointerDownHandler
     {
         clicks = 0;
         wordText.text = Piece;
-        cat.sprite = calmSprite;
+        SetFace(calmSprite, calmBlinkSprite);
         SetCat(0f, 0f, 0f);
     }
 
     // 움직이는 도중에 창을 닫으면 코루틴이 멈추므로 마지막 모습으로 맞춘다.
     private void OnDisable()
     {
+        motion = null;
         SetCat(IsFound ? leaveDistance : 0f, 0f, 0f);
     }
 
@@ -49,9 +58,10 @@ public class CatGame : CheatGame, IPointerDownHandler
         }
 
         clicks++;
+        particles.Emit(PointerPosition(cat.rectTransform, eventData), fur);
         if (clicks * 2 > requiredClicks)
         {
-            cat.sprite = annoyedSprite;
+            SetFace(annoyedSprite, annoyedBlinkSprite);
         }
         if (motion != null)
         {
@@ -69,6 +79,20 @@ public class CatGame : CheatGame, IPointerDownHandler
         }
     }
 
+    private void Update()
+    {
+        if (motion == null)
+        {
+            SetCat(IsFound ? leaveDistance : 0f, 0f, Mathf.Sin(Time.time * 2.4f) * BreathAmount);
+        }
+    }
+
+    private void SetFace(Sprite open, Sprite closed)
+    {
+        cat.sprite = open;
+        blink.ClosedSprite = closed;
+    }
+
     private IEnumerator Squash()
     {
         for (float t = 0f; t < SquashDuration; t += Time.deltaTime)
@@ -76,7 +100,7 @@ public class CatGame : CheatGame, IPointerDownHandler
             SetCat(0f, 0f, Mathf.Sin(t / SquashDuration * Mathf.PI) * SquashAmount);
             yield return null;
         }
-        SetCat(0f, 0f, 0f);
+        motion = null;
     }
 
     private IEnumerator Leave()
@@ -88,7 +112,7 @@ public class CatGame : CheatGame, IPointerDownHandler
             SetCat(leaveDistance * progress, hop, 0f);
             yield return null;
         }
-        SetCat(leaveDistance, 0f, 0f);
+        motion = null;
     }
 
     private void SetCat(float x, float y, float squash)

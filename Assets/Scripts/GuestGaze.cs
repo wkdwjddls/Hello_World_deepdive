@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// 손님의 시선. 손님은 뒤돌아 있다가 가끔 앞을 돌아본다. 돌아보기 직전에는 움찔해서 눈치챌 수 있다.
-/// 현자가 컨닝 창을 열면 창에 가려지지 않도록 옆으로 비켜선다.
+/// 컨닝하는 모습을 보면 의심하느라, 현자가 멈출 때까지 다시 뒤돌지 않는다.
 /// </summary>
 public class GuestGaze : MonoBehaviour
 {
@@ -30,9 +30,6 @@ public class GuestGaze : MonoBehaviour
     [Header("모습")]
     [Tooltip("뒷모습 그림이 없는 손님은 뒤돌았을 때 이 색으로 어두워진다")]
     [SerializeField] private Color backTint = Color.gray;
-    [Tooltip("컨닝 창이 열렸을 때 비켜서는 거리")]
-    [SerializeField] private Vector2 asideOffset = new Vector2(-6.15f, 0f);
-    [SerializeField, Min(0.1f)] private float asideSpeed = 25f;
 
     [Header("연결")]
     [SerializeField] private TargetDisplay display;
@@ -45,19 +42,20 @@ public class GuestGaze : MonoBehaviour
     private Color frontColor;
     private Vector3 frontScale;
     private Vector3 home;
-    private Vector3 aside;
 
     public State Current { get; private set; }
 
     private void Awake()
     {
         display.TargetChanged += OnTargetChanged;
+        display.TargetLeft += OnTargetLeft;
         judge.Judged += OnJudged;
     }
 
     private void OnDestroy()
     {
         display.TargetChanged -= OnTargetChanged;
+        display.TargetLeft -= OnTargetLeft;
         judge.Judged -= OnJudged;
     }
 
@@ -76,8 +74,14 @@ public class GuestGaze : MonoBehaviour
         frontColor = body.color;
         frontScale = target.transform.localScale;
         home = target.transform.position;
-        aside = Vector3.zero;
         StartCoroutine(LookAround());
+    }
+
+    private void OnTargetLeft()
+    {
+        StopAllCoroutines();
+        target = null;
+        Current = State.Away;
     }
 
     // 판정이 끝나면 앞을 보고 말한다.
@@ -90,7 +94,7 @@ public class GuestGaze : MonoBehaviour
     private IEnumerator LookAround()
     {
         Current = State.Looking;
-        yield return new WaitForSeconds(greetDuration);
+        yield return Look(greetDuration);
         while (true)
         {
             yield return Turn(false);
@@ -98,7 +102,20 @@ public class GuestGaze : MonoBehaviour
             Current = State.Warning;
             yield return new WaitForSeconds(warningDuration);
             yield return Turn(true);
-            yield return new WaitForSeconds(Random.Range(lookDuration.x, lookDuration.y));
+            yield return Look(Random.Range(lookDuration.x, lookDuration.y));
+        }
+    }
+
+    // 컨닝을 보고 있는 동안에는 시간이 흐르지 않아 뒤돌지 않는다.
+    private IEnumerator Look(float duration)
+    {
+        for (float t = 0f; t < duration;)
+        {
+            yield return null;
+            if (!desk.IsCheating)
+            {
+                t += Time.deltaTime;
+            }
         }
     }
 
@@ -147,9 +164,7 @@ public class GuestGaze : MonoBehaviour
             return;
         }
 
-        Vector3 goal = desk.IsWindowOpen ? (Vector3)asideOffset : Vector3.zero;
-        aside = Vector3.MoveTowards(aside, goal, asideSpeed * Time.deltaTime);
         float shake = Current == State.Warning ? Mathf.Sin(Time.time * 45f) * WarningShake : 0f;
-        target.transform.position = home + aside + new Vector3(shake, 0f, 0f);
+        target.transform.position = home + new Vector3(shake, 0f, 0f);
     }
 }

@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>책 컨닝. 알아볼 수 없는 글자로 가득한 책을 두 쪽씩 넘기며, 하나뿐인 읽을 수 있는 단어를 찾아 클릭한다.</summary>
+/// <summary>책 컨닝. 알아볼 수 없는 글자로 가득한 책을 좌우 페이지를 눌러 두 쪽씩 넘기며, 하나뿐인 읽을 수 있는 단어를 찾아 클릭한다.</summary>
 public class BookGame : CheatGame
 {
     private const int PagesPerSpread = 2;
@@ -15,11 +15,15 @@ public class BookGame : CheatGame
     [SerializeField, Min(0f)] private float flipDuration = 0.25f;
     [Tooltip("쪽마다 돌아가며 쓰는 글자 그림")]
     [SerializeField] private Sprite[] scripts;
+    [Tooltip("책장을 넘길 때 날리는 먼지")]
+    [SerializeField] private ParticleStyle pageDust;
 
     [Header("연결 (왼쪽, 오른쪽 순서)")]
     [SerializeField] private Image[] pages;
     [SerializeField] private TMP_Text[] pageNumbers;
+    [Tooltip("왼쪽 페이지. 누르면 이전 장으로 넘어간다")]
     [SerializeField] private Button previousButton;
+    [Tooltip("오른쪽 페이지. 누르면 다음 장으로 넘어간다")]
     [SerializeField] private Button nextButton;
     [Tooltip("넘어가는 종이. 책등을 축으로 접히므로 Pivot X가 0이어야 한다")]
     [SerializeField] private RectTransform flippingSheet;
@@ -75,6 +79,8 @@ public class BookGame : CheatGame
     private IEnumerator FlipRoutine(int next, int direction)
     {
         isFlipping = true;
+        spring.Punch(0.7f);
+        particles.Emit(flippingSheet.position, pageDust);
         wordButton.gameObject.SetActive(false);
         flippingSheet.gameObject.SetActive(true);
         for (float t = 0f; t < flipDuration; t += Time.deltaTime)
