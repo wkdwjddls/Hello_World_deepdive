@@ -1021,7 +1021,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uB2F9\uC2E0\uC740 \uBB38\uC744 \uC9C0\uD0A4\uC9C0 \uBABB\uD588\uB2E4."
+  m_text: "[TEST - \uC2E4\uD328 \uD654\uBA74 \uBA58\uD2B8 1]"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 0e786e10d098ab44a9e35f93debd90c7, type: 2}
   m_sharedMaterial: {fileID: -4717837147420327575, guid: 0e786e10d098ab44a9e35f93debd90c7, type: 2}
@@ -1158,8 +1158,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uD604\uC790\uB294 \uB354 \uC774\uC0C1 \uB2F9\uC2E0\uC758 \uD310\uB2E8\uC744
-    \uBBFF\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
+  m_text: "[TEST - \uC2E4\uD328 \uD654\uBA74 \uBA58\uD2B8 2]"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 35d838a3d6a4f644b9e3e1c78cc7ab72, type: 2}
   m_sharedMaterial: {fileID: -4016461314047819197, guid: 35d838a3d6a4f644b9e3e1c78cc7ab72, type: 2}

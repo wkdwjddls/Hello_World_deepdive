@@ -105,12 +105,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Item
   itemName: "\uD68C\uC911\uC2DC\uACC4"
-  description: "\uCD08\uCE68\uC774 \uAC70\uAFB8\uB85C \uB3CC\uACE0 \uC788\uB2E4.
-    \uADF8\uB7F0\uB370\uB3C4 \uC2DC\uAC01\uC740 \uC815\uD655\uD558\uB2E4."
+  description: "[TEST - \uD68C\uC911\uC2DC\uACC4 \uC124\uBA85 \uBA58\uD2B8]"
   toolClues:
   - tool: 2
-    text: "\uAE08\uC18D \uBC18\uC751\uC774 \uB0A9\uB2C8\uB2E4."
+    text: "[TEST - \uD68C\uC911\uC2DC\uACC4 \uAE08\uC18D \uD0D0\uC9C0\uAE30 \uAC80\uC0AC
+      \uBA58\uD2B8]"
     isSuspicious: 0
   - tool: 4
-    text: "\uC720\uB9AC \uC548\uCABD\uC5D0 \uC9C0\uBB38\uC774 \uAC00\uB4DD\uD569\uB2C8\uB2E4."
+    text: "[TEST - \uD68C\uC911\uC2DC\uACC4 \uC790\uC678\uC120 \uB7A8\uD504 \uAC80\uC0AC
+      \uBA58\uD2B8]"
     isSuspicious: 1

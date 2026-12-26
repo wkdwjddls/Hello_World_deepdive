@@ -31,7 +31,7 @@ public class Target : MonoBehaviour
     [SerializeField] private InspectionTool detectedBy;
 
     [Header("대사")]
-    [SerializeField, TextArea(2, 5)] private string appearLine = "안녕하세요.";
+    [SerializeField, TextArea(2, 5)] private string appearLine = "[TEST - 대상 등장 시 멘트]";
     [SerializeField, TextArea(2, 5)] private string acceptedLine;
     [SerializeField, TextArea(2, 5)] private string rejectedLine;
 

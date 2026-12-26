@@ -13,6 +13,8 @@ public class TargetJudge : MonoBehaviour
     [SerializeField] private TargetDisplay display;
     [SerializeField] private Button acceptButton;
     [SerializeField] private Button rejectButton;
+    [Tooltip("오답일 때 현자가 화를 내는 연출")]
+    [SerializeField] private SageAnger sageAnger;
 
     [Tooltip("반응 대사를 보여주는 시간(초)")]
     [SerializeField, Min(0f)] private float reactionTime = 2f;
@@ -83,10 +85,10 @@ public class TargetJudge : MonoBehaviour
         Debug.Log($"[판정] {display.Current.TargetName}: {choice} → {(isCorrect ? "정답" : "오답")} (정답 {CorrectCount} / 오답 {WrongCount})");
 
         Judged?.Invoke(isCorrect);
-        StartCoroutine(ReactAndContinue(reactionLine));
+        StartCoroutine(ReactAndContinue(isCorrect, reactionLine));
     }
 
-    private IEnumerator ReactAndContinue(string line)
+    private IEnumerator ReactAndContinue(bool isCorrect, string line)
     {
         IsReacting = true;
         SetButtonsInteractable(false);
@@ -96,8 +98,13 @@ public class TargetJudge : MonoBehaviour
 
         if (WrongCount >= wrongLimit)
         {
+            yield return sageAnger.Execute();
             SceneManager.LoadScene(failSceneName);
             yield break;
+        }
+        if (!isCorrect)
+        {
+            yield return sageAnger.Scold(WrongCount, WrongCount == wrongLimit - 1);
         }
         if (!display.ShowNext())
         {

@@ -117,8 +117,6 @@ MonoBehaviour:
   - {fileID: 5537583241482242834, guid: bbe78bb512cd92f429baac9f23d5f3f6, type: 3}
   - {fileID: 8137353107863650342, guid: e58e66ef152dc4245b17ff19e7a36422, type: 3}
   detectedBy: 0
-  appearLine: "\uC548\uB155\uD558\uC138\uC694. \uD604\uC790\uB2D8\uC744 \uBD48\uB7EC
-    \uC654\uC2B5\uB2C8\uB2E4.\n\uB4E4\uC5B4\uAC00\uB3C4 \uB420\uAE4C\uC694?"
-  acceptedLine: "\uAC10\uC0AC\uD569\uB2C8\uB2E4. \uC815\uB9D0 \uAC10\uC0AC\uD569\uB2C8\uB2E4."
-  rejectedLine: "\u2026\uADF8\uB807\uAD70\uC694. \uB2E4\uC74C\uC5D0 \uB2E4\uC2DC
-    \uC624\uACA0\uC2B5\uB2C8\uB2E4."
+  appearLine: "[TEST - Alex \uB4F1\uC7A5 \uC2DC \uBA58\uD2B8]"
+  acceptedLine: "[TEST - Alex \uD5C8\uAC00 \uC2DC \uBA58\uD2B8]"
+  rejectedLine: "[TEST - Alex \uAC70\uBD80 \uC2DC \uBA58\uD2B8]"
