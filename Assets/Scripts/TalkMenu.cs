@@ -4,6 +4,14 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>질문 선택지가 뜬 이유. 스스로 말을 건 것이 아니면 하나를 고를 때까지 닫을 수 없다.</summary>
+public enum TalkReason
+{
+    Clicked,
+    Startled,
+    Silence,
+}
+
 /// <summary>말 걸기 버튼과 질문 선택지. 무엇을 묻고 어떻게 되는지는 GuestTalk이 정한다.</summary>
 public class TalkMenu : MonoBehaviour
 {
@@ -24,7 +32,8 @@ public class TalkMenu : MonoBehaviour
     [SerializeField] private TMP_Text title;
     [SerializeField] private Button[] choiceButtons;
     [SerializeField] private string chooseTitle = "무엇을 물어볼까?";
-    [SerializeField] private string forcedTitle = "들킬 뻔했다! 얼른 말을 돌리자";
+    [SerializeField] private string startledTitle = "들킬 뻔했다! 얼른 말을 돌리자";
+    [SerializeField] private string silenceTitle = "침묵이 너무 길었다! 얼른 말을 걸자";
     [SerializeField, Range(0f, 1f)] private float dim = 0.3f;
     [SerializeField, Range(0f, 1f)] private float forcedDim = 0.6f;
 
@@ -52,13 +61,17 @@ public class TalkMenu : MonoBehaviour
         }
     }
 
-    /// <param name="forced">true이면 하나를 고를 때까지 닫을 수 없다.</param>
-    public void Show(IReadOnlyList<string> questions, bool forced)
+    public void Show(IReadOnlyList<string> questions, TalkReason reason)
     {
-        isForced = forced;
-        title.text = forced ? forcedTitle : chooseTitle;
-        title.color = forced ? silenceColor : talkColor;
-        background.image.color = new Color(0f, 0f, 0f, forced ? forcedDim : dim);
+        isForced = reason != TalkReason.Clicked;
+        title.text = reason switch
+        {
+            TalkReason.Startled => startledTitle,
+            TalkReason.Silence => silenceTitle,
+            _ => chooseTitle,
+        };
+        title.color = isForced ? silenceColor : talkColor;
+        background.image.color = new Color(0f, 0f, 0f, isForced ? forcedDim : dim);
         for (int i = 0; i < choiceButtons.Length; i++)
         {
             bool isUsed = i < questions.Count;

@@ -17,6 +17,9 @@ public class SuspicionBar : MonoBehaviour
     [Tooltip("의심받지 않는 동안 1초에 줄어드는 양 (0.01 = 1%)")]
     [SerializeField, Range(0f, 1f)] private float decayPerSecond = 0.01f;
 
+    [Tooltip("조각을 잘못 누르거나, 결정적인 행동을 손님에게 들켰을 때 오르는 양 (0.2 = 20%)")]
+    [SerializeField, Range(0f, 1f)] private float slipPenalty = 0.2f;
+
     [Header("연결")]
     [SerializeField] private TargetDisplay display;
     [SerializeField] private AnswerJudge judge;
@@ -56,6 +59,23 @@ public class SuspicionBar : MonoBehaviour
     /// <summary>의심도 (0 ~ 1).</summary>
     public float Value { get; private set; }
 
+    public bool IsFull => Value >= 1f;
+
+    /// <summary>실수해서 의심을 산다.</summary>
+    public void Slip() => Add(slipPenalty);
+
+    /// <summary>손님이 보고 있을 때만 의심을 산다.</summary>
+    public void SlipIfSeen()
+    {
+        if (gaze.Current == GuestGaze.State.Looking)
+        {
+            Slip();
+        }
+    }
+
+    /// <summary>의심도가 amount보다 낮으면 그만큼까지 올린다.</summary>
+    public void RaiseTo(float amount) => Add(Mathf.Max(0f, amount - Value));
+
     /// <summary>의심도를 한 번에 올리거나(양수) 내린다(음수).</summary>
     public void Add(float amount)
     {
@@ -88,7 +108,7 @@ public class SuspicionBar : MonoBehaviour
     private void Update()
     {
         // 줄어들기 전에 먼저 확인해야, 한 번에 가득 찼을 때도 들킨다.
-        if (Value >= 1f && !judge.IsReacting)
+        if (IsFull && !judge.IsReacting)
         {
             judge.Caught();
         }

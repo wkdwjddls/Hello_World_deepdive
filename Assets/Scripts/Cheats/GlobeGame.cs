@@ -92,9 +92,10 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
         passedChecks = 0;
         skillCheck.Cancel();
         isWordOut = false;
-        wordText.text = Piece;
         Refresh();
     }
+
+    protected override void OnPieceChanged() => wordText.text = Piece;
 
     public void OnPointerDown(PointerEventData eventData)
     {

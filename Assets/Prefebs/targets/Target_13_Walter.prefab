@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 2549490328958749685}
   - component: {fileID: 334626954035941079}
   - component: {fileID: 4072654690456155098}
+  - component: {fileID: 3142700245959917095}
   m_Layer: 0
   m_Name: Target_13_Walter
   m_TagString: Untagged
@@ -154,3 +155,34 @@ MonoBehaviour:
     \uB54C \uBA58\uD2B8]"
   caughtLine: "[TEST - \uB9C8\uBC95\uC0AC \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744
     \uB54C \uBA58\uD2B8]"
+--- !u!114 &3142700245959917095
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5584974709447909771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f34ad967de4e223be7896e0d5b8d720d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GuestExpression
+  idle: {fileID: 21300000, guid: 79670d0abe7dafe4d83edf1bbdb7fb23, type: 3}
+  suspicious: {fileID: 21300000, guid: 79670d0abe7dafe4d83edf1bbdb7fb23, type: 3}
+  sigh: {fileID: 21300000, guid: 79670d0abe7dafe4d83edf1bbdb7fb23, type: 3}
+  thinking: {fileID: 21300000, guid: 79670d0abe7dafe4d83edf1bbdb7fb23, type: 3}
+  sleepy: {fileID: 21300000, guid: 79670d0abe7dafe4d83edf1bbdb7fb23, type: 3}
+  sleep: {fileID: 21300000, guid: 79670d0abe7dafe4d83edf1bbdb7fb23, type: 3}
+  happy: {fileID: 21300000, guid: 79670d0abe7dafe4d83edf1bbdb7fb23, type: 3}
+  away: {fileID: 21300000, guid: 79670d0abe7dafe4d83edf1bbdb7fb23, type: 3}
+  canBlink: 0
+  markPoint: {x: 0.23426227, y: 0.3167226}
+  mouthPoint: {x: 0, y: 0.044978358}
+  leftEyePoint: {x: -0.05247475, y: 0.15742424}
+  rightEyePoint: {x: 0.05247475, y: 0.15742424}
+  breathAmount: 0.006
+  hopHeight: 0.35
+  shakeWidth: 0.09
+  sinkDepth: 0.22
+  sleepTilt: 4
+  nodInterval: 1.6

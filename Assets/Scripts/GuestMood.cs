@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// 상황에 맞춰 손님의 표정과 효과를 정한다. GuestExpression이 붙어 있는 손님에게만 적용된다.
-/// 안 볼 때는 눈을 감고(가끔 한숨), 의심도가 있으면 의심하고, 시간이 얼마 없으면 슬퍼하고, 답을 들으면 웃는다.
+/// 안 볼 때는 시선을 돌리고(가끔 한숨), 의심도가 있으면 의심하고, 시간이 얼마 없으면 생각에 잠기고, 답을 들으면 웃는다.
 /// 말을 걸어 털어놓는 동안에는 한숨과 생각에 잠긴 표정을 짓는다.
 /// 수면초에 취하면 꾸벅꾸벅 졸다가 잠들고, 고양이가 오면 웃으며 바라본다.
 /// </summary>
@@ -94,7 +94,7 @@ public class GuestMood : MonoBehaviour
         nextBlink = Random.Range(blinkInterval.x, blinkInterval.y);
         if (guest != null)
         {
-            guest.Show(Mood.Neutral);
+            guest.Show(Mood.Idle);
             guest.Hop(1);
         }
     }
@@ -132,7 +132,7 @@ public class GuestMood : MonoBehaviour
                 Puff(snore, snoreInterval);
                 break;
             case GuestGaze.State.Distracted:
-                guest.Show(Mood.Smile);
+                guest.Show(Mood.Happy);
                 Puff(fond, fondInterval);
                 break;
             default:
@@ -177,7 +177,7 @@ public class GuestMood : MonoBehaviour
         switch (talk.Current)
         {
             case GuestTalk.Phase.Sigh:
-                Emit(guest.MouthPosition, breath);
+                Exhale();
                 break;
             case GuestTalk.Phase.Thinking:
                 ShowMark(thinkMark, 2.4f);
@@ -238,7 +238,7 @@ public class GuestMood : MonoBehaviour
         }
         else if (timeBar.IsWarning)
         {
-            guest.Show(Mood.Sad);
+            guest.Show(Mood.Thinking);
             nextSweat -= Time.deltaTime;
             if (nextSweat <= 0f)
             {
@@ -248,7 +248,7 @@ public class GuestMood : MonoBehaviour
         }
         else
         {
-            guest.Show(Mood.Neutral);
+            guest.Show(Mood.Idle);
         }
         Blink();
     }
@@ -266,8 +266,17 @@ public class GuestMood : MonoBehaviour
         float before = sighTime;
         sighTime += Time.deltaTime;
         bool isSighing = gaze.Current == GuestGaze.State.Away && sighTime >= 0f && sighTime < sighDuration;
-        guest.Show(isSighing ? Mood.Sigh : Mood.EyesClosed);
+        guest.Show(isSighing ? Mood.Sigh : Mood.Away);
         if (isSighing && before < 0f)
+        {
+            Exhale();
+        }
+    }
+
+    // 뒤돌아 있으면 입이 보이지 않는다.
+    private void Exhale()
+    {
+        if (gaze.ClosesEyes)
         {
             Emit(guest.MouthPosition, breath);
         }
@@ -319,7 +328,7 @@ public class GuestMood : MonoBehaviour
     private IEnumerator Rejoice()
     {
         mark.Hide();
-        guest.Show(Mood.Smile);
+        guest.Show(Mood.Happy);
         guest.Hop(3);
         Emit(guest.MarkPosition, sparkles);
         for (int i = 0; i < 4; i++)
@@ -343,12 +352,11 @@ public class GuestMood : MonoBehaviour
 
     private IEnumerator Despair()
     {
-        guest.Show(Mood.Sad);
+        guest.Show(Mood.Sigh);
         ShowMark(sweatMark, 1.2f);
         Emit(guest.LeftEyePosition, tears);
         Emit(guest.RightEyePosition, tears);
         yield return new WaitForSeconds(0.9f);
-        guest.Show(Mood.Sigh);
         Emit(guest.MouthPosition, breath);
     }
 

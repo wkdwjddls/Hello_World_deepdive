@@ -4,11 +4,13 @@ using UnityEngine;
 
 /// <summary>
 /// 찾은 대답 조각을 화면에 띄운다. 조각을 모두 찾으면 누를 수 있게 되고, 문장 순서대로 누르면 아래에 나란히 놓여 현자의 대답이 완성된다.
+/// 순서를 틀리면 언제나 의심을 사고, 마지막 조각은 손님이 보고 있을 때 누르면 의심을 산다.
 /// </summary>
 public class SentencePuzzle : MonoBehaviour
 {
     [SerializeField] private TargetDisplay display;
     [SerializeField] private AnswerJudge judge;
+    [SerializeField] private SuspicionBar suspicion;
     [Tooltip("복제해서 사용할 조각 (비활성 상태로 둔다). 부모의 영역 안에서 떠다닌다")]
     [SerializeField] private FloatingPiece pieceTemplate;
     [Tooltip("순서대로 누른 조각이 왼쪽부터 놓이는 자리")]
@@ -27,6 +29,9 @@ public class SentencePuzzle : MonoBehaviour
 
     /// <summary>문장을 완성했을 때 호출된다.</summary>
     public event Action Completed;
+
+    /// <summary>찾은 조각의 비율 (0 ~ 1).</summary>
+    public float Progress => answer.Count > 0 ? (float)pieces.Count / answer.Count : 0f;
 
     private bool IsReady => pieces.Count == answer.Count;
 
@@ -70,6 +75,7 @@ public class SentencePuzzle : MonoBehaviour
         if (piece.Text != answer[nextIndex])
         {
             piece.Refuse();
+            suspicion.Slip();
             return;
         }
 
@@ -80,6 +86,12 @@ public class SentencePuzzle : MonoBehaviour
         nextIndex++;
         if (nextIndex == answer.Count)
         {
+            suspicion.SlipIfSeen();
+            // 의심도가 가득 차면 답을 말하기 전에 들킨다.
+            if (suspicion.IsFull)
+            {
+                return;
+            }
             Cheer();
             Completed?.Invoke();
         }

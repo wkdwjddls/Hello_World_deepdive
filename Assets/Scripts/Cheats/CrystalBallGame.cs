@@ -31,9 +31,10 @@ public class CrystalBallGame : CheatGame, IDragHandler
     {
         rubbed = 0f;
         nextSpark = SparkDistance;
-        wordText.text = Piece;
         Refresh();
     }
+
+    protected override void OnPieceChanged() => wordText.text = Piece;
 
     public void OnDrag(PointerEventData eventData)
     {

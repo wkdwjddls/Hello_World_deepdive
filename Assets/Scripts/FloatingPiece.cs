@@ -88,7 +88,10 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     // 움직이는 조각을 놓치지 않도록 떼는 순간이 아니라 누르는 순간에 반응한다.
     public void OnPointerDown(PointerEventData eventData)
     {
-        Clicked?.Invoke(this);
+        if (!isSettled)
+        {
+            Clicked?.Invoke(this);
+        }
     }
 
     public void OnPointerEnter(PointerEventData eventData) => isHovered = true;

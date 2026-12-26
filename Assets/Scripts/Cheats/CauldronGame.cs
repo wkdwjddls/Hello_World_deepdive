@@ -56,9 +56,10 @@ public class CauldronGame : CheatGame
 
         count = 0;
         liquid.color = startColor;
-        wordText.text = Piece;
         SetRise(0f);
     }
+
+    protected override void OnPieceChanged() => wordText.text = Piece;
 
     private void Update()
     {

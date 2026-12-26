@@ -169,16 +169,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f34ad967de4e223be7896e0d5b8d720d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuestExpression
-  neutral: {fileID: 21300000, guid: 41590d3082a58d5489759df0a90ba712, type: 3}
-  smile: {fileID: 21300000, guid: 61fe63635663d3a42a3e6ab16eaeb56a, type: 3}
-  eyesClosed: {fileID: 21300000, guid: 7ba5a761652f82847b6acd8f672edd58, type: 3}
-  canBlink: 0
+  idle: {fileID: 21300000, guid: 41590d3082a58d5489759df0a90ba712, type: 3}
+  suspicious: {fileID: 21300000, guid: b8a77294498ffc44f9e988f1491c0550, type: 3}
   sigh: {fileID: 21300000, guid: 7ba5a761652f82847b6acd8f672edd58, type: 3}
-  thinking: {fileID: 0}
+  thinking: {fileID: 21300000, guid: 6dacd8480ac276f499293a0f1bfefb5b, type: 3}
   sleepy: {fileID: 21300000, guid: b196ea8d5d922cf4aac452b4cfc8bd01, type: 3}
   sleep: {fileID: 21300000, guid: 60d4c54d77992b940869cc234fbbfa77, type: 3}
-  sad: {fileID: 21300000, guid: 6dacd8480ac276f499293a0f1bfefb5b, type: 3}
-  suspicious: {fileID: 21300000, guid: b8a77294498ffc44f9e988f1491c0550, type: 3}
+  happy: {fileID: 21300000, guid: 61fe63635663d3a42a3e6ab16eaeb56a, type: 3}
+  away: {fileID: 21300000, guid: 7ba5a761652f82847b6acd8f672edd58, type: 3}
+  canBlink: 0
   markPoint: {x: 0.19, y: 0.34}
   mouthPoint: {x: -0.01, y: 0.134}
   leftEyePoint: {x: -0.043, y: 0.195}

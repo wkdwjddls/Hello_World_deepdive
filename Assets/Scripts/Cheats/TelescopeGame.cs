@@ -77,7 +77,6 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         Clear(lines);
         Clear(dusts);
         isSolved = false;
-        wordText.text = Piece;
         wordText.alpha = 0f;
 
         constellation = constellations[Random.Range(0, constellations.Length)];
@@ -95,6 +94,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         }
         ResetDrawing();
     }
+
+    protected override void OnPieceChanged() => wordText.text = Piece;
 
     private void OnDisable()
     {

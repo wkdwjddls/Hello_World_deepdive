@@ -6,7 +6,8 @@ using UnityEngine;
 
 /// <summary>
 /// 말 걸기. 손님의 사연에 맞는 질문을 고르면 손님이 이야기에 빠져들어 한동안 현자를 덜 본다.
-/// 지구본 스킬 체크에 실패하면 의심을 사고 강제로 말을 걸게 된다. 오래 말을 걸지 않아도 의심도가 오른다.
+/// 지구본 스킬 체크에 실패하면 의심을 사고 강제로 말을 걸게 된다. 오래 말을 걸지 않으면 의심도가 오르다가,
+/// 침묵이 아주 길어지면 크게 의심받으며 강제로 말을 걸게 된다.
 /// </summary>
 public class GuestTalk : MonoBehaviour
 {
@@ -30,6 +31,11 @@ public class GuestTalk : MonoBehaviour
     [SerializeField, Min(0f)] private float silenceLimit = 20f;
     [Tooltip("침묵이 길어진 뒤 1초에 늘어나는 의심도")]
     [SerializeField, Range(0f, 1f)] private float silencePerSecond = 0.02f;
+
+    [Tooltip("이만큼(초) 말을 걸지 않으면 강제로 말을 걸게 된다")]
+    [SerializeField, Min(0f)] private float forcedTalkLimit = 40f;
+    [Tooltip("그때 의심도가 여기까지 찬다. 이미 더 높으면 그대로 둔다 (0.5 = 50%)")]
+    [SerializeField, Range(0f, 1f)] private float forcedTalkSuspicion = 0.5f;
 
     [Header("털어놓는 동안의 시간 (초)")]
     [SerializeField, Min(0f)] private float sighDuration = 3f;
@@ -68,7 +74,7 @@ public class GuestTalk : MonoBehaviour
     /// <summary>질문을 골랐을 때 호출된다. 올바른 질문이면 true를 전달한다.</summary>
     public event Action<bool> Asked;
 
-    /// <summary>지구본 스킬 체크 실패로 손님을 놀라게 했을 때 호출된다.</summary>
+    /// <summary>스킬 체크 실패나 긴 침묵으로 손님을 놀라게 했을 때 호출된다.</summary>
     public event Action Startled;
 
     private bool HasTopic => target != null && target.Topics.Count > 0;
@@ -98,6 +104,10 @@ public class GuestTalk : MonoBehaviour
         if (CountsSilence)
         {
             silence += Time.deltaTime;
+            if (silence >= forcedTalkLimit && !desk.IsRevealing)
+            {
+                BreakSilence();
+            }
         }
         menu.SetButton(HasTopic && !isTalking && !menu.IsOpen && !judge.IsReacting && !gaze.IsOccupied, IsSilent);
     }
@@ -135,17 +145,17 @@ public class GuestTalk : MonoBehaviour
 
     private void OnTalkClicked()
     {
-        ShowQuestions(false);
+        ShowQuestions(TalkReason.Clicked);
     }
 
-    private void ShowQuestions(bool forced)
+    private void ShowQuestions(TalkReason reason)
     {
         // 올바른 질문의 자리를 외울 수 없도록 매번 섞는다.
         questions.Clear();
         questions.AddRange(Topic.Mistakes.Select(mistake => mistake.question)
             .Append(Topic.RightQuestion)
             .OrderBy(_ => UnityEngine.Random.value));
-        menu.Show(questions, forced);
+        menu.Show(questions, reason);
     }
 
     // 자고 있는 손님은 알아채지 못한다.
@@ -156,19 +166,35 @@ public class GuestTalk : MonoBehaviour
             return;
         }
 
-        Interrupt();
-        desk.PutDown();
         suspicion.Add(missPenalty);
-        Startled?.Invoke();
         if (HasTopic)
         {
-            StartCoroutine(gaze.FaceFront());
-            ShowQuestions(true);
+            ForceTalk(TalkReason.Startled);
         }
         else
         {
+            Interrupt();
+            desk.PutDown();
+            Startled?.Invoke();
             gaze.Resume();
         }
+    }
+
+    private void BreakSilence()
+    {
+        silence = 0f;
+        suspicion.RaiseTo(forcedTalkSuspicion);
+        ForceTalk(TalkReason.Silence);
+    }
+
+    // 하던 일을 멈추고, 손님이 보는 앞에서 질문을 골라야 한다.
+    private void ForceTalk(TalkReason reason)
+    {
+        Interrupt();
+        desk.PutDown();
+        Startled?.Invoke();
+        StartCoroutine(gaze.FaceFront());
+        ShowQuestions(reason);
     }
 
     private void OnChosen(int index)

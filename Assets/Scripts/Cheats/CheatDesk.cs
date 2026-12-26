@@ -6,8 +6,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 책상 위 컨닝 도구들을 관리한다. 도구를 누르면 화면 아래에 크게 나타나고, 빈 곳을 누르면 내려놓는다. 질문이 바뀌면 대답 조각을 섞어 컨닝마다 하나씩 숨기고,
-/// 찾은 조각은 문장 조합(SentencePuzzle)으로 넘긴다.
+/// 책상 위 컨닝 도구들을 관리한다. 도구를 누르면 화면 아래에 크게 나타나고, 빈 곳을 누르면 내려놓는다. 질문이 바뀌면 대답 조각을 섞어 컨닝마다 숨기고,
+/// 찾은 조각은 문장 조합(SentencePuzzle)으로 넘긴다. 고서에서는 조각을 여러 개 얻을 수 있으므로 모든 컨닝을 다 풀지 않아도 된다.
 /// </summary>
 public class CheatDesk : MonoBehaviour
 {
@@ -26,6 +26,7 @@ public class CheatDesk : MonoBehaviour
     [SerializeField] private TargetDisplay display;
     [SerializeField] private AnswerJudge judge;
     [SerializeField] private SentencePuzzle puzzle;
+    [SerializeField] private SuspicionBar suspicion;
 
     [Header("눈앞에 나타나는 물건")]
     [SerializeField] private GameObject window;
@@ -39,18 +40,23 @@ public class CheatDesk : MonoBehaviour
     [SerializeField, Min(0f)] private float closeDelay = 1f;
 
     [Header("책상 위 물건")]
-    [Tooltip("조각을 이미 찾은 물건의 색")]
+    [Tooltip("더 찾을 조각이 없는 물건의 색")]
     [SerializeField] private Color foundColor = Color.gray;
     [Tooltip("손님이 졸고 있어 잠시 쓸 수 없는 물건의 색")]
     [SerializeField] private Color blockedColor = Color.gray;
 
+    // 아직 찾지 못한 조각
+    private readonly List<string> remaining = new List<string>();
     private Target target;
     private CheatGame openGame;
     private bool isUsable;
     private bool isGuestSleepy;
 
-    /// <summary>손님에게 들킬 수 있는 상태인지 여부. 조각을 찾은 뒤 내려놓기를 기다리는 동안은 제외한다.</summary>
-    public bool IsCheating => openGame != null && openGame.IsPlaying;
+    /// <summary>손님에게 들킬 수 있는 상태인지 여부. 조각을 찾은 뒤 내려놓기를 기다리는 동안과 고서를 읽는 동안은 제외한다.</summary>
+    public bool IsCheating => openGame != null && openGame.IsPlaying && !openGame.IsHarmless;
+
+    /// <summary>다 풀어서 조각이 나타나는 중인지 여부. 이때 내려놓으면 조각을 얻지 못한다.</summary>
+    public bool IsRevealing => openGame != null && !openGame.IsPlaying && !openGame.IsFound;
 
     private void Awake()
     {
@@ -82,6 +88,8 @@ public class CheatDesk : MonoBehaviour
         string[] pieces = target != null
             ? target.AnswerPieces.OrderBy(_ => UnityEngine.Random.value).ToArray()
             : Array.Empty<string>();
+        remaining.Clear();
+        remaining.AddRange(pieces);
         for (int i = 0; i < cheats.Length; i++)
         {
             bool isUsed = i < pieces.Length;
@@ -114,17 +122,20 @@ public class CheatDesk : MonoBehaviour
     {
         PutDown();
         openGame = cheat.game;
+        // 숨겨 둔 조각을 그사이 다른 곳에서 얻었으면 남은 것으로 바꾼다.
+        if (!remaining.Contains(openGame.Piece))
+        {
+            openGame.SetPiece(PickRemaining());
+        }
         window.SetActive(true);
         SetHidden(true);
         openGame.gameObject.SetActive(true);
         entrance.Play(cheat.button.transform.position);
     }
 
-    // 다 풀어서 조각이 나타나는 중에는 내려놓지 않는다.
     private void OnBackgroundClicked()
     {
-        bool isRevealing = openGame != null && !openGame.IsPlaying && !openGame.IsFound;
-        if (!isRevealing)
+        if (!IsRevealing)
         {
             PutDown();
         }
@@ -154,9 +165,28 @@ public class CheatDesk : MonoBehaviour
 
     private void OnFound(CheatGame game)
     {
-        RefreshButtons();
         puzzle.Add(game.Piece, game.transform.position);
-        StartCoroutine(FinishCheat(game));
+        remaining.Remove(game.Piece);
+        if (game.IsHarmless)
+        {
+            suspicion.SlipIfSeen();
+        }
+
+        bool isAllFound = remaining.Count == 0;
+        if (!game.IsFound)
+        {
+            game.SetPiece(PickRemaining());
+        }
+        RefreshButtons();
+        if (game.IsFound || isAllFound)
+        {
+            StartCoroutine(FinishCheat(game));
+        }
+    }
+
+    private string PickRemaining()
+    {
+        return remaining.Count > 0 ? remaining[UnityEngine.Random.Range(0, remaining.Count)] : null;
     }
 
     private IEnumerator FinishCheat(CheatGame game)
@@ -179,7 +209,7 @@ public class CheatDesk : MonoBehaviour
     {
         foreach (Cheat cheat in cheats)
         {
-            bool isFound = cheat.game.IsFound;
+            bool isFound = cheat.game.IsFound || remaining.Count == 0;
             bool isBlocked = isGuestSleepy && cheat.blockedWhileSleepy;
             cheat.button.image.color = isFound ? foundColor : isBlocked ? blockedColor : Color.white;
             cheat.button.interactable = isUsable && !isFound && !isBlocked;

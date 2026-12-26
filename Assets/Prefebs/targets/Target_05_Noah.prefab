@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 2549490328958749685}
   - component: {fileID: 334626954035941079}
   - component: {fileID: 4072654690456155098}
+  - component: {fileID: 3841823791609855871}
   m_Layer: 0
   m_Name: Target_05_Noah
   m_TagString: Untagged
@@ -28,7 +29,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 5.3359, y: 5.3359, z: 5.3359}
+  m_LocalScale: {x: 10, y: 10, z: 10}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -82,7 +83,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 9c27ee1bb95c0d14180c6e322d411671, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 7d23594636b1d4946ba3ed1240bb95de, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -107,7 +108,7 @@ MonoBehaviour:
   targetName: "\uAE30\uC0AC"
   age: 41
   occupation: "\uAE30\uC0AC"
-  backSprite: {fileID: 21300000, guid: 1aca5052d4d8f034db9ae056a87be205, type: 3}
+  backSprite: {fileID: 0}
   question: "\uBD81\uCABD \uB2AA\uC73C\uB85C \uC6D0\uC815\uC744 \uB5A0\uB0A9\uB2C8\uB2E4.
     \uBAA9\uC744 \uBCA0\uC5B4\uB3C4 \uB2E4\uC2DC \uC790\uB77C\uB09C\uB2E4\uB294 \uD788\uB4DC\uB77C\uB97C
     \uC5B4\uB5BB\uAC8C \uC4F0\uB7EC\uB728\uB824\uC57C \uD569\uB2C8\uAE4C?"
@@ -155,3 +156,34 @@ MonoBehaviour:
     \uBA58\uD2B8]"
   caughtLine: "[TEST - \uAE30\uC0AC \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C
     \uBA58\uD2B8]"
+--- !u!114 &3841823791609855871
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5584974709447909771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f34ad967de4e223be7896e0d5b8d720d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GuestExpression
+  idle: {fileID: 21300000, guid: 7d23594636b1d4946ba3ed1240bb95de, type: 3}
+  suspicious: {fileID: 21300000, guid: 1c554340e8f738e469d4e42574aa9823, type: 3}
+  sigh: {fileID: 21300000, guid: 2cb4d16344eb5a24da6527396ef56443, type: 3}
+  thinking: {fileID: 21300000, guid: 2e2355b6d92c6f64193cd23bf3599efc, type: 3}
+  sleepy: {fileID: 21300000, guid: 451ba7339c445944580ed04d5378425f, type: 3}
+  sleep: {fileID: 21300000, guid: 623dea74581488c479cd19bdef62f4e0, type: 3}
+  happy: {fileID: 21300000, guid: 369fab78fb29e434dbd14825b347f50e, type: 3}
+  away: {fileID: 21300000, guid: 3caab850c275f8548b8bfdb8f0833796, type: 3}
+  canBlink: 0
+  markPoint: {x: -0.205, y: 0.31}
+  mouthPoint: {x: -0.065, y: 0.2}
+  leftEyePoint: {x: -0.095, y: 0.25}
+  rightEyePoint: {x: -0.035, y: 0.25}
+  breathAmount: 0.006
+  hopHeight: 0.35
+  shakeWidth: 0.09
+  sinkDepth: 0.22
+  sleepTilt: 4
+  nodInterval: 1.6
