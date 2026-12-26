@@ -11,6 +11,8 @@ public class PlayerSpeech : MonoBehaviour
     [SerializeField, TextArea(2, 4)] private string acceptLine = "확인했습니다. 들어가십시오.";
     [Tooltip("NO를 눌렀을 때")]
     [SerializeField, TextArea(2, 4)] private string rejectLine = "알현을 허가할 수 없습니다. 돌아가십시오.";
+    [Tooltip("시간이 다 됐을 때")]
+    [SerializeField, TextArea(2, 4)] private string timeUpLine = "심사 시간이 초과되었습니다. 다음 분 들어오십시오.";
 
     [Header("연결")]
     [SerializeField] private TargetDisplay display;
@@ -21,12 +23,14 @@ public class PlayerSpeech : MonoBehaviour
     {
         display.TargetChanged += OnTargetChanged;
         judge.Decided += OnDecided;
+        judge.TimedOut += OnTimedOut;
     }
 
     private void OnDestroy()
     {
         display.TargetChanged -= OnTargetChanged;
         judge.Decided -= OnDecided;
+        judge.TimedOut -= OnTimedOut;
     }
 
     /// <summary>말풍선에 대사를 표시한다. 내용이 없으면 말풍선을 숨긴다.</summary>
@@ -48,5 +52,10 @@ public class PlayerSpeech : MonoBehaviour
     private void OnDecided(bool accepted)
     {
         Say(accepted ? acceptLine : rejectLine);
+    }
+
+    private void OnTimedOut()
+    {
+        Say(timeUpLine);
     }
 }

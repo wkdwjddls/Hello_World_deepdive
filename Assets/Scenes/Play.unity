@@ -2662,7 +2662,19 @@ MonoBehaviour:
   warningRatio: 0.3
   onTimeUp:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1669422715}
+        m_TargetAssemblyTypeName: TargetJudge, Assembly-CSharp
+        m_MethodName: TimeUp
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   display: {fileID: 1669422713}
   judge: {fileID: 1669422715}
   fill: {fileID: 619808254}
@@ -3612,6 +3624,8 @@ MonoBehaviour:
   acceptLine: "\uD655\uC778\uD588\uC2B5\uB2C8\uB2E4. \uB4E4\uC5B4\uAC00\uC2ED\uC2DC\uC624."
   rejectLine: "\uC54C\uD604\uC744 \uD5C8\uAC00\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4.
     \uB3CC\uC544\uAC00\uC2ED\uC2DC\uC624."
+  timeUpLine: "\uC2EC\uC0AC \uC2DC\uAC04\uC774 \uCD08\uACFC\uB418\uC5C8\uC2B5\uB2C8\uB2E4.
+    \uB2E4\uC74C \uBD84 \uB4E4\uC5B4\uC624\uC2ED\uC2DC\uC624."
   display: {fileID: 1669422713}
   judge: {fileID: 1669422715}
   speechText: {fileID: 548615070}
@@ -3752,6 +3766,9 @@ MonoBehaviour:
   acceptButton: {fileID: 2094316323}
   rejectButton: {fileID: 702894359}
   reactionTime: 2
+  wrongLimit: 3
+  failSceneName: Fail
+  endingSceneName: Ending
 --- !u!1 &1774811533
 GameObject:
   m_ObjectHideFlags: 0
