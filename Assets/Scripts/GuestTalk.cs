@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// 말 걸기. 손님의 사연에 맞는 질문을 고르면 손님이 이야기에 빠져들어 한동안 현자를 덜 본다.
-/// 지구본 스킬 체크의 초록 칸 밖을 누르면 손님이 바로 돌아보며 의심한다. 오래 말을 걸지 않으면 의심도가 오르다가,
+/// 지구본이나 수정구를 다루다 실수하면 손님이 바로 돌아보며 의심한다. 오래 말을 걸지 않으면 의심도가 오르다가,
 /// 침묵이 아주 길어지면 크게 의심받으며 강제로 말을 걸게 된다.
 /// </summary>
 public class GuestTalk : MonoBehaviour
@@ -23,7 +23,7 @@ public class GuestTalk : MonoBehaviour
     [Header("의심도 (0.1 = 10%)")]
     [Tooltip("올바른 질문을 했을 때 줄어드는 양")]
     [SerializeField, Range(0f, 1f)] private float rightRelief = 0.3f;
-    [Tooltip("지구본 스킬 체크의 초록 칸 밖을 눌렀을 때 늘어나는 양")]
+    [Tooltip("지구본의 초록 칸 밖을 누르거나, 수정구에서 틀린 키를 눌렀을 때 늘어나는 양")]
     [SerializeField, Range(0f, 1f)] private float missPenalty = 0.2f;
 
     [Header("침묵")]
@@ -52,6 +52,7 @@ public class GuestTalk : MonoBehaviour
     [SerializeField] private CheatDesk desk;
     [SerializeField] private SuspicionBar suspicion;
     [SerializeField] private GlobeGame globe;
+    [SerializeField] private CrystalBallGame crystalBall;
     [SerializeField] private TalkMenu menu;
 
     private readonly List<string> questions = new List<string>();
@@ -77,7 +78,7 @@ public class GuestTalk : MonoBehaviour
     /// <summary>손님이 털어놓기 시작했을 때, 몇 번째 이야기인지 전달한다.</summary>
     public event Action<int> Confessed;
 
-    /// <summary>스킬 체크 실수나 긴 침묵으로 손님을 놀라게 했을 때 호출된다.</summary>
+    /// <summary>컨닝 중의 실수나 긴 침묵으로 손님을 놀라게 했을 때 호출된다.</summary>
     public event Action Startled;
 
     // 저주에 걸리면 손님이 침묵을 덜 참는다.
@@ -90,7 +91,8 @@ public class GuestTalk : MonoBehaviour
     {
         display.TargetChanged += OnTargetChanged;
         judge.Judged += OnJudged;
-        globe.CheckMissed += OnCheckMissed;
+        globe.Slipped += OnSlipped;
+        crystalBall.Slipped += OnSlipped;
         menu.TalkClicked += OnTalkClicked;
         menu.Chosen += OnChosen;
     }
@@ -99,7 +101,8 @@ public class GuestTalk : MonoBehaviour
     {
         display.TargetChanged -= OnTargetChanged;
         judge.Judged -= OnJudged;
-        globe.CheckMissed -= OnCheckMissed;
+        globe.Slipped -= OnSlipped;
+        crystalBall.Slipped -= OnSlipped;
         menu.TalkClicked -= OnTalkClicked;
         menu.Chosen -= OnChosen;
     }
@@ -164,7 +167,7 @@ public class GuestTalk : MonoBehaviour
     }
 
     // 하던 이야기나 딴짓을 멈추고 돌아보며 의심한다. 자고 있는 손님은 알아채지 못한다.
-    private void OnCheckMissed()
+    private void OnSlipped()
     {
         if (target == null || judge.IsReacting || gaze.Current == GuestGaze.State.Sleeping)
         {

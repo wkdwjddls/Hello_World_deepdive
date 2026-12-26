@@ -23358,6 +23358,7 @@ MonoBehaviour:
   desk: {fileID: 359005362}
   suspicion: {fileID: 24635331}
   globe: {fileID: 1595391432}
+  crystalBall: {fileID: 1950815274}
   menu: {fileID: 37111094}
 --- !u!114 &1669422719
 MonoBehaviour:
@@ -26508,7 +26509,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CrystalBallGame
   title: "\uAD6C\uC2AC"
   hint: "\uBB38\uC9C8\uB7EC \uC548\uAC1C\uB97C \uAC77\uACE0, \uB5A0\uB2E4\uB2C8\uB294
-    \uC54C\uD30C\uBCB3\uACFC \uAC19\uC740 \uD0A4\uB97C \uB20C\uB7EC \uC5C6\uC560\uC138\uC694"
+    \uC54C\uD30C\uBCB3\uC774\uB098 \uC601\uC5B4 \uB2E8\uC5B4\uB97C \uCCD0\uC11C \uC5C6\uC560\uC138\uC694"
   particles: {fileID: 1599798850}
   spring: {fileID: 1846475245}
   foundBurst:
@@ -26542,7 +26543,21 @@ MonoBehaviour:
   letterTemplate: {fileID: 796333682}
   intruders: GKMNPRSW
   intruderCount: 5
+  wordChance: 0.3
+  englishWords:
+  - WAND
+  - DWARF
+  - GUARD
+  - SWARM
+  - SPARK
+  - KARMA
+  - SWAMP
+  - DAWN
+  - DUSK
+  - MAGMA
+  wordSpacing: 42
   driftArea: 0.78
+  spacing: 50
   eraseBurst:
     sprite: {fileID: 21300000, guid: ab3f2452fecb5f84b9cea139d38d9216, type: 3}
     color: {r: 1, g: 0.6039216, b: 0.8392157, a: 1}
@@ -26553,7 +26568,12 @@ MonoBehaviour:
     spread: 360
     gravity: 0
   eraseSound: {fileID: 8300000, guid: 1141974f62ec22f49b27611f980745b4, type: 3}
+  missSound: {fileID: 8300000, guid: 93a80ada1259e7841b4bfb6162b7c480, type: 3}
   keyHint: {fileID: 1146798960}
+  keyHintText: {fileID: 1715652318}
+  letterHint: "\uC54C\uD30C\uBCB3\uACFC \uAC19\uC740 \uD0A4\uB97C \uB20C\uB7EC \uC5C6\uC560\uC138\uC694"
+  wordHint: "\uB2E8\uC5B4\uB97C \uC55E \uAE00\uC790\uBD80\uD130 \uCC28\uB840\uB85C
+    \uCE58\uC138\uC694"
   wordText: {fileID: 1871625125}
   gatherDuration: 0.9
 --- !u!1 &1963511216

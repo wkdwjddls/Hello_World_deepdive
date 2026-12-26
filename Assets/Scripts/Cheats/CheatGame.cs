@@ -47,6 +47,9 @@ public abstract class CheatGame : MonoBehaviour
     /// <summary>조각을 찾을 때마다 호출된다.</summary>
     public event Action<CheatGame> Found;
 
+    /// <summary>실수해서 손님의 의심을 살 때 호출된다.</summary>
+    public event Action Slipped;
+
     /// <summary>새 질문에 맞춰 조각을 숨기고 처음 상태로 되돌린다.</summary>
     public void Prepare(string piece)
     {
@@ -89,13 +92,21 @@ public abstract class CheatGame : MonoBehaviour
         Collect();
     }
 
-    /// <param name="pitch">1보다 크면 높고 짧은 소리가 난다.</param>
     // 우클릭은 물건을 내려놓는 데 쓰므로 컨닝은 왼쪽 버튼으로만 한다.
     protected static bool IsLeft(PointerEventData eventData) => eventData.button == PointerEventData.InputButton.Left;
 
     /// <summary>답을 찾았을 때 빛과 고리가 퍼지는 곳.</summary>
     protected virtual Vector3 Center => spring.transform.position;
 
+    /// <summary>실수했음을 소리와 움직임으로 보여주고 알린다.</summary>
+    protected void Slip(AudioClip sound)
+    {
+        PlaySound(sound);
+        spring.Punch(-1f);
+        Slipped?.Invoke();
+    }
+
+    /// <param name="pitch">1보다 크면 높고 짧은 소리가 난다.</param>
     protected void PlaySound(AudioClip clip, float pitch = 1f)
     {
         if (clip != null)

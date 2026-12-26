@@ -8,6 +8,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 구슬 컨닝. 수정 구슬을 문질러 안개를 걷으면, 단어가 자음과 모음으로 흩어져 떠다니고 그 사이에 알파벳이 섞여 있다.
+/// 가끔은 낱개 알파벳 대신 영어 단어 하나가 가운데에 떠 있어 앞 글자부터 쳐야 한다. 틀린 키를 누르면 손님이 의심한다.
 /// 알파벳과 같은 키를 눌러 모두 없애고 안개를 걷으면, 자음과 모음이 모여 단어가 된다.
 /// </summary>
 public class CrystalBallGame : CheatGame, IDragHandler
@@ -29,6 +30,13 @@ public class CrystalBallGame : CheatGame, IDragHandler
 
     // 겹친 글자가 서로 밀려나는 빠르기
     private const float PushSpeed = 4f;
+
+    // 영어 단어가 가운데에서 벗어나는 거리와 빠르기
+    private const float WordWander = 18f;
+    private const float WordWanderSpeed = 0.35f;
+
+    // 단어가 잘 읽히도록 다른 글자가 더 멀리 비켜나는 거리
+    private const float WordMargin = 16f;
 
     // 글자를 고르게 흩어 놓는 각도 (황금각)
     private const float SpreadAngle = 137.5f;
@@ -57,6 +65,12 @@ public class CrystalBallGame : CheatGame, IDragHandler
     [SerializeField] private string intruders = "GKMNPRSW";
     [Tooltip("한 번에 섞이는 알파벳의 수. 서로 다른 것만 나온다")]
     [SerializeField, Min(0)] private int intruderCount = 5;
+    [Tooltip("낱개 알파벳 대신 영어 단어 하나가 나올 확률 (0.3 = 30%)")]
+    [SerializeField, Range(0f, 1f)] private float wordChance = 0.3f;
+    [Tooltip("나올 수 있는 영어 단어 (대문자 A~Z만). 한글 자모와 헷갈리는 알파벳이 든 단어는 넣지 않는다")]
+    [SerializeField] private string[] englishWords = { "WAND", "DWARF", "GUARD", "SWARM", "SPARK", "KARMA", "SWAMP", "DAWN", "DUSK", "MAGMA" };
+    [Tooltip("영어 단어의 글자 사이 간격")]
+    [SerializeField, Min(0f)] private float wordSpacing = 42f;
     [Tooltip("글자가 떠다니는 넓이 (구슬 반지름의 몇 배인지)")]
     [SerializeField, Range(0.1f, 1f)] private float driftArea = 0.78f;
     [Tooltip("글자끼리 이보다 가까워지면 겹치지 않게 서로 밀어낸다")]
@@ -64,8 +78,13 @@ public class CrystalBallGame : CheatGame, IDragHandler
     [Tooltip("알파벳을 없앴을 때 튀는 반짝임")]
     [SerializeField] private ParticleStyle eraseBurst;
     [SerializeField] private AudioClip eraseSound;
+    [Tooltip("틀린 키를 눌렀을 때 나는 소리")]
+    [SerializeField] private AudioClip missSound;
     [Tooltip("안개를 다 걷었는데 알파벳이 남아 있으면 나타나는 안내")]
     [SerializeField] private CanvasGroup keyHint;
+    [SerializeField] private TMP_Text keyHintText;
+    [SerializeField] private string letterHint = "알파벳과 같은 키를 눌러 없애세요";
+    [SerializeField] private string wordHint = "단어를 앞 글자부터 차례로 치세요";
 
     [Header("단어")]
     [SerializeField] private TMP_Text wordText;
@@ -74,6 +93,10 @@ public class CrystalBallGame : CheatGame, IDragHandler
 
     private readonly List<DriftingLetter> jamo = new List<DriftingLetter>();
     private readonly List<DriftingLetter> aliens = new List<DriftingLetter>();
+    // 영어 단어가 나왔는지 여부. 이때 aliens에는 아직 치지 않은 글자가 순서대로 들어 있다.
+    private bool isWord;
+    private int wordLength;
+    private float wordPhase;
     private FogMask mask;
     private float rubbed;
     private float nextSpark;
@@ -109,8 +132,16 @@ public class CrystalBallGame : CheatGame, IDragHandler
         fog.texture = Mask.Texture;
         SetFogAlpha(1f);
 
-        char[] picked = intruders.OrderBy(_ => Random.value).Take(intruderCount).ToArray();
-        Scatter(aliens, picked);
+        isWord = englishWords.Length > 0 && Random.value < wordChance;
+        keyHintText.text = isWord ? wordHint : letterHint;
+        if (isWord)
+        {
+            SpellWord(englishWords[Random.Range(0, englishWords.Length)]);
+        }
+        else
+        {
+            Scatter(aliens, intruders.OrderBy(_ => Random.value).Take(intruderCount).ToArray());
+        }
         Refresh();
     }
 
@@ -131,10 +162,43 @@ public class CrystalBallGame : CheatGame, IDragHandler
         {
             float angle = (turn + places[i] * SpreadAngle) * Mathf.Deg2Rad;
             float distance = Radius * driftArea * Mathf.Sqrt((places[i] + 0.5f) / letters.Length);
-            DriftingLetter letter = Instantiate(letterTemplate, letterTemplate.transform.parent);
-            letter.gameObject.SetActive(true);
-            letter.Launch(letters[i], new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance, Radius * driftArea);
-            list.Add(letter);
+            list.Add(CreateLetter(letters[i], new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance));
+        }
+    }
+
+    private void SpellWord(string word)
+    {
+        Clear(aliens);
+        wordLength = word.Length;
+        wordPhase = Random.value * 100f;
+        foreach (char each in word)
+        {
+            DriftingLetter letter = CreateLetter(each, Vector2.zero);
+            letter.Hold();
+            aliens.Add(letter);
+        }
+        MoveWord();
+    }
+
+    private DriftingLetter CreateLetter(char character, Vector2 position)
+    {
+        DriftingLetter letter = Instantiate(letterTemplate, letterTemplate.transform.parent);
+        letter.gameObject.SetActive(true);
+        letter.Launch(character, position, Radius * driftArea);
+        return letter;
+    }
+
+    // 단어는 흩어지지 않고 가운데 근처를 천천히 맴돈다.
+    private void MoveWord()
+    {
+        float time = wordPhase + Time.time * WordWanderSpeed;
+        var center = new Vector2(Mathf.PerlinNoise(time, 0f) - 0.5f, Mathf.PerlinNoise(0f, time) - 0.5f) * (2f * WordWander);
+        // 앞 글자부터 없어지므로 남은 글자는 뒤쪽 자리를 지킨다.
+        int first = wordLength - aliens.Count;
+        for (int i = 0; i < aliens.Count; i++)
+        {
+            float x = (first + i - (wordLength - 1) * 0.5f) * wordSpacing;
+            aliens[i].MoveTo(center + new Vector2(x, 0f));
         }
     }
 
@@ -192,6 +256,10 @@ public class CrystalBallGame : CheatGame, IDragHandler
         }
         else if (IsPlaying && !GameClock.IsPaused)
         {
+            if (isWord)
+            {
+                MoveWord();
+            }
             Separate();
             ReadKeys();
             if (isClear && aliens.Count == 0)
@@ -206,18 +274,23 @@ public class CrystalBallGame : CheatGame, IDragHandler
 
     private void Separate()
     {
+        // 영어 단어의 글자는 밀려나지 않고, 다른 글자만 비켜난다.
         DriftingLetter[] letters = jamo.Concat(aliens).ToArray();
-        for (int i = 0; i < letters.Length; i++)
+        int free = isWord ? jamo.Count : letters.Length;
+        for (int i = 0; i < free; i++)
         {
             for (int j = i + 1; j < letters.Length; j++)
             {
                 Vector2 way = letters[j].Position - letters[i].Position;
-                float overlap = spacing - way.magnitude;
+                float overlap = spacing + (j < free ? 0f : WordMargin) - way.magnitude;
                 if (overlap > 0f)
                 {
                     Vector2 push = way.normalized * (overlap * 0.5f * PushSpeed * Time.deltaTime);
                     letters[i].Nudge(-push);
-                    letters[j].Nudge(push);
+                    if (j < free)
+                    {
+                        letters[j].Nudge(push);
+                    }
                 }
             }
         }
@@ -232,13 +305,44 @@ public class CrystalBallGame : CheatGame, IDragHandler
             return;
         }
 
-        for (int i = aliens.Count - 1; i >= 0; i--)
+        bool isWrong = false;
+        // Key는 문장 부호, A~Z, 숫자의 순서로 이어져 있다. Esc나 Tab처럼 글자를 치지 않는 키는 틀린 키로 보지 않는다.
+        for (Key key = Key.Backquote; key <= Key.Digit0; key++)
         {
-            if (keyboard[Key.A + (aliens[i].Letter - 'A')].wasPressedThisFrame && IsVisible(aliens[i]))
+            if (keyboard[key].wasPressedThisFrame)
             {
-                Erase(aliens[i]);
+                isWrong |= !TryType((char)('A' + (key - Key.A)));
             }
         }
+        if (isWrong)
+        {
+            Slip(missSound);
+        }
+    }
+
+    // 틀린 글자를 쳤으면 false. 안개에 가려 아직 알아볼 수 없는 글자를 친 것은 없던 일로 한다.
+    private bool TryType(char character)
+    {
+        DriftingLetter letter = aliens.Find(each => each.Letter == character);
+        if (letter == null)
+        {
+            return false;
+        }
+
+        // 단어는 앞 글자부터 쳐야 한다.
+        DriftingLetter next = isWord ? aliens[0] : letter;
+        if (!IsVisible(next))
+        {
+            return true;
+        }
+
+        if (next.Letter != character)
+        {
+            return false;
+        }
+
+        Erase(next);
+        return true;
     }
 
     private bool IsVisible(DriftingLetter letter)

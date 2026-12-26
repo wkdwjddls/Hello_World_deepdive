@@ -77,9 +77,6 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     private int passedChecks;
     private bool isWordOut;
 
-    /// <summary>스킬 체크의 초록 칸 밖에서 눌렀을 때 호출된다.</summary>
-    public event Action CheckMissed;
-
     private bool IsSpinning => direction != 0f;
     private float Radius => globe.rectTransform.rect.width * 0.5f;
 
@@ -149,9 +146,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
 
     private void OnCheckMissed()
     {
-        PlaySound(missSound);
-        spring.Punch(-1f);
-        CheckMissed?.Invoke();
+        Slip(missSound);
     }
 
     public void OnBeginDrag(PointerEventData eventData)

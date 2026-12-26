@@ -11,6 +11,10 @@ public class GuestMood : MonoBehaviour
 {
     private const float BlinkDuration = 0.12f;
 
+    // 가끔은 연달아 두 번 깜빡인다.
+    private const float DoubleBlinkChance = 0.2f;
+    private const float DoubleBlinkGap = 0.14f;
+
     [Header("연결")]
     [SerializeField] private TargetDisplay display;
     [SerializeField] private AnswerJudge judge;
@@ -61,6 +65,7 @@ public class GuestMood : MonoBehaviour
     private GuestGaze.State lastGaze;
     private GuestTalk.Phase lastPhase;
     private float nextBlink;
+    private bool isDoubleBlink;
     private float nextSweat;
     private float nextPuff;
     private float sighTime;
@@ -299,7 +304,9 @@ public class GuestMood : MonoBehaviour
         guest.SetBlink(nextBlink <= 0f && nextBlink > -BlinkDuration);
         if (nextBlink <= -BlinkDuration)
         {
-            nextBlink = Random.Range(blinkInterval.x, blinkInterval.y);
+            bool isDouble = !isDoubleBlink && Random.value < DoubleBlinkChance;
+            nextBlink = isDouble ? DoubleBlinkGap : Random.Range(blinkInterval.x, blinkInterval.y);
+            isDoubleBlink = isDouble;
         }
     }
 

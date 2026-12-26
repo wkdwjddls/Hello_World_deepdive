@@ -7,7 +7,16 @@ using UnityEngine;
 /// </summary>
 public class CatVisit : MonoBehaviour
 {
-    private const float BobHeight = 5f;
+    private const float BobHeight = 3f;
+    private const float BreathSpeed = 2.2f;
+
+    // 고개를 갸웃하는 각도와 간격(초), 따라가는 빠르기
+    private const float TiltAngle = 3.5f;
+    private const float TiltSpeed = 5f;
+    private static readonly Vector2 TiltInterval = new Vector2(0.9f, 2.2f);
+
+    // 올라올 때 살짝 지나쳤다가 돌아오는 정도
+    private const float Overshoot = 0.7f;
 
     [Header("시간 (초)")]
     [Tooltip("먹이를 쓴 뒤 고양이가 나타나기까지")]
@@ -31,6 +40,10 @@ public class CatVisit : MonoBehaviour
 
     private Vector2 peekPosition;
     private float height;
+    private bool isRising;
+    private float tilt;
+    private float tiltGoal;
+    private float nextTilt;
 
     /// <summary>먹이를 쓴 뒤 고양이를 기다리는 중인지 여부.</summary>
     public bool IsWaiting { get; private set; }
@@ -74,11 +87,7 @@ public class CatVisit : MonoBehaviour
         DistractGuest();
 
         yield return Move(1f);
-        for (float t = 0f; t < stayDuration; t += Time.deltaTime)
-        {
-            cat.anchoredPosition = peekPosition + Vector2.up * (Mathf.Sin(t * 3f) * BobHeight);
-            yield return null;
-        }
+        yield return new WaitForSeconds(stayDuration);
         yield return Move(0f);
 
         IsHere = false;
@@ -88,6 +97,25 @@ public class CatVisit : MonoBehaviour
             gaze.TakeOver();
             gaze.Wake();
         }
+    }
+
+    // 숨 쉬며 오르내리고, 이따금 고개를 갸웃한다.
+    private void Update()
+    {
+        if (!IsHere)
+        {
+            return;
+        }
+
+        nextTilt -= Time.deltaTime;
+        if (nextTilt <= 0f)
+        {
+            nextTilt = Random.Range(TiltInterval.x, TiltInterval.y);
+            tiltGoal = Random.Range(-1, 2) * TiltAngle;
+        }
+        tilt = Mathf.Lerp(tilt, tiltGoal, 1f - Mathf.Exp(-TiltSpeed * Time.deltaTime));
+        cat.localRotation = Quaternion.Euler(0f, 0f, tilt * height);
+        Place();
     }
 
     // 졸거나 자는 손님은 깨어난 뒤에, 꼭 골라야 하는 질문이 떠 있으면 고른 뒤에 고양이를 본다.
@@ -124,6 +152,7 @@ public class CatVisit : MonoBehaviour
 
     private IEnumerator Move(float goal)
     {
+        isRising = goal > height;
         while (!Mathf.Approximately(height, goal))
         {
             SetHeight(Mathf.MoveTowards(height, goal, Time.deltaTime / moveDuration));
@@ -136,6 +165,26 @@ public class CatVisit : MonoBehaviour
     {
         height = value;
         cat.gameObject.SetActive(height > 0f);
-        cat.anchoredPosition = peekPosition + Vector2.down * (hideDistance * (1f - Mathf.SmoothStep(0f, 1f, height)));
+        Place();
+    }
+
+    private void Place()
+    {
+        float bob = Mathf.Sin(Time.time * BreathSpeed) * BobHeight * height;
+        // 기울인 만큼 내려서, 들린 쪽 모서리가 탁자 위로 드러나지 않게 한다.
+        float raised = Mathf.Abs(Mathf.Sin(cat.localEulerAngles.z * Mathf.Deg2Rad)) * cat.rect.width * 0.5f;
+        cat.anchoredPosition = peekPosition + new Vector2(0f, bob - raised - hideDistance * (1f - Ease(height)));
+    }
+
+    // 올라올 때는 쏙 튀어나와 살짝 지나쳤다 돌아오고, 내려갈 때는 천천히 움직이기 시작한다.
+    private float Ease(float value)
+    {
+        if (!isRising)
+        {
+            return Mathf.SmoothStep(0f, 1f, value);
+        }
+
+        float left = value - 1f;
+        return 1f + left * left * ((Overshoot + 1f) * left + Overshoot);
     }
 }

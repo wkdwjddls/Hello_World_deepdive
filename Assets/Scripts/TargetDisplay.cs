@@ -83,16 +83,26 @@ public class TargetDisplay : MonoBehaviour
     private static IEnumerator Fade(Target target, float from, float to, float duration)
     {
         SpriteRenderer body = target.GetComponent<SpriteRenderer>();
+        var expression = target.GetComponent<GuestExpression>();
         Color color = body.color;
         float fullAlpha = color.a;
         for (float t = 0f; t < duration; t += Time.deltaTime)
         {
-            color.a = fullAlpha * Mathf.SmoothStep(from, to, t / duration);
+            float shown = Mathf.SmoothStep(from, to, t / duration);
+            color.a = fullAlpha * shown;
             body.color = color;
+            if (expression != null)
+            {
+                expression.Presence = shown;
+            }
             yield return null;
         }
         color.a = fullAlpha * to;
         body.color = color;
+        if (expression != null)
+        {
+            expression.Presence = to;
+        }
     }
 
     /// <summary>말풍선에 대사를 표시한다. 내용이 없으면 말풍선을 숨긴다.</summary>

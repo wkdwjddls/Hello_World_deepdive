@@ -53,6 +53,11 @@ public class DriftingLetter : MonoBehaviour
         velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(speedRange.x, speedRange.y);
     }
 
+    /// <summary>스스로 떠다니지 않고, MoveTo()로 정해 주는 자리에 머문다.</summary>
+    public void Hold() => velocity = Vector2.zero;
+
+    public void MoveTo(Vector2 position) => rect.anchoredPosition = position;
+
     /// <summary>부풀어 오르며 사라진다.</summary>
     public void Vanish() => Begin(State.Vanishing, VanishDuration);
 

@@ -251,8 +251,14 @@ public class GuestGaze : MonoBehaviour
             return;
         }
 
+        // 표정이 있는 손님은 스스로 움직인다.
+        if (expression != null)
+        {
+            expression.IsNoticing = Current == State.Warning;
+            return;
+        }
+
         float shake = Current == State.Warning ? Mathf.Sin(Time.time * 45f) * WarningShake : 0f;
-        Vector3 gesture = expression != null ? expression.Offset : Vector3.zero;
-        target.transform.position = home + gesture + new Vector3(shake, 0f, 0f);
+        target.transform.position = home + new Vector3(shake, 0f, 0f);
     }
 }

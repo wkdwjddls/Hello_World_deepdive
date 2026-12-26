@@ -194,6 +194,7 @@ MonoBehaviour:
   sleep: {fileID: 21300000, guid: 80f871215a8f47ce8274fae02b096830, type: 3}
   happy: {fileID: 21300000, guid: 0ee9caeeca6c74047a309da6b14a911e, type: 3}
   away: {fileID: 21300000, guid: 8b39555757193bc46a3605cda943fae8, type: 3}
+  blink: {fileID: 21300000, guid: dc7b22779dad08c4bad0ade0cddb3ba7, type: 3}
   canBlink: 1
   markPoint: {x: 0.2, y: 0.34}
   mouthPoint: {x: 0.03, y: 0.14}
@@ -205,3 +206,7 @@ MonoBehaviour:
   sinkDepth: 0.22
   sleepTilt: 4
   nodInterval: 1.6
+  nodTilt: 3
+  swayAngle: 0.4
+  twitchWidth: 0.08
+  approachDepth: 0.45
