@@ -13,6 +13,9 @@ public class GuestGaze : MonoBehaviour
         Away,
         Warning,
         Looking,
+        Sleepy,
+        Sleeping,
+        Distracted,
     }
 
     private const float TurnDuration = 0.2f;
@@ -44,8 +47,18 @@ public class GuestGaze : MonoBehaviour
     private Color frontColor;
     private Vector3 frontScale;
     private Vector3 home;
+    private bool isFacingFront = true;
 
     public State Current { get; private set; }
+
+    /// <summary>현자 말고 볼 것(고양이)이 있는지 여부. 있으면 Resume()과 Wake()를 불렀을 때 그것을 본다.</summary>
+    public bool HasDistraction { get; set; }
+
+    /// <summary>졸거나 자거나 다른 것을 보느라 말을 걸 수 없는지 여부.</summary>
+    public bool IsOccupied => IsDrowsy || Current == State.Distracted;
+
+    /// <summary>수면초에 취해 졸거나 자고 있는지 여부.</summary>
+    public bool IsDrowsy => Current == State.Sleepy || Current == State.Sleeping;
 
     /// <summary>지금 손님이 뒤도는 대신 눈을 감는지 여부.</summary>
     public bool ClosesEyes => target != null && expression != null && target.BackSprite == null;
@@ -64,6 +77,55 @@ public class GuestGaze : MonoBehaviour
         judge.Judged -= OnJudged;
     }
 
+    /// <summary>스스로 앞뒤를 보는 것을 멈춘다. 다른 스크립트가 시선을 정하는 동안 쓰고, 끝나면 Resume()을 부른다.</summary>
+    public void TakeOver() => StopAllCoroutines();
+
+    /// <summary>앞을 본 뒤, 다시 스스로 앞뒤를 본다.</summary>
+    public void Resume()
+    {
+        StartCoroutine(HasDistraction ? Distract() : LookAround(Random.Range(lookDuration.x, lookDuration.y)));
+    }
+
+    /// <summary>수면초에 취해 졸거나 잠든다. TakeOver()로 시선을 멈춘 뒤에 부른다.</summary>
+    /// <param name="state">Sleepy 또는 Sleeping.</param>
+    public void Doze(State state) => Current = state;
+
+    /// <summary>움찔하며 깨어난 뒤, 다시 스스로 앞뒤를 본다.</summary>
+    public void Wake()
+    {
+        StartCoroutine(HasDistraction ? Distract() : WakeUp());
+    }
+
+    private IEnumerator Distract()
+    {
+        Current = State.Distracted;
+        yield return Flip(true);
+    }
+
+    private IEnumerator WakeUp()
+    {
+        yield return LookBack();
+        yield return LookAround(Random.Range(lookDuration.x, lookDuration.y));
+    }
+
+    public IEnumerator FaceFront()
+    {
+        if (Current != State.Looking)
+        {
+            yield return Turn(true);
+        }
+    }
+
+    public IEnumerator LookAway() => Turn(false);
+
+    /// <summary>움찔한 뒤 돌아본다.</summary>
+    public IEnumerator LookBack()
+    {
+        Current = State.Warning;
+        yield return new WaitForSeconds(warningDuration);
+        yield return Turn(true);
+    }
+
     private void OnTargetChanged(Target newTarget)
     {
         StopAllCoroutines();
@@ -76,11 +138,13 @@ public class GuestGaze : MonoBehaviour
 
         expression = target.GetComponent<GuestExpression>();
         body = target.GetComponent<SpriteRenderer>();
+        isFacingFront = true;
         frontSprite = body.sprite;
         frontColor = body.color;
         frontScale = target.transform.localScale;
         home = target.transform.position;
-        StartCoroutine(LookAround());
+        Current = State.Looking;
+        StartCoroutine(LookAround(greetDuration));
     }
 
     private void OnTargetLeft()
@@ -97,23 +161,21 @@ public class GuestGaze : MonoBehaviour
         StartCoroutine(Turn(true));
     }
 
-    private IEnumerator LookAround()
+    private IEnumerator LookAround(float firstLook)
     {
-        Current = State.Looking;
-        yield return Look(greetDuration);
+        yield return FaceFront();
+        yield return Look(firstLook);
         while (true)
         {
             yield return Turn(false);
             yield return new WaitForSeconds(Random.Range(awayDuration.x, awayDuration.y));
-            Current = State.Warning;
-            yield return new WaitForSeconds(warningDuration);
-            yield return Turn(true);
+            yield return LookBack();
             yield return Look(Random.Range(lookDuration.x, lookDuration.y));
         }
     }
 
     // 컨닝을 보고 있는 동안에는 시간이 흐르지 않아 뒤돌지 않는다.
-    private IEnumerator Look(float duration)
+    public IEnumerator Look(float duration)
     {
         for (float t = 0f; t < duration;)
         {
@@ -125,16 +187,24 @@ public class GuestGaze : MonoBehaviour
         }
     }
 
-    // 좌우로 납작해졌다 펴지며 앞뒤 그림을 바꿔 돌아서는 것처럼 보이게 한다.
     private IEnumerator Turn(bool toFront)
     {
         if (!toFront)
         {
             Current = State.Away;
         }
+        yield return Flip(toFront);
+        if (toFront)
+        {
+            Current = State.Looking;
+        }
+    }
 
+    // 좌우로 납작해졌다 펴지며 앞뒤 그림을 바꿔 돌아서는 것처럼 보이게 한다.
+    private IEnumerator Flip(bool toFront)
+    {
         // 눈을 뜨고 감는 표정은 GuestMood가 바꾼다.
-        for (float t = 0f; t < TurnDuration && !ClosesEyes; t += Time.deltaTime)
+        for (float t = 0f; t < TurnDuration && !ClosesEyes && isFacingFront != toFront; t += Time.deltaTime)
         {
             if (t >= TurnDuration * 0.5f)
             {
@@ -148,11 +218,7 @@ public class GuestGaze : MonoBehaviour
             SetLook(toFront);
             SetWidth(1f);
         }
-
-        if (toFront)
-        {
-            Current = State.Looking;
-        }
+        isFacingFront = toFront;
     }
 
     private void SetLook(bool isFront)

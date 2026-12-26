@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 손님의 의심도. 손님이 앞을 보고 있을 때 컨닝 창을 열어 두면 점점 차오르고, 가득 차면 들킨다.
-/// 들킬 행동을 멈추면 아주 서서히 줄어든다.
+/// 들킬 행동을 멈추면 아주 서서히 줄어들지만, 오래 말을 걸지 않으면 오히려 오른다. (GuestTalk)
 /// 손님이 바뀌면 처음부터 다시 시작한다.
 /// </summary>
 public class SuspicionBar : MonoBehaviour
@@ -12,6 +12,8 @@ public class SuspicionBar : MonoBehaviour
     [Header("의심도 설정")]
     [Tooltip("손님이 보는 앞에서 이만큼(초) 컨닝하면 가득 찬다")]
     [SerializeField, Min(0.1f)] private float fillDuration = 2.5f;
+    [Tooltip("손님이 졸고 있을 때 컨닝하면 차오르는 빠르기 (보고 있을 때를 1로 본 비율)")]
+    [SerializeField, Range(0f, 1f)] private float sleepyRate = 0.25f;
     [Tooltip("의심받지 않는 동안 1초에 줄어드는 양 (0.01 = 1%)")]
     [SerializeField, Range(0f, 1f)] private float decayPerSecond = 0.01f;
 
@@ -20,6 +22,7 @@ public class SuspicionBar : MonoBehaviour
     [SerializeField] private AnswerJudge judge;
     [SerializeField] private CheatDesk desk;
     [SerializeField] private GuestGaze gaze;
+    [SerializeField] private GuestTalk talk;
 
     [Header("UI")]
     [SerializeField] private Image frame;
@@ -53,6 +56,16 @@ public class SuspicionBar : MonoBehaviour
     /// <summary>의심도 (0 ~ 1).</summary>
     public float Value { get; private set; }
 
+    /// <summary>의심도를 한 번에 올리거나(양수) 내린다(음수).</summary>
+    public void Add(float amount)
+    {
+        Value = Mathf.Clamp01(Value + amount);
+        if (amount > 0f)
+        {
+            danger = 1f;
+        }
+    }
+
     private void Awake()
     {
         normalFrameColor = frame.color;
@@ -74,23 +87,34 @@ public class SuspicionBar : MonoBehaviour
 
     private void Update()
     {
-        bool isRising = !judge.IsReacting && gaze.Current == GuestGaze.State.Looking && desk.IsCheating;
-        if (isRising)
-        {
-            Value = Mathf.Min(1f, Value + Time.deltaTime / fillDuration);
-        }
-        else if (!judge.IsReacting)
-        {
-            Value = Mathf.Max(0f, Value - decayPerSecond * Time.deltaTime);
-        }
-        Refresh(isRising);
-        ShowDanger(isRising);
-
-        if (isRising && Value >= 1f)
+        // 줄어들기 전에 먼저 확인해야, 한 번에 가득 찼을 때도 들킨다.
+        if (Value >= 1f && !judge.IsReacting)
         {
             judge.Caught();
         }
+
+        float attention = !judge.IsReacting && desk.IsCheating ? Attention() : 0f;
+        bool isRising = attention > 0f;
+        if (isRising)
+        {
+            Value = Mathf.Min(1f, Value + attention * Time.deltaTime / fillDuration);
+        }
+        else if (!judge.IsReacting)
+        {
+            float change = talk.IsSilent ? talk.SilencePerSecond : -decayPerSecond;
+            Value = Mathf.Clamp01(Value + change * Time.deltaTime);
+        }
+        Refresh(isRising);
+        ShowDanger(isRising);
     }
+
+    // 손님이 컨닝을 얼마나 잘 알아채는지 (0 ~ 1)
+    private float Attention() => gaze.Current switch
+    {
+        GuestGaze.State.Looking => 1f,
+        GuestGaze.State.Sleepy => sleepyRate,
+        _ => 0f,
+    };
 
     // 의심도가 높을수록 진해지고, 오르는 동안 심장 박동처럼 일렁인다.
     private void ShowDanger(bool isRising)
@@ -118,11 +142,27 @@ public class SuspicionBar : MonoBehaviour
             case GuestGaze.State.Warning:
                 ShowGaze(openEye, gaze.ClosesEyes ? "눈을 뜬다..." : "돌아본다...", warningColor);
                 break;
+            case GuestGaze.State.Sleepy:
+                ShowGaze(openEye, "졸고 있다", warningColor);
+                break;
+            case GuestGaze.State.Sleeping:
+                ShowGaze(closedEye, "자는 중", awayColor);
+                break;
+            case GuestGaze.State.Distracted:
+                ShowGaze(closedEye, "고양이 본다", awayColor);
+                break;
             default:
-                ShowGaze(closedEye, "안 보는 중", awayColor);
+                ShowGaze(closedEye, AwayText(), awayColor);
                 break;
         }
     }
+
+    private string AwayText() => talk.Current switch
+    {
+        GuestTalk.Phase.Sigh => "한숨 쉰다",
+        GuestTalk.Phase.Thinking => "생각 중",
+        _ => "안 보는 중",
+    };
 
     private void ShowGaze(Sprite eye, string text, Color color)
     {

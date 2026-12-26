@@ -7,6 +7,9 @@ public enum Mood
     Smile,
     EyesClosed,
     Sigh,
+    Thinking,
+    Sleepy,
+    Sleep,
     Sad,
     Anger,
 }
@@ -32,9 +35,15 @@ public class GuestExpression : MonoBehaviour
     [SerializeField] private Sprite eyesClosed;
     [Tooltip("기다리다 한숨 쉴 때")]
     [SerializeField] private Sprite sigh;
+    [Tooltip("털어놓다가 생각에 잠겼을 때. 비워 두면 눈 감은 그림을 쓴다")]
+    [SerializeField] private Sprite thinking;
+    [Tooltip("수면초에 취해 졸 때. 비워 두면 기본 얼굴로 눈을 떴다 감았다 한다")]
+    [SerializeField] private Sprite sleepy;
+    [Tooltip("잠들었을 때. 비워 두면 눈 감은 그림을 쓴다")]
+    [SerializeField] private Sprite sleep;
     [Tooltip("시간이 얼마 남지 않았을 때, 답을 듣지 못했을 때")]
     [SerializeField] private Sprite sad;
-    [Tooltip("컨닝을 의심하거나 알아챘을 때")]
+    [Tooltip("의심도가 있거나 알아챘을 때")]
     [SerializeField] private Sprite anger;
 
     [Header("효과가 나타나는 위치 (그림 기준)")]
@@ -48,6 +57,12 @@ public class GuestExpression : MonoBehaviour
     [SerializeField, Min(0f)] private float breathAmount = 0.006f;
     [SerializeField, Min(0f)] private float hopHeight = 0.35f;
     [SerializeField, Min(0f)] private float shakeWidth = 0.09f;
+    [Tooltip("졸거나 잘 때 고개와 몸이 처지는 거리")]
+    [SerializeField, Min(0f)] private float sinkDepth = 0.22f;
+    [Tooltip("잠들었을 때 기우는 각도")]
+    [SerializeField] private float sleepTilt = 4f;
+    [Tooltip("꾸벅꾸벅 조는 간격(초)")]
+    [SerializeField, Min(0.1f)] private float nodInterval = 1.6f;
 
     private SpriteRenderer body;
     private Vector3 baseScale;
@@ -58,8 +73,13 @@ public class GuestExpression : MonoBehaviour
     private float hopTime = float.PositiveInfinity;
     private int hopCount;
     private float shakeLeft;
+    private float moodTime;
+    private float sink;
 
     public Mood Current { get; private set; }
+
+    /// <summary>졸다가 고개가 많이 떨어졌는지 여부.</summary>
+    public bool IsNodding => Current == Mood.Sleepy && sink > 0.45f;
 
     /// <summary>제자리에서 벗어난 거리 (뛰기, 떨기).</summary>
     public Vector3 Offset { get; private set; }
@@ -92,6 +112,7 @@ public class GuestExpression : MonoBehaviour
         }
 
         Current = mood;
+        moodTime = 0f;
         SetFront(SpriteOf(mood));
         squashVelocity = ChangePunch;
     }
@@ -126,8 +147,11 @@ public class GuestExpression : MonoBehaviour
         squashVelocity -= (squash * Stiffness + squashVelocity * Damping) * step;
         squash += squashVelocity * step;
 
-        // 한숨 쉴 때는 어깨가 더 크게 오르내린다.
-        float depth = Current == Mood.Sigh ? 2.5f : 1f;
+        moodTime += Time.deltaTime;
+        UpdateSink();
+
+        // 한숨 쉬거나 잘 때는 어깨가 더 크게 오르내린다.
+        float depth = Current == Mood.Sigh || Current == Mood.Sleep ? 2.5f : 1f;
         float stretch = Mathf.Sin(Time.time * 1.9f) * breathAmount * depth - squash;
         transform.localScale = new Vector3(baseScale.x * Width * (1f - stretch * 0.5f), baseScale.y * (1f + stretch), baseScale.z);
 
@@ -135,7 +159,21 @@ public class GuestExpression : MonoBehaviour
         float hop = hopTime < HopDuration * hopCount ? Mathf.Abs(Mathf.Sin(hopTime / HopDuration * Mathf.PI)) * hopHeight : 0f;
         shakeLeft = Mathf.Max(0f, shakeLeft - Time.deltaTime);
         float shake = shakeLeft > 0f ? Mathf.Sin(Time.time * 55f) * shakeWidth * Mathf.Clamp01(shakeLeft * 3f) : 0f;
-        Offset = new Vector3(shake, hop, 0f);
+        Offset = new Vector3(shake, hop - sink * sinkDepth, 0f);
+        transform.localRotation = Quaternion.Euler(0f, 0f, Current == Mood.Sleepy ? 0f : sink * sleepTilt);
+    }
+
+    // 졸 때는 천천히 처지다가 퍼뜩 고개를 들고, 잠들면 처진 채로 있는다.
+    private void UpdateSink()
+    {
+        float goal = Current switch
+        {
+            Mood.Sleepy => Mathf.SmoothStep(0f, 1f, Mathf.Repeat(moodTime / nodInterval, 1f) * 1.2f),
+            Mood.Sleep => 1f,
+            _ => 0f,
+        };
+        float speed = goal < sink ? 7f : 1.5f;
+        sink = Mathf.MoveTowards(sink, goal, speed * Time.deltaTime);
     }
 
     private void SetFront(Sprite sprite)
@@ -157,6 +195,9 @@ public class GuestExpression : MonoBehaviour
             Mood.Smile => smile,
             Mood.EyesClosed => eyesClosed,
             Mood.Sigh => sigh,
+            Mood.Thinking => thinking != null ? thinking : eyesClosed,
+            Mood.Sleepy => sleepy,
+            Mood.Sleep => sleep != null ? sleep : eyesClosed,
             Mood.Sad => sad,
             Mood.Anger => anger,
             _ => neutral,

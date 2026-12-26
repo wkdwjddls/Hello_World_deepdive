@@ -1,10 +1,14 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>지구본 컨닝. 지구본을 드래그해 계속 돌리다 보면 뒤쪽에서 단어가 나타나 앞으로 돌아온다.</summary>
-public class GlobeGame : CheatGame, IBeginDragHandler, IDragHandler, IEndDragHandler
+/// <summary>
+/// 지구본 컨닝. 지구본을 드래그해 계속 돌리다 보면 뒤쪽에서 단어가 나타나 앞으로 돌아온다.
+/// 돌리는 도중에 스킬 체크가 나오며, 통과해야 계속 돌릴 수 있다.
+/// </summary>
+public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     private static readonly int RotationId = Shader.PropertyToID("_Rotation");
 
@@ -31,6 +35,15 @@ public class GlobeGame : CheatGame, IBeginDragHandler, IDragHandler, IEndDragHan
     [SerializeField] private CanvasGroup note;
     [SerializeField] private TMP_Text wordText;
 
+    [Header("스킬 체크")]
+    [SerializeField] private SkillCheck skillCheck;
+    [Tooltip("단어가 나타날 때까지 나오는 횟수")]
+    [SerializeField, Min(0)] private int checkCount = 2;
+    [Tooltip("실패했을 때 다시 돌려야 하는 각도")]
+    [SerializeField, Min(0f)] private float missSetback = 90f;
+    [Tooltip("성공했을 때 터지는 빛")]
+    [SerializeField] private ParticleStyle checkBurst;
+
     private Material material;
     private float rotation;
     private float speed;
@@ -38,9 +51,14 @@ public class GlobeGame : CheatGame, IBeginDragHandler, IDragHandler, IEndDragHan
     private float shownSpeed;
     private float nextWind;
     private float wordAngle;
+    private int passedChecks;
     private bool isWordOut;
     private bool isDragging;
 
+    /// <summary>스킬 체크에 실패했을 때 호출된다.</summary>
+    public event Action CheckMissed;
+
+    private float NextCheckAt => requiredDegrees * (passedChecks + 1) / (checkCount + 1);
     private float Radius => globe.rectTransform.rect.width * 0.5f;
 
     private void Awake()
@@ -48,6 +66,7 @@ public class GlobeGame : CheatGame, IBeginDragHandler, IDragHandler, IEndDragHan
         // 원본 머티리얼 파일이 바뀌지 않도록 복사해서 쓴다.
         material = new Material(globe.material);
         globe.material = material;
+        skillCheck.Finished += OnCheckFinished;
         Refresh();
     }
 
@@ -58,6 +77,7 @@ public class GlobeGame : CheatGame, IBeginDragHandler, IDragHandler, IEndDragHan
 
     private void OnDisable()
     {
+        skillCheck.Cancel();
         isDragging = false;
         speed = 0f;
         shownSpeed = 0f;
@@ -69,9 +89,31 @@ public class GlobeGame : CheatGame, IBeginDragHandler, IDragHandler, IEndDragHan
         rotation = 0f;
         speed = 0f;
         turned = 0f;
+        passedChecks = 0;
+        skillCheck.Cancel();
         isWordOut = false;
         wordText.text = Piece;
         Refresh();
+    }
+
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        skillCheck.Press();
+    }
+
+    private void OnCheckFinished(bool isSuccess)
+    {
+        if (isSuccess)
+        {
+            passedChecks++;
+            spring.Punch(1f);
+            particles.Emit(globe.transform.position, checkBurst);
+        }
+        else
+        {
+            turned = Mathf.Max(0f, turned - missSetback);
+            CheckMissed?.Invoke();
+        }
     }
 
     public void OnBeginDrag(PointerEventData eventData)
@@ -81,6 +123,11 @@ public class GlobeGame : CheatGame, IBeginDragHandler, IDragHandler, IEndDragHan
 
     public void OnDrag(PointerEventData eventData)
     {
+        if (skillCheck.IsRunning)
+        {
+            return;
+        }
+
         float degrees = -DragDelta(globe.rectTransform, eventData).x / Radius * Mathf.Rad2Deg;
         speed = Mathf.Clamp(degrees / Mathf.Max(Time.deltaTime, 0.001f), -maxSpeed, maxSpeed);
         Rotate(degrees);
@@ -121,7 +168,7 @@ public class GlobeGame : CheatGame, IBeginDragHandler, IDragHandler, IEndDragHan
         if (shownSpeed > 0.4f && nextWind <= 0f)
         {
             nextWind = WindInterval;
-            Vector2 rim = Random.insideUnitCircle.normalized * Radius;
+            Vector2 rim = UnityEngine.Random.insideUnitCircle.normalized * Radius;
             particles.Emit(globe.transform.TransformPoint(rim), wind);
         }
     }
@@ -129,13 +176,19 @@ public class GlobeGame : CheatGame, IBeginDragHandler, IDragHandler, IEndDragHan
     private void Rotate(float degrees)
     {
         // 다 찾은 뒤에는 쪽지를 읽을 수 있게 더 돌지 않는다.
-        if (IsFound)
+        if (IsFound || skillCheck.IsRunning)
         {
             return;
         }
 
         rotation += degrees;
         turned += Mathf.Abs(degrees);
+        if (passedChecks < checkCount && turned >= NextCheckAt)
+        {
+            turned = NextCheckAt;
+            speed = 0f;
+            skillCheck.Begin();
+        }
         if (!isWordOut && turned >= requiredDegrees)
         {
             isWordOut = true;

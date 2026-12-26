@@ -18,6 +18,8 @@ public class CheatDesk : MonoBehaviour
         public Button button;
         public CheatGame game;
         public DeskItemMotion motion;
+        [Tooltip("손님이 졸고 있는 동안 쓸 수 없는지 여부")]
+        public bool blockedWhileSleepy;
     }
 
     [SerializeField] private Cheat[] cheats;
@@ -39,25 +41,29 @@ public class CheatDesk : MonoBehaviour
     [Header("책상 위 물건")]
     [Tooltip("조각을 이미 찾은 물건의 색")]
     [SerializeField] private Color foundColor = Color.gray;
+    [Tooltip("손님이 졸고 있어 잠시 쓸 수 없는 물건의 색")]
+    [SerializeField] private Color blockedColor = Color.gray;
 
     private Target target;
     private CheatGame openGame;
+    private bool isUsable;
+    private bool isGuestSleepy;
 
     /// <summary>손님에게 들킬 수 있는 상태인지 여부. 조각을 찾은 뒤 내려놓기를 기다리는 동안은 제외한다.</summary>
-    public bool IsCheating => openGame != null && !openGame.IsFound;
+    public bool IsCheating => openGame != null && openGame.IsPlaying;
 
     private void Awake()
     {
         display.TargetChanged += OnTargetChanged;
         judge.Judged += OnJudged;
-        closeButton.onClick.AddListener(Close);
+        closeButton.onClick.AddListener(OnBackgroundClicked);
         foreach (Cheat cheat in cheats)
         {
             cheat.button.onClick.AddListener(() => Open(cheat));
             cheat.game.Found += OnFound;
-            // 첫 손님이 질문하기 전에는 누를 수 없다.
-            cheat.button.interactable = false;
         }
+        // 첫 손님이 질문하기 전에는 누를 수 없다.
+        RefreshButtons();
     }
 
     private void OnDestroy()
@@ -70,7 +76,7 @@ public class CheatDesk : MonoBehaviour
     {
         target = newTarget;
         StopAllCoroutines();
-        Close();
+        PutDown();
 
         // 컨닝 순서만 보고 문장 순서를 알 수 없도록 조각을 섞어 나눠 준다.
         string[] pieces = target != null
@@ -83,24 +89,30 @@ public class CheatDesk : MonoBehaviour
             if (isUsed)
             {
                 cheats[i].game.Prepare(pieces[i]);
-                SetButton(cheats[i], false);
             }
         }
+        isUsable = target != null;
+        RefreshButtons();
     }
 
     private void OnJudged(bool isSuccess)
     {
         StopAllCoroutines();
-        Close();
-        foreach (Cheat cheat in cheats)
-        {
-            cheat.button.interactable = false;
-        }
+        PutDown();
+        isUsable = false;
+        RefreshButtons();
+    }
+
+    /// <summary>손님이 조는 동안 일부 물건을 쓸 수 없게 한다.</summary>
+    public void SetGuestSleepy(bool isSleepy)
+    {
+        isGuestSleepy = isSleepy;
+        RefreshButtons();
     }
 
     private void Open(Cheat cheat)
     {
-        Close();
+        PutDown();
         openGame = cheat.game;
         window.SetActive(true);
         SetHidden(true);
@@ -108,7 +120,18 @@ public class CheatDesk : MonoBehaviour
         entrance.Play(cheat.button.transform.position);
     }
 
-    private void Close()
+    // 다 풀어서 조각이 나타나는 중에는 내려놓지 않는다.
+    private void OnBackgroundClicked()
+    {
+        bool isRevealing = openGame != null && !openGame.IsPlaying && !openGame.IsFound;
+        if (!isRevealing)
+        {
+            PutDown();
+        }
+    }
+
+    /// <summary>하고 있던 컨닝을 멈추고 물건을 책상에 내려놓는다.</summary>
+    public void PutDown()
     {
         if (openGame != null)
         {
@@ -131,7 +154,7 @@ public class CheatDesk : MonoBehaviour
 
     private void OnFound(CheatGame game)
     {
-        SetButton(FindCheat(game), true);
+        RefreshButtons();
         puzzle.Add(game.Piece, game.transform.position);
         StartCoroutine(FinishCheat(game));
     }
@@ -143,7 +166,7 @@ public class CheatDesk : MonoBehaviour
         // 기다리는 동안 직접 닫고 다른 컨닝을 열었을 수도 있다.
         if (openGame == game)
         {
-            Close();
+            PutDown();
         }
     }
 
@@ -152,9 +175,14 @@ public class CheatDesk : MonoBehaviour
         return Array.Find(cheats, cheat => cheat.game == game);
     }
 
-    private void SetButton(Cheat cheat, bool isFound)
+    private void RefreshButtons()
     {
-        cheat.button.image.color = isFound ? foundColor : Color.white;
-        cheat.button.interactable = !isFound;
+        foreach (Cheat cheat in cheats)
+        {
+            bool isFound = cheat.game.IsFound;
+            bool isBlocked = isGuestSleepy && cheat.blockedWhileSleepy;
+            cheat.button.image.color = isFound ? foundColor : isBlocked ? blockedColor : Color.white;
+            cheat.button.interactable = isUsable && !isFound && !isBlocked;
+        }
     }
 }

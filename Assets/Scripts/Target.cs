@@ -26,6 +26,10 @@ public class Target : MonoBehaviour
     [Tooltip("현자의 올바른 대답을 나눈 다섯 조각. 위에서부터 이으면 대답 전체가 된다. 어느 컨닝에 숨을지는 매번 섞인다")]
     [SerializeField] private string[] answerPieces = new string[PieceCount];
 
+    [Header("말 걸기")]
+    [Tooltip("현자가 말을 걸 때의 이야깃거리. 올바른 질문을 할 때마다 다음 이야기로 넘어가고, 끝나면 처음부터 되풀이한다")]
+    [SerializeField] private TalkTopic[] topics = Array.Empty<TalkTopic>();
+
     [Header("대사")]
     [Tooltip("현자의 대답을 들은 손님의 말")]
     [SerializeField, TextArea(2, 5)] private string successLine;
@@ -40,6 +44,7 @@ public class Target : MonoBehaviour
     public Sprite BackSprite => backSprite;
     public string Question => question;
     public IReadOnlyList<string> AnswerPieces => answerPieces;
+    public IReadOnlyList<TalkTopic> Topics => topics;
 
     public string SuccessLine => successLine;
     public string FailLine => failLine;

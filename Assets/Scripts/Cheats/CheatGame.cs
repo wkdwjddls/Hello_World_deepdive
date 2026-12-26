@@ -28,6 +28,9 @@ public abstract class CheatGame : MonoBehaviour
 
     public bool IsFound { get; private set; }
 
+    /// <summary>아직 답을 찾는 중인지 여부. 손님이 보면 의심한다.</summary>
+    public virtual bool IsPlaying => !IsFound;
+
     /// <summary>조각을 찾았을 때 호출된다.</summary>
     public event Action<CheatGame> Found;
 
