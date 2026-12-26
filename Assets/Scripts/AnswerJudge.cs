@@ -1,0 +1,88 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// 시간 안에, 컨닝을 들키지 않고 현자의 대답을 완성했는지 판정한다. 완성하면 현자의 답을 보여준 뒤 다음 방문객을 부르고,
+/// 시간이 다 되거나 들키면 실패 씬으로, 모든 방문객에게 답하면 엔딩 씬으로 이동한다.
+/// </summary>
+public class AnswerJudge : MonoBehaviour
+{
+    [SerializeField] private TargetDisplay display;
+    [SerializeField] private SentencePuzzle puzzle;
+
+    [Tooltip("답이나 실패 대사를 보여주는 시간(초)")]
+    [SerializeField, Min(0f)] private float reactionTime = 2f;
+
+    [Header("게임 종료 (씬은 Build Settings에 등록되어 있어야 함)")]
+    [SerializeField] private string failSceneName = "Fail";
+    [SerializeField] private string endingSceneName = "Ending";
+
+    /// <summary>판정이 끝나고 대사를 보여주는 중인지 여부.</summary>
+    public bool IsReacting { get; private set; }
+
+    /// <summary>판정이 끝났을 때 호출된다. 대답을 완성했으면 true, 실패했으면 false를 전달한다.</summary>
+    public event Action<bool> Judged;
+
+    /// <summary>컨닝을 들켜서 실패했는지 여부.</summary>
+    public bool WasCaught { get; private set; }
+
+    private void Awake()
+    {
+        puzzle.Completed += OnCompleted;
+    }
+
+    private void OnDestroy()
+    {
+        puzzle.Completed -= OnCompleted;
+    }
+
+    /// <summary>시간 초과. TimeBar의 On Time Up에 연결해 사용한다.</summary>
+    public void TimeUp() => Finish(false);
+
+    /// <summary>손님의 의심도가 가득 찼다.</summary>
+    public void Caught()
+    {
+        if (!IsReacting)
+        {
+            WasCaught = true;
+            Finish(false);
+        }
+    }
+
+    private void OnCompleted() => Finish(true);
+
+    private void Finish(bool isSuccess)
+    {
+        if (IsReacting || display.Current == null)
+        {
+            return;
+        }
+
+        IsReacting = true;
+        Judged?.Invoke(isSuccess);
+        StartCoroutine(ReactAndContinue(isSuccess));
+    }
+
+    private IEnumerator ReactAndContinue(bool isSuccess)
+    {
+        Target target = display.Current;
+        string failLine = WasCaught ? target.CaughtLine : target.FailLine;
+        display.Say(isSuccess ? target.SuccessLine : failLine);
+        yield return new WaitForSeconds(reactionTime);
+
+        if (!isSuccess)
+        {
+            SceneManager.LoadScene(failSceneName);
+        }
+        else if (display.ShowNext())
+        {
+            IsReacting = false;
+        }
+        else
+        {
+            SceneManager.LoadScene(endingSceneName);
+        }
+    }
+}

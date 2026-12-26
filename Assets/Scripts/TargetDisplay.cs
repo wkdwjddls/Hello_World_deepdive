@@ -3,11 +3,11 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// 검사 대상 프리팹을 순서대로 화면 중앙에 등장시키고, 말풍선에 대사를 표시한다.
+/// 방문객 프리팹을 순서대로 화면 중앙에 등장시키고, 말풍선에 대사를 표시한다.
 /// </summary>
 public class TargetDisplay : MonoBehaviour
 {
-    [Header("등장할 대상 프리팹 (위에서부터 순서대로)")]
+    [Header("등장할 방문객 프리팹 (위에서부터 순서대로)")]
     [SerializeField] private Target[] targetPrefabs;
     [SerializeField] private Transform spawnPoint;
 

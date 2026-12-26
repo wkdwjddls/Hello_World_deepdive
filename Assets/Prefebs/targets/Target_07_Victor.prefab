@@ -107,16 +107,17 @@ MonoBehaviour:
   targetName: Victor
   age: 38
   occupation: "\uC0C1\uC778"
-  visitPurpose: "\uD070 \uAC70\uB798\uB97C \uC55E\uB450\uACE0 \uC870\uC5B8\uC744
-    \uAD6C\uD55C\uB2E4\uACE0 \uB9D0\uD55C\uB2E4."
-  isHuman: 1
-  isDangerous: 1
-  clue: "\uC0AC\uB78C\uC774\uC9C0\uB9CC \uC704\uD5D8. \uD488\uC5D0 \uAE08\uC18D(\uBB34\uAE30)\uC744
-    \uC228\uACBC\uACE0, \uC811\uC774\uC2DD \uCE7C\uC5D0 \uD54F\uC790\uAD6D."
-  items:
-  - {fileID: 7561194020053718923, guid: d1c1db5299843e2448ffaaa0f81b5b27, type: 3}
-  - {fileID: 7561194020053718923, guid: cd991120ca572e645b71922e6ffbb14d, type: 3}
-  detectedBy: 2
+  backSprite: {fileID: 21300000, guid: 2877d66307b1a3d40a275558cd3625f7, type: 3}
+  question: "\uD070 \uAC70\uB798\uB97C \uC55E\uB450\uACE0 \uC788\uC2B5\uB2C8\uB2E4.
+    \uC9C0\uAE08 \uD574\uB3C4 \uB418\uACA0\uC2B5\uB2C8\uAE4C?"
+  answerPieces:
+  - "\uC11C\uB450\uB974\uB294"
+  - "\uAC70\uB798\uB294"
+  - "\uD070"
+  - "\uD6C4\uD68C\uB97C"
+  - "\uB0A8\uAE34\uB2E4"
   appearLine: "[TEST - Victor \uB4F1\uC7A5 \uC2DC \uBA58\uD2B8]"
-  acceptedLine: "[TEST - Victor \uD5C8\uAC00 \uC2DC \uBA58\uD2B8]"
-  rejectedLine: "[TEST - Victor \uAC70\uBD80 \uC2DC \uBA58\uD2B8]"
+  successLine: "[TEST - Victor \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
+  failLine: "[TEST - Victor \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744 \uB54C \uBA58\uD2B8]"
+  caughtLine: "[TEST - Victor \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C
+    \uBA58\uD2B8]"

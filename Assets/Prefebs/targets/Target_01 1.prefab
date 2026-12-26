@@ -107,15 +107,16 @@ MonoBehaviour:
   targetName: Alen
   age: 67
   occupation: "\uAD50\uC0AC"
-  visitPurpose: "\uC544\uC774\uB4E4\uC744 \uAC00\uB974\uCE5C\uB2E4."
-  isHuman: 1
-  isDangerous: 1
-  clue: 
-  items:
-  - {fileID: 7561194020053718923, guid: e15aaaec3f5fe404b87750c5935a90fa, type: 3}
-  - {fileID: 4503014063668945520, guid: 0eb11cd1cda797242966674dc5388a7a, type: 3}
-  - {fileID: 7493331550816185024, guid: c58f8881b6a917240b4cf98f76b5bb52, type: 3}
-  detectedBy: 0
+  backSprite: {fileID: 0}
+  question: "\uC544\uC774\uB4E4\uC5D0\uAC8C \uBB34\uC5C7\uC744 \uAC00\uC7A5 \uBA3C\uC800
+    \uAC00\uB974\uCCD0\uC57C \uD560\uAE4C\uC694?"
+  answerPieces:
+  - "\uC815\uB2F5\uC744"
+  - "\uC678\uC6B0\uB294"
+  - "\uAC83\uBCF4\uB2E4"
+  - "\uBB3B\uB294 \uBC95\uC744"
+  - "\uAC00\uB974\uCCD0\uB77C"
   appearLine: "[TEST - Alen \uB4F1\uC7A5 \uC2DC \uBA58\uD2B8]"
-  acceptedLine: "[TEST - Alen \uD5C8\uAC00 \uC2DC \uBA58\uD2B8]"
-  rejectedLine: "[TEST - Alen \uAC70\uBD80 \uC2DC \uBA58\uD2B8]"
+  successLine: "[TEST - Alen \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
+  failLine: "[TEST - Alen \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744 \uB54C \uBA58\uD2B8]"
+  caughtLine: "[TEST - Alen \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C \uBA58\uD2B8]"

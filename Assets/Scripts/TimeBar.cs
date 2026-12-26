@@ -4,12 +4,12 @@ using UnityEngine.Events;
 using UnityEngine.UI;
 
 /// <summary>
-/// 대상 한 명을 심사하는 제한 시간을 바로 보여준다. 대상이 바뀌면 처음부터 다시 흐른다.
+/// 질문 하나에 답해야 하는 제한 시간을 바로 보여준다. 방문객이 바뀌면 처음부터 다시 흐른다.
 /// </summary>
 public class TimeBar : MonoBehaviour
 {
     [Header("시간 설정")]
-    [Tooltip("대상 한 명당 제한 시간(초)")]
+    [Tooltip("질문 하나당 제한 시간(초)")]
     [SerializeField, Min(1f)] private float timeLimit = 30f;
     [Tooltip("남은 시간이 이 비율 이하이면 경고 색으로 바뀐다")]
     [SerializeField, Range(0f, 1f)] private float warningRatio = 0.3f;
@@ -18,7 +18,7 @@ public class TimeBar : MonoBehaviour
 
     [Header("UI")]
     [SerializeField] private TargetDisplay display;
-    [SerializeField] private TargetJudge judge;
+    [SerializeField] private AnswerJudge judge;
     [SerializeField] private Image fill;
     [SerializeField] private TMP_Text timeText;
     [SerializeField] private Color normalColor = Color.white;

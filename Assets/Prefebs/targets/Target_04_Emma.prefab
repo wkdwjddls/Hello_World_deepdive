@@ -107,15 +107,15 @@ MonoBehaviour:
   targetName: Emma
   age: 28
   occupation: "\uC81C\uBE75\uC0AC"
-  visitPurpose: "\uAC00\uAC8C\uB97C \uB113\uD600\uB3C4 \uB420\uC9C0 \uBB3B\uACE0
-    \uC2F6\uC5B4 \uD55C\uB2E4."
-  isHuman: 1
-  isDangerous: 0
-  clue: "\uC218\uC0C1\uD55C \uC810 \uC5C6\uC74C."
-  items:
-  - {fileID: 7561194020053718923, guid: db36b7739c5b5794aad78f77f013d632, type: 3}
-  - {fileID: 7561194020053718923, guid: 81bee481633016744bf8727830086c45, type: 3}
-  detectedBy: 0
+  backSprite: {fileID: 21300000, guid: 2c124265a232bf943aaef516b2bb7ecc, type: 3}
+  question: "\uAC00\uAC8C\uB97C \uB113\uD600\uB3C4 \uB420\uAE4C\uC694?"
+  answerPieces:
+  - "\uAC00\uAC8C\uB97C"
+  - "\uB113\uD788\uAE30"
+  - "\uC804\uC5D0"
+  - "\uB9DB\uC744"
+  - "\uC9C0\uCF1C\uB77C"
   appearLine: "[TEST - Emma \uB4F1\uC7A5 \uC2DC \uBA58\uD2B8]"
-  acceptedLine: "[TEST - Emma \uD5C8\uAC00 \uC2DC \uBA58\uD2B8]"
-  rejectedLine: "[TEST - Emma \uAC70\uBD80 \uC2DC \uBA58\uD2B8]"
+  successLine: "[TEST - Emma \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
+  failLine: "[TEST - Emma \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744 \uB54C \uBA58\uD2B8]"
+  caughtLine: "[TEST - Emma \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C \uBA58\uD2B8]"

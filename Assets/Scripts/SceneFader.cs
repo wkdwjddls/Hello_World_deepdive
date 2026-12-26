@@ -41,12 +41,15 @@ public class SceneFader : MonoBehaviour
         }
 
         Instance.isLoading = true;
+        // 밝아지는 중이었다면 멈춘다. 두 페이드가 함께 돌면 서로 밀어내 끝나지 않는다.
+        Instance.StopAllCoroutines();
         Instance.StartCoroutine(Instance.LoadRoutine(sceneName));
     }
 
     /// <summary>화면을 검게 덮는다. 다음 씬이 열리면 자동으로 다시 밝아진다.</summary>
     public static IEnumerator FadeOut()
     {
+        Instance.StopAllCoroutines();
         return Instance.Fade(1f, FadeOutDuration);
     }
 

@@ -107,17 +107,17 @@ MonoBehaviour:
   targetName: Samuel
   age: 45
   occupation: "\uAD11\uBD80"
-  visitPurpose: "\uBB34\uB108\uC9C4 \uAC31\uB3C4\uC5D0\uC11C \uB4E4\uC740 \uBAA9\uC18C\uB9AC\uC5D0
-    \uB300\uD574 \uBB3B\uACE0 \uC2F6\uC5B4 \uD55C\uB2E4."
-  isHuman: 0
-  isDangerous: 0
-  clue: "\uCCB4\uC628\uC774 \uBE44\uC815\uC0C1\uC774\uACE0 \uC628\uBAB8\uC5D0\uC11C
-    \uAE08\uC18D \uBC18\uC751. \uC591\uCABD \uB208\uB3D9\uC790 \uD06C\uAE30\uAC00
-    \uB2E4\uB974\uB2E4."
-  items:
-  - {fileID: 7493331550816185024, guid: c58f8881b6a917240b4cf98f76b5bb52, type: 3}
-  - {fileID: 7561194020053718923, guid: f55633b67dd88b04eaf253f27edfb092, type: 3}
-  detectedBy: 3
+  backSprite: {fileID: 21300000, guid: cfa2cc1fabacb7a4883715cfede7018c, type: 3}
+  question: "\uBB34\uB108\uC9C4 \uAC31\uB3C4\uC5D0\uC11C \uB4E4\uC740 \uBAA9\uC18C\uB9AC\uB294
+    \uBB34\uC5C7\uC774\uC5C8\uC744\uAE4C\uC694?"
+  answerPieces:
+  - "\uB545\uC774"
+  - "\uB108\uD76C\uB97C"
+  - "\uC0B4\uB9AC\uB824\uACE0"
+  - "\uBCF4\uB0B8"
+  - "\uACBD\uACE0\uC600\uB2E4"
   appearLine: "[TEST - Samuel \uB4F1\uC7A5 \uC2DC \uBA58\uD2B8]"
-  acceptedLine: "[TEST - Samuel \uD5C8\uAC00 \uC2DC \uBA58\uD2B8]"
-  rejectedLine: "[TEST - Samuel \uAC70\uBD80 \uC2DC \uBA58\uD2B8]"
+  successLine: "[TEST - Samuel \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
+  failLine: "[TEST - Samuel \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744 \uB54C \uBA58\uD2B8]"
+  caughtLine: "[TEST - Samuel \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C
+    \uBA58\uD2B8]"

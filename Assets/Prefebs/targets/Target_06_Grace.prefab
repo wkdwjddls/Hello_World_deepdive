@@ -106,16 +106,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Target
   targetName: Grace
   age: 67
-  occupation: "\uC740\uD1F4\uD55C \uAC04\uD638\uC0AC"
-  visitPurpose: "\uB0A8\uC740 \uB0A0\uC744 \uC5B4\uB5BB\uAC8C \uBCF4\uB0BC\uC9C0
-    \uBB3B\uACE0 \uC2F6\uC5B4 \uD55C\uB2E4."
-  isHuman: 1
-  isDangerous: 0
-  clue: "\uC218\uC0C1\uD55C \uC810 \uC5C6\uC74C."
-  items:
-  - {fileID: 7561194020053718923, guid: cb817aac0c5d68c4d96522b7024c1cb5, type: 3}
-  - {fileID: 7561194020053718923, guid: d79e8f25564ec3241b4a41a804cc6fbb, type: 3}
-  detectedBy: 0
+  occupation: "\uC0B0\uD30C"
+  backSprite: {fileID: 21300000, guid: 70b870078bd4f094dad6e5b0471b38ca, type: 3}
+  question: "\uB0A8\uC740 \uB0A0\uC744 \uC5B4\uB5BB\uAC8C \uBCF4\uB0B4\uC57C \uD560\uAE4C\uC694?"
+  answerPieces:
+  - "\uC0AC\uB791\uD55C"
+  - "\uC774\uB4E4\uC758"
+  - "\uACC1\uC5D0\uC11C"
+  - "\uD558\uB8E8\uB97C"
+  - "\uBCF4\uB0B4\uB77C"
   appearLine: "[TEST - Grace \uB4F1\uC7A5 \uC2DC \uBA58\uD2B8]"
-  acceptedLine: "[TEST - Grace \uD5C8\uAC00 \uC2DC \uBA58\uD2B8]"
-  rejectedLine: "[TEST - Grace \uAC70\uBD80 \uC2DC \uBA58\uD2B8]"
+  successLine: "[TEST - Grace \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
+  failLine: "[TEST - Grace \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744 \uB54C \uBA58\uD2B8]"
+  caughtLine: "[TEST - Grace \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C \uBA58\uD2B8]"

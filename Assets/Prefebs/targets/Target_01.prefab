@@ -107,16 +107,15 @@ MonoBehaviour:
   targetName: Alex
   age: 34
   occupation: "\uBAA9\uC218"
-  visitPurpose: "\uAC00\uC5C5\uC744 \uC774\uC5B4\uC57C \uD560\uC9C0 \uD604\uC790\uC5D0\uAC8C
-    \uBB3B\uACE0 \uC2F6\uC5B4 \uD55C\uB2E4."
-  isHuman: 1
-  isDangerous: 0
-  clue: 
-  items:
-  - {fileID: 7561194020053718923, guid: e15aaaec3f5fe404b87750c5935a90fa, type: 3}
-  - {fileID: 5537583241482242834, guid: bbe78bb512cd92f429baac9f23d5f3f6, type: 3}
-  - {fileID: 8137353107863650342, guid: e58e66ef152dc4245b17ff19e7a36422, type: 3}
-  detectedBy: 0
+  backSprite: {fileID: 0}
+  question: "\uAC00\uC5C5\uC744 \uC774\uC5B4\uC57C \uD560\uAE4C\uC694?"
+  answerPieces:
+  - "\uAC00\uC5C5\uBCF4\uB2E4"
+  - "\uB124 \uB9C8\uC74C\uC774"
+  - "\uD5A5\uD558\uB294"
+  - "\uAE38\uC744"
+  - "\uAC78\uC5B4\uB77C"
   appearLine: "[TEST - Alex \uB4F1\uC7A5 \uC2DC \uBA58\uD2B8]"
-  acceptedLine: "[TEST - Alex \uD5C8\uAC00 \uC2DC \uBA58\uD2B8]"
-  rejectedLine: "[TEST - Alex \uAC70\uBD80 \uC2DC \uBA58\uD2B8]"
+  successLine: "[TEST - Alex \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
+  failLine: "[TEST - Alex \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744 \uB54C \uBA58\uD2B8]"
+  caughtLine: "[TEST - Alex \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C \uBA58\uD2B8]"

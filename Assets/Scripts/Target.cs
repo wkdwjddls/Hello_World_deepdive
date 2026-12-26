@@ -1,55 +1,61 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 검사 대상(방문객) 한 명의 정보. 대상마다 프리팹을 하나씩 만들고 Inspector에서 값을 수정한다.
+/// 현자에게 질문하러 온 손님 한 명의 정보. 손님마다 프리팹을 하나씩 만들고 Inspector에서 값을 수정한다.
 /// 이미지는 같은 오브젝트의 Sprite Renderer에서 바꾼다.
 /// </summary>
 [RequireComponent(typeof(SpriteRenderer))]
 public class Target : MonoBehaviour
 {
-    [Header("신원 정보")]
+    // 컨닝이 다섯 가지이고 하나에 조각이 하나씩 숨는다.
+    private const int PieceCount = 5;
+
+    [Header("손님 정보")]
     [SerializeField] private string targetName = "이름 없음";
     [SerializeField, Min(0)] private int age = 30;
     [SerializeField] private string occupation;
-    [Tooltip("현자를 만나려는 이유")]
-    [SerializeField, TextArea(2, 4)] private string visitPurpose;
 
-    [Header("정답 (플레이어에게 보여주지 않는 정보)")]
-    [Tooltip("체크: 실제 사람 / 해제: 사람으로 위장한 크리처")]
-    [SerializeField] private bool isHuman = true;
-    [Tooltip("사람이지만 현자에게 위험한 인물이면 체크")]
-    [SerializeField] private bool isDangerous;
-    [Tooltip("플레이어가 알아챌 수 있는 수상한 점 (제작용 메모)")]
-    [SerializeField, TextArea(2, 4)] private string clue;
+    [Tooltip("뒤돌아 있을 때의 그림. 비워 두면 앞모습이 어두워진다")]
+    [SerializeField] private Sprite backSprite;
 
-    [Header("소지품 (Item 프리팹을 드래그)")]
-    [SerializeField] private Item[] items;
-
-    [Header("도구 검사 결과")]
-    [Tooltip("사용했을 때 이상이 검출되는 도구를 모두 체크")]
-    [SerializeField] private InspectionTool detectedBy;
+    [Header("질문과 대답")]
+    [Tooltip("손님이 현자에게 묻는 질문. 화면 오른쪽 위에 계속 표시된다")]
+    [SerializeField, TextArea(2, 4)] private string question;
+    [Tooltip("현자의 올바른 대답을 나눈 다섯 조각. 위에서부터 이으면 대답 전체가 된다. 어느 컨닝에 숨을지는 매번 섞인다")]
+    [SerializeField] private string[] answerPieces = new string[PieceCount];
 
     [Header("대사")]
-    [SerializeField, TextArea(2, 5)] private string appearLine = "[TEST - 대상 등장 시 멘트]";
-    [SerializeField, TextArea(2, 5)] private string acceptedLine;
-    [SerializeField, TextArea(2, 5)] private string rejectedLine;
+    [SerializeField, TextArea(2, 5)] private string appearLine = "[TEST - 손님 등장 시 멘트]";
+    [Tooltip("현자의 대답을 들은 손님의 말")]
+    [SerializeField, TextArea(2, 5)] private string successLine;
+    [Tooltip("시간 안에 대답을 듣지 못한 손님의 말")]
+    [SerializeField, TextArea(2, 5)] private string failLine;
+    [Tooltip("현자의 컨닝을 알아챈 손님의 말")]
+    [SerializeField, TextArea(2, 5)] private string caughtLine;
 
     public string TargetName => targetName;
     public int Age => age;
     public string Occupation => occupation;
-    public string VisitPurpose => visitPurpose;
-    public bool IsHuman => isHuman;
-    public bool IsDangerous => isDangerous;
-    public string Clue => clue;
-    public IReadOnlyList<Item> Items => items;
+    public Sprite BackSprite => backSprite;
+    public string Question => question;
+    public IReadOnlyList<string> AnswerPieces => answerPieces;
+
+    /// <summary>조각을 순서대로 이은 현자의 올바른 대답.</summary>
+    public string Answer => string.Join(" ", answerPieces);
+
     public string AppearLine => appearLine;
-    public string AcceptedLine => acceptedLine;
-    public string RejectedLine => rejectedLine;
+    public string SuccessLine => successLine;
+    public string FailLine => failLine;
+    public string CaughtLine => caughtLine;
 
-    /// <summary>해당 도구로 검사했을 때 이상이 검출되는지 여부.</summary>
-    public bool IsDetectedBy(InspectionTool tool) => (detectedBy & tool) != 0;
-
-    /// <summary>알현을 허가하는 것이 정답인지 여부.</summary>
-    public bool ShouldAccept => isHuman && !isDangerous;
+    // 조각이 모자라거나 비어 있으면 완성할 수 없는 문장이 되므로 미리 알려준다.
+    private void OnValidate()
+    {
+        if (answerPieces.Length != PieceCount || Array.Exists(answerPieces, string.IsNullOrWhiteSpace))
+        {
+            Debug.LogWarning($"{name}: 대답 조각 {PieceCount}개를 모두 채워야 합니다.", this);
+        }
+    }
 }

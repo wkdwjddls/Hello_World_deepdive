@@ -107,15 +107,15 @@ MonoBehaviour:
   targetName: Noah
   age: 41
   occupation: "\uC5B4\uBD80"
-  visitPurpose: "\uC0AC\uB77C\uC9C4 \uBC30\uB97C \uCC3E\uACE0 \uC2F6\uC5B4 \uD55C\uB2E4."
-  isHuman: 0
-  isDangerous: 0
-  clue: "\uCCB4\uC628\uC774 \uBE44\uC815\uC0C1. \uB098\uCE68\uBC18\uC774 \uC774\uC0C1
-    \uBC18\uC751. \uBAA9\uC774 \uC870\uAE08 \uAE38\uB2E4."
-  items:
-  - {fileID: 7561194020053718923, guid: 61ea4757fb5a33f4fb7d3ba382cba45b, type: 3}
-  - {fileID: 7561194020053718923, guid: cd991120ca572e645b71922e6ffbb14d, type: 3}
-  detectedBy: 1
+  backSprite: {fileID: 21300000, guid: 1aca5052d4d8f034db9ae056a87be205, type: 3}
+  question: "\uC0AC\uB77C\uC9C4 \uC81C \uBC30\uB294 \uC5B4\uB514\uC5D0 \uC788\uC744\uAE4C\uC694?"
+  answerPieces:
+  - "\uBD81\uCABD"
+  - "\uC548\uAC1C"
+  - "\uB108\uBA38\uC5D0\uC11C"
+  - "\uB108\uB97C"
+  - "\uAE30\uB2E4\uB9B0\uB2E4"
   appearLine: "[TEST - Noah \uB4F1\uC7A5 \uC2DC \uBA58\uD2B8]"
-  acceptedLine: "[TEST - Noah \uD5C8\uAC00 \uC2DC \uBA58\uD2B8]"
-  rejectedLine: "[TEST - Noah \uAC70\uBD80 \uC2DC \uBA58\uD2B8]"
+  successLine: "[TEST - Noah \uB2F5\uC744 \uB4E4\uC740 \uD6C4 \uBA58\uD2B8]"
+  failLine: "[TEST - Noah \uB2F5\uC744 \uB4E3\uC9C0 \uBABB\uD588\uC744 \uB54C \uBA58\uD2B8]"
+  caughtLine: "[TEST - Noah \uCEE8\uB2DD\uC744 \uC54C\uC544\uCC58\uC744 \uB54C \uBA58\uD2B8]"

@@ -1,0 +1,155 @@
+using System.Collections;
+using UnityEngine;
+
+/// <summary>
+/// 손님의 시선. 손님은 뒤돌아 있다가 가끔 앞을 돌아본다. 돌아보기 직전에는 움찔해서 눈치챌 수 있다.
+/// 현자가 컨닝 창을 열면 창에 가려지지 않도록 옆으로 비켜선다.
+/// </summary>
+public class GuestGaze : MonoBehaviour
+{
+    public enum State
+    {
+        Away,
+        Warning,
+        Looking,
+    }
+
+    private const float TurnDuration = 0.2f;
+    private const float WarningShake = 0.06f;
+
+    [Header("시선 (초: 최소, 최대)")]
+    [Tooltip("등장한 뒤 질문하느라 앞을 보고 있는 시간")]
+    [SerializeField, Min(0f)] private float greetDuration = 2f;
+    [Tooltip("뒤돌아 있는 시간")]
+    [SerializeField] private Vector2 awayDuration = new Vector2(3f, 6f);
+    [Tooltip("앞을 보고 있는 시간")]
+    [SerializeField] private Vector2 lookDuration = new Vector2(1.5f, 3f);
+    [Tooltip("돌아보기 전에 움찔하는 시간. 이때 창을 닫으면 들키지 않는다")]
+    [SerializeField, Min(0f)] private float warningDuration = 0.7f;
+
+    [Header("모습")]
+    [Tooltip("뒷모습 그림이 없는 손님은 뒤돌았을 때 이 색으로 어두워진다")]
+    [SerializeField] private Color backTint = Color.gray;
+    [Tooltip("컨닝 창이 열렸을 때 비켜서는 거리")]
+    [SerializeField] private Vector2 asideOffset = new Vector2(-6.15f, 0f);
+    [SerializeField, Min(0.1f)] private float asideSpeed = 25f;
+
+    [Header("연결")]
+    [SerializeField] private TargetDisplay display;
+    [SerializeField] private AnswerJudge judge;
+    [SerializeField] private CheatDesk desk;
+
+    private Target target;
+    private SpriteRenderer body;
+    private Sprite frontSprite;
+    private Color frontColor;
+    private Vector3 frontScale;
+    private Vector3 home;
+    private Vector3 aside;
+
+    public State Current { get; private set; }
+
+    private void Awake()
+    {
+        display.TargetChanged += OnTargetChanged;
+        judge.Judged += OnJudged;
+    }
+
+    private void OnDestroy()
+    {
+        display.TargetChanged -= OnTargetChanged;
+        judge.Judged -= OnJudged;
+    }
+
+    private void OnTargetChanged(Target newTarget)
+    {
+        StopAllCoroutines();
+        target = newTarget;
+        Current = State.Away;
+        if (target == null)
+        {
+            return;
+        }
+
+        body = target.GetComponent<SpriteRenderer>();
+        frontSprite = body.sprite;
+        frontColor = body.color;
+        frontScale = target.transform.localScale;
+        home = target.transform.position;
+        aside = Vector3.zero;
+        StartCoroutine(LookAround());
+    }
+
+    // 판정이 끝나면 앞을 보고 말한다.
+    private void OnJudged(bool isSuccess)
+    {
+        StopAllCoroutines();
+        StartCoroutine(Turn(true));
+    }
+
+    private IEnumerator LookAround()
+    {
+        Current = State.Looking;
+        yield return new WaitForSeconds(greetDuration);
+        while (true)
+        {
+            yield return Turn(false);
+            yield return new WaitForSeconds(Random.Range(awayDuration.x, awayDuration.y));
+            Current = State.Warning;
+            yield return new WaitForSeconds(warningDuration);
+            yield return Turn(true);
+            yield return new WaitForSeconds(Random.Range(lookDuration.x, lookDuration.y));
+        }
+    }
+
+    // 좌우로 납작해졌다 펴지며 앞뒤 그림을 바꿔 돌아서는 것처럼 보이게 한다.
+    private IEnumerator Turn(bool toFront)
+    {
+        if (!toFront)
+        {
+            Current = State.Away;
+        }
+
+        for (float t = 0f; t < TurnDuration; t += Time.deltaTime)
+        {
+            if (t >= TurnDuration * 0.5f)
+            {
+                SetLook(toFront);
+            }
+            SetWidth(Mathf.Abs(Mathf.Cos(t / TurnDuration * Mathf.PI)));
+            yield return null;
+        }
+        SetLook(toFront);
+        SetWidth(1f);
+
+        if (toFront)
+        {
+            Current = State.Looking;
+        }
+    }
+
+    private void SetLook(bool isFront)
+    {
+        bool hasBack = target.BackSprite != null;
+        body.sprite = isFront || !hasBack ? frontSprite : target.BackSprite;
+        body.color = isFront || hasBack ? frontColor : frontColor * backTint;
+    }
+
+    private void SetWidth(float ratio)
+    {
+        target.transform.localScale = new Vector3(frontScale.x * ratio, frontScale.y, frontScale.z);
+    }
+
+    private void LateUpdate()
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        Vector3 goal = desk.IsWindowOpen ? (Vector3)asideOffset : Vector3.zero;
+        aside = Vector3.MoveTowards(aside, goal, asideSpeed * Time.deltaTime);
+        float shake = Current == State.Warning ? Mathf.Sin(Time.time * 45f) * WarningShake : 0f;
+        target.transform.position = home + aside + new Vector3(shake, 0f, 0f);
+    }
+}

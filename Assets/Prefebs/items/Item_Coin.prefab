@@ -106,8 +106,3 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Item
   itemName: "\uB0A1\uC740 \uB3D9\uC804"
   description: "[TEST - \uB0A1\uC740 \uB3D9\uC804 \uC124\uBA85 \uBA58\uD2B8]"
-  toolClues:
-  - tool: 2
-    text: "[TEST - \uB0A1\uC740 \uB3D9\uC804 \uAE08\uC18D \uD0D0\uC9C0\uAE30 \uAC80\uC0AC
-      \uBA58\uD2B8]"
-    isSuspicious: 0
