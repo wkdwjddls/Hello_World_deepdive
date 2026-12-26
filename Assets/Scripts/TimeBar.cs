@@ -1,0 +1,69 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
+
+/// <summary>
+/// 대상 한 명을 심사하는 제한 시간을 바로 보여준다. 대상이 바뀌면 처음부터 다시 흐른다.
+/// </summary>
+public class TimeBar : MonoBehaviour
+{
+    [Header("시간 설정")]
+    [Tooltip("대상 한 명당 제한 시간(초)")]
+    [SerializeField, Min(1f)] private float timeLimit = 30f;
+    [Tooltip("남은 시간이 이 비율 이하이면 경고 색으로 바뀐다")]
+    [SerializeField, Range(0f, 1f)] private float warningRatio = 0.3f;
+    [Tooltip("시간이 다 됐을 때 실행할 동작")]
+    [SerializeField] private UnityEvent onTimeUp;
+
+    [Header("UI")]
+    [SerializeField] private TargetDisplay display;
+    [SerializeField] private TargetJudge judge;
+    [SerializeField] private Image fill;
+    [SerializeField] private TMP_Text timeText;
+    [SerializeField] private Color normalColor = Color.white;
+    [SerializeField] private Color warningColor = Color.red;
+
+    /// <summary>남은 시간(초).</summary>
+    public float Remaining { get; private set; }
+
+    private void Awake()
+    {
+        display.TargetChanged += OnTargetChanged;
+    }
+
+    private void OnDestroy()
+    {
+        display.TargetChanged -= OnTargetChanged;
+    }
+
+    private void Update()
+    {
+        if (Remaining <= 0f || judge.IsReacting)
+        {
+            return;
+        }
+
+        Remaining = Mathf.Max(0f, Remaining - Time.deltaTime);
+        Refresh();
+        if (Remaining <= 0f)
+        {
+            onTimeUp.Invoke();
+        }
+    }
+
+    private void OnTargetChanged(Target target)
+    {
+        gameObject.SetActive(target != null);
+        Remaining = target != null ? timeLimit : 0f;
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        float ratio = Mathf.Clamp01(Remaining / timeLimit);
+        fill.rectTransform.anchorMax = new Vector2(ratio, 1f);
+        fill.color = ratio <= warningRatio ? warningColor : normalColor;
+        timeText.text = $"{Mathf.CeilToInt(Remaining)}초";
+    }
+}

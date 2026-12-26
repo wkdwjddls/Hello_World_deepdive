@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -15,6 +16,9 @@ public class TargetDisplay : MonoBehaviour
     [SerializeField] private TMP_Text speechText;
 
     private int nextIndex;
+
+    /// <summary>화면의 대상이 바뀔 때 호출된다. 남은 대상이 없으면 null을 전달한다.</summary>
+    public event Action<Target> TargetChanged;
 
     /// <summary>현재 화면에 있는 대상. 없으면 null.</summary>
     public Target Current { get; private set; }
@@ -36,12 +40,14 @@ public class TargetDisplay : MonoBehaviour
         if (nextIndex >= targetPrefabs.Length)
         {
             Say(null);
+            TargetChanged?.Invoke(null);
             return false;
         }
 
         Current = Instantiate(targetPrefabs[nextIndex], spawnPoint.position, Quaternion.identity);
         nextIndex++;
         Say(Current.AppearLine);
+        TargetChanged?.Invoke(Current);
         return true;
     }
 

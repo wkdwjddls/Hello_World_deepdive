@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,10 +15,14 @@ public class TargetJudge : MonoBehaviour
     [Tooltip("반응 대사를 보여주는 시간(초)")]
     [SerializeField, Min(0f)] private float reactionTime = 2f;
 
-    private bool isReacting;
+    /// <summary>선택을 마치고 반응 대사를 보여주는 중인지 여부.</summary>
+    public bool IsReacting { get; private set; }
 
     public int CorrectCount { get; private set; }
     public int WrongCount { get; private set; }
+
+    /// <summary>YES(true) / NO(false)를 선택했을 때 호출된다.</summary>
+    public event Action<bool> Decided;
 
     /// <summary>YES 버튼: 알현을 허가한다.</summary>
     public void Accept() => Judge(true);
@@ -28,7 +33,7 @@ public class TargetJudge : MonoBehaviour
     private void Judge(bool accepted)
     {
         Target target = display.Current;
-        if (isReacting || target == null)
+        if (IsReacting || target == null)
         {
             return;
         }
@@ -44,12 +49,13 @@ public class TargetJudge : MonoBehaviour
         }
         Debug.Log($"[판정] {target.TargetName}: {(accepted ? "허가" : "거부")} → {(isCorrect ? "정답" : "오답")} (정답 {CorrectCount} / 오답 {WrongCount})");
 
+        Decided?.Invoke(accepted);
         StartCoroutine(ReactAndShowNext(accepted ? target.AcceptedLine : target.RejectedLine));
     }
 
     private IEnumerator ReactAndShowNext(string line)
     {
-        isReacting = true;
+        IsReacting = true;
         SetButtonsInteractable(false);
 
         display.Say(line);
@@ -59,7 +65,7 @@ public class TargetJudge : MonoBehaviour
         acceptButton.gameObject.SetActive(hasNext);
         rejectButton.gameObject.SetActive(hasNext);
         SetButtonsInteractable(true);
-        isReacting = false;
+        IsReacting = false;
     }
 
     private void SetButtonsInteractable(bool value)

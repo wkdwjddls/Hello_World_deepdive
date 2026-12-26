@@ -104,7 +104,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b0ebfaa8878aa9e9512c30f00cfb3a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Target
-  targetName: "\uAE40\uBBFC\uC218"
+  targetName: Alex
   age: 34
   occupation: "\uBAA9\uC218"
   visitPurpose: "\uAC00\uC5C5\uC744 \uC774\uC5B4\uC57C \uD560\uC9C0 \uD604\uC790\uC5D0\uAC8C
@@ -112,7 +112,10 @@ MonoBehaviour:
   isHuman: 1
   isDangerous: 0
   clue: 
-  items: []
+  items:
+  - {fileID: 7561194020053718923, guid: e15aaaec3f5fe404b87750c5935a90fa, type: 3}
+  - {fileID: 5537583241482242834, guid: bbe78bb512cd92f429baac9f23d5f3f6, type: 3}
+  - {fileID: 8137353107863650342, guid: e58e66ef152dc4245b17ff19e7a36422, type: 3}
   detectedBy: 0
   appearLine: "\uC548\uB155\uD558\uC138\uC694. \uD604\uC790\uB2D8\uC744 \uBD48\uB7EC
     \uC654\uC2B5\uB2C8\uB2E4.\n\uB4E4\uC5B4\uAC00\uB3C4 \uB420\uAE4C\uC694?"
