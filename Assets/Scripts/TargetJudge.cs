@@ -24,6 +24,9 @@ public class TargetJudge : MonoBehaviour
     /// <summary>YES(true) / NO(false)를 선택했을 때 호출된다.</summary>
     public event Action<bool> Decided;
 
+    /// <summary>판정이 끝났을 때 호출된다. 정답이면 true, 오답이면 false를 전달한다.</summary>
+    public event Action<bool> Judged;
+
     /// <summary>YES 버튼: 알현을 허가한다.</summary>
     public void Accept() => Judge(true);
 
@@ -50,6 +53,7 @@ public class TargetJudge : MonoBehaviour
         Debug.Log($"[판정] {target.TargetName}: {(accepted ? "허가" : "거부")} → {(isCorrect ? "정답" : "오답")} (정답 {CorrectCount} / 오답 {WrongCount})");
 
         Decided?.Invoke(accepted);
+        Judged?.Invoke(isCorrect);
         StartCoroutine(ReactAndShowNext(accepted ? target.AcceptedLine : target.RejectedLine));
     }
 
