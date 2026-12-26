@@ -7,8 +7,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// 엔딩 연출. 이미지들을 차례로 보여준 뒤 복도를 걸어가 문을 열고 나가고,
-/// HELLO WORLD를 외친 다음 크레딧을 올린다. 화면을 클릭하면 현재 장면을 넘긴다.
+/// 엔딩 연출. 이미지들을 차례로 보여준 뒤 복도를 걸어가 문 앞에서 자신이 사람인지 답하고,
+/// 문을 열고 나가 콘솔에 HELLO WORLD를 입력한 다음 크레딧을 올린다. 화면을 클릭하면 현재 장면을 넘긴다.
 /// </summary>
 public class EndingSequence : MonoBehaviour, IPointerClickHandler
 {
@@ -30,8 +30,21 @@ public class EndingSequence : MonoBehaviour, IPointerClickHandler
     [Tooltip("걸어간 뒤의 카메라 크기 (작을수록 문에 가까워진다)")]
     [SerializeField, Min(0.1f)] private float walkEndSize = 1.4f;
 
-    [Header("3. 문을 열고 나가는 장면")]
+    [Header("3. 문 앞에서 자신을 검사하는 장면")]
     [SerializeField, TextArea(1, 3)] private string doorCaption;
+    [SerializeField, TextArea(1, 3)] private string questionCaption;
+    [Tooltip("YES(나는 사람이다)를 골랐을 때. 주인공은 사람이 아니므로 오답이다")]
+    [SerializeField, TextArea(1, 3)] private string wrongCaption;
+    [Tooltip("NO(나는 사람이 아니다)를 골랐을 때")]
+    [SerializeField, TextArea(1, 3)] private string correctCaption;
+    [SerializeField, Min(0.1f)] private float answerDuration = 2.5f;
+    [Tooltip("오답일 때 화면이 흔들리는 정도")]
+    [SerializeField, Min(0f)] private float wrongShakeAmount = 24f;
+    [SerializeField] private GameObject answerButtons;
+    [Tooltip("오답일 때 화면을 붉게 물들이는 이미지")]
+    [SerializeField] private Image wrongScreen;
+
+    [Header("4. 문을 열고 나가는 장면")]
     [SerializeField] private RectTransform doorView;
     [Tooltip("왼쪽 끝을 축으로 열리는 문짝")]
     [SerializeField] private Image doorLeaf;
@@ -39,13 +52,18 @@ public class EndingSequence : MonoBehaviour, IPointerClickHandler
     [SerializeField, Min(0.1f)] private float doorOpenDuration = 2.5f;
     [SerializeField, Min(0.1f)] private float exitDuration = 2f;
 
-    [Header("4. 외침")]
+    [Header("5. 콘솔에 HELLO WORLD를 입력하는 장면")]
+    [Tooltip("입력할 문장은 이 텍스트의 내용이다")]
     [SerializeField] private TMP_Text shoutText;
+    [SerializeField] private Image consoleScreen;
+    [SerializeField] private string prompt = "> ";
+    [Tooltip("입력을 시작하기 전에 커서만 깜빡이는 시간")]
+    [SerializeField, Min(0f)] private float typeDelay = 1.6f;
+    [Tooltip("한 글자를 입력하는 시간")]
+    [SerializeField, Min(0.01f)] private float typeInterval = 0.14f;
     [SerializeField, Min(0.1f)] private float shoutDuration = 3f;
-    [Tooltip("외칠 때 글자가 흔들리는 정도")]
-    [SerializeField, Min(0f)] private float shakeAmount = 14f;
 
-    [Header("5. 크레딧")]
+    [Header("6. 크레딧")]
     [SerializeField] private RectTransform credits;
     [Tooltip("올라가는 속도")]
     [SerializeField, Min(1f)] private float creditsSpeed = 110f;
@@ -59,16 +77,28 @@ public class EndingSequence : MonoBehaviour, IPointerClickHandler
     [SerializeField] private Image blackScreen;
 
     private bool skipRequested;
+    private bool isAnswered;
+    private bool answeredHuman;
 
     public void OnPointerClick(PointerEventData eventData)
     {
         skipRequested = true;
     }
 
+    /// <summary>YES(true): 나는 사람이다 / NO(false): 나는 사람이 아니다. 버튼의 On Click()에 연결해 사용한다.</summary>
+    public void Answer(bool isHuman)
+    {
+        answeredHuman = isHuman;
+        isAnswered = true;
+    }
+
     private IEnumerator Start()
     {
         SetAlpha(blackScreen, 1f);
         SetAlpha(whiteScreen, 0f);
+        SetAlpha(wrongScreen, 0f);
+        consoleScreen.gameObject.SetActive(false);
+        answerButtons.SetActive(false);
         slideImage.gameObject.SetActive(false);
         doorView.gameObject.SetActive(false);
         shoutText.gameObject.SetActive(false);
@@ -119,6 +149,7 @@ public class EndingSequence : MonoBehaviour, IPointerClickHandler
         SetCaption(doorCaption);
         yield return Fade(blackScreen, 1f, 0f, 0.8f);
         yield return Wait(2f);
+        yield return PlaySelfInspection();
 
         SetCaption(null);
         yield return Animate(doorOpenDuration, t =>
@@ -137,23 +168,83 @@ public class EndingSequence : MonoBehaviour, IPointerClickHandler
         doorView.gameObject.SetActive(false);
     }
 
-    private IEnumerator PlayShout()
+    // 무엇을 골라도 이야기는 이어지고, 결과 연출만 달라진다.
+    private IEnumerator PlaySelfInspection()
     {
-        yield return Wait(0.8f);
-        shoutText.gameObject.SetActive(true);
-        Vector3 home = shoutText.transform.localPosition;
+        SetCaption(questionCaption);
+        isAnswered = false;
+        answerButtons.SetActive(true);
+        yield return new WaitUntil(() => isAnswered);
+        answerButtons.SetActive(false);
+
+        if (answeredHuman)
+        {
+            yield return PlayWrongAnswer();
+        }
+        else
+        {
+            SetCaption(correctCaption);
+        }
+        yield return Wait(answerDuration);
+        yield return Fade(wrongScreen, wrongScreen.color.a, 0f, 0.4f);
+    }
+
+    // 심사 때의 오답처럼 조명이 꺼졌다 켜지고, 붉은 화면이 흔들린다.
+    private IEnumerator PlayWrongAnswer()
+    {
+        SetCaption(null);
+        yield return Fade(blackScreen, 0f, 1f, 0.08f);
+        yield return new WaitForSeconds(0.5f);
+        SetAlpha(wrongScreen, 0.45f);
+        SetCaption(wrongCaption);
+        yield return Fade(blackScreen, 1f, 0f, 0.12f);
+
+        Vector3 home = doorView.localPosition;
         yield return Animate(0.6f, t =>
         {
-            float punch = t < 0.3f ? Mathf.Lerp(0.5f, 1.2f, t / 0.3f) : Mathf.Lerp(1.2f, 1f, (t - 0.3f) / 0.7f);
-            shoutText.transform.localScale = Vector3.one * punch;
-            Vector2 shake = UnityEngine.Random.insideUnitCircle * (shakeAmount * (1f - t));
-            shoutText.transform.localPosition = home + (Vector3)shake;
+            Vector2 shake = UnityEngine.Random.insideUnitCircle * (wrongShakeAmount * (1f - t));
+            doorView.localPosition = home + (Vector3)shake;
+            // 흔들리는 동안 화면 가장자리가 비지 않도록 살짝 키운다.
+            doorView.localScale = Vector3.one * (1f + wrongShakeAmount / 500f * (1f - t));
         }, false);
-        shoutText.transform.localPosition = home;
-        yield return Wait(shoutDuration);
+        doorView.localPosition = home;
+    }
+
+    private IEnumerator PlayShout()
+    {
+        string message = shoutText.text;
+        yield return Wait(0.8f);
+        consoleScreen.gameObject.SetActive(true);
+        shoutText.gameObject.SetActive(true);
+
+        yield return BlinkCursor(message, 0, typeDelay);
+        for (int typed = 1; typed <= message.Length; typed++)
+        {
+            ShowConsole(message, typed, true);
+            yield return new WaitForSeconds(typeInterval);
+        }
+        yield return BlinkCursor(message, message.Length, shoutDuration);
 
         yield return Fade(blackScreen, 0f, 1f, 1.2f);
         shoutText.gameObject.SetActive(false);
+        consoleScreen.gameObject.SetActive(false);
+    }
+
+    private IEnumerator BlinkCursor(string message, int typed, float duration)
+    {
+        skipRequested = false;
+        for (float t = 0f; t < duration && !skipRequested; t += Time.deltaTime)
+        {
+            ShowConsole(message, typed, t % 1f < 0.5f);
+            yield return null;
+        }
+    }
+
+    // 아직 입력하지 않은 글자도 투명하게 넣어, 입력하는 동안 글자 위치가 움직이지 않게 한다.
+    private void ShowConsole(string message, int typed, bool showCursor)
+    {
+        string cursor = showCursor ? "_" : "<alpha=#00>_";
+        shoutText.text = $"<mspace=0.8em>{prompt}{message.Substring(0, typed)}{cursor}<alpha=#00>{message.Substring(typed)}";
     }
 
     private IEnumerator PlayCredits()
