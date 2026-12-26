@@ -1653,9 +1653,9 @@ MonoBehaviour:
         \uCC3E\uC544\uC640 \uC2DC\uC120\uC744 \uBE7C\uC557\uC2B5\uB2C8\uB2E4."
     - icon: {fileID: 21300000, guid: 0c0cb70e7b0081f40a29b7e00ea0aced, type: 3}
       title: "\uB3C4\uAD6C \uB0B4\uB824\uB193\uAE30"
-      text: "\uAEBC\uB0B8 \uB3C4\uAD6C\uC758 \uBC14\uAE65\uC744 \uB204\uB974\uBA74
-        \uB0B4\uB824\uB193\uC2B5\uB2C8\uB2E4.\n\uC7A0\uC2DC \uBA48\uCD94\uACE0 \uC2F6\uB2E4\uBA74
-        ESC\uB97C \uB204\uB974\uC138\uC694."
+      text: "\uC6B0\uD074\uB9AD\uD558\uAC70\uB098 \uB3C4\uAD6C\uC758 \uBC14\uAE65\uC744
+        \uB204\uB974\uBA74 \uB0B4\uB824\uB193\uC2B5\uB2C8\uB2E4.\n\uC7A0\uC2DC \uBA48\uCD94\uACE0
+        \uC2F6\uB2E4\uBA74 ESC\uB97C \uB204\uB974\uC138\uC694."
   window: {fileID: 679606288}
   titleText: {fileID: 843234743}
   pageText: {fileID: 613417724}

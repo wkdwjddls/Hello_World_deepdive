@@ -127,7 +127,10 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
 
     public void OnPointerDown(PointerEventData eventData)
     {
-        skillCheck.Press();
+        if (IsLeft(eventData))
+        {
+            skillCheck.Press();
+        }
     }
 
     private void OnCheckPassed()
@@ -158,7 +161,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (GameClock.IsPaused || IsFound || IsSpinning)
+        if (!IsLeft(eventData) || GameClock.IsPaused || IsFound || IsSpinning)
         {
             return;
         }

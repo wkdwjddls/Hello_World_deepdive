@@ -3,10 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// 책상 위 컨닝 도구들을 관리한다. 도구를 누르면 화면 아래에 크게 나타나고, 빈 곳을 누르면 내려놓는다. 질문이 바뀌면 대답 조각을 섞어 컨닝마다 숨기고,
+/// 책상 위 컨닝 도구들을 관리한다. 도구를 누르면 화면 아래에 크게 나타나고, 빈 곳을 누르거나 화면 어디서든 우클릭하면 내려놓는다. 질문이 바뀌면 대답 조각을 섞어 컨닝마다 숨기고,
 /// 찾은 조각은 문장 조합(SentencePuzzle)으로 넘긴다. 고서에서는 조각을 여러 개 얻으므로, 어느 조각이 어디서 나올지는 찾는 순서에 따라 달라진다.
 /// </summary>
 public class CheatDesk : MonoBehaviour
@@ -62,7 +63,7 @@ public class CheatDesk : MonoBehaviour
     {
         display.TargetChanged += OnTargetChanged;
         judge.Judged += OnJudged;
-        closeButton.onClick.AddListener(OnBackgroundClicked);
+        closeButton.onClick.AddListener(PutDownByPlayer);
         foreach (Cheat cheat in cheats)
         {
             cheat.button.onClick.AddListener(() => Open(cheat));
@@ -76,6 +77,15 @@ public class CheatDesk : MonoBehaviour
     {
         display.TargetChanged -= OnTargetChanged;
         judge.Judged -= OnJudged;
+    }
+
+    private void Update()
+    {
+        bool isRightClicked = Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
+        if (isRightClicked && openGame != null && !GameClock.IsPaused)
+        {
+            PutDownByPlayer();
+        }
     }
 
     private void OnTargetChanged(Target newTarget)
@@ -133,7 +143,8 @@ public class CheatDesk : MonoBehaviour
         entrance.Play(cheat.button.transform.position);
     }
 
-    private void OnBackgroundClicked()
+    // 다 풀어서 조각이 나타나는 중에는 놓치지 않도록 내려놓지 않는다.
+    private void PutDownByPlayer()
     {
         if (!IsRevealing)
         {

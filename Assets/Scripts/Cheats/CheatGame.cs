@@ -90,6 +90,9 @@ public abstract class CheatGame : MonoBehaviour
     }
 
     /// <param name="pitch">1보다 크면 높고 짧은 소리가 난다.</param>
+    // 우클릭은 물건을 내려놓는 데 쓰므로 컨닝은 왼쪽 버튼으로만 한다.
+    protected static bool IsLeft(PointerEventData eventData) => eventData.button == PointerEventData.InputButton.Left;
+
     /// <summary>답을 찾았을 때 빛과 고리가 퍼지는 곳.</summary>
     protected virtual Vector3 Center => spring.transform.position;
 

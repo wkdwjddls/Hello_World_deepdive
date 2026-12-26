@@ -144,7 +144,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
     public void OnPointerDown(PointerEventData eventData)
     {
-        if (!IsPlaying)
+        if (!IsPlaying || !IsLeft(eventData))
         {
             return;
         }
@@ -165,7 +165,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (GameClock.IsPaused || current < 0)
+        if (!IsLeft(eventData) || GameClock.IsPaused || current < 0)
         {
             return;
         }
@@ -189,7 +189,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
     public void OnPointerUp(PointerEventData eventData)
     {
-        if (current >= 0)
+        if (current >= 0 && IsLeft(eventData))
         {
             Fail();
         }

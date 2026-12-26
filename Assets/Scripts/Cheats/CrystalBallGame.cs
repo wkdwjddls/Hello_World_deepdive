@@ -66,7 +66,7 @@ public class CrystalBallGame : CheatGame, IDragHandler
     public void OnDrag(PointerEventData eventData)
     {
         Vector2 pointer = ToBall(eventData.position, eventData);
-        if (GameClock.IsPaused || IsFound || pointer.magnitude > 1f)
+        if (!IsLeft(eventData) || GameClock.IsPaused || IsFound || pointer.magnitude > 1f)
         {
             return;
         }
