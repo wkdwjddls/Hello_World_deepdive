@@ -20,5 +20,5 @@ MonoBehaviour:
   art: {fileID: 21300000, guid: c117f60ea59ddce47988ca5cb33a7708, type: 3}
   sign: {fileID: 21300000, guid: 281e1b590cf6c56479f9d15f2c36842c, type: 3}
   signName: "\uBAA9\uC131"
-  title: "\uC2DC\uAC04\uC774 \uC904\uC5B4\uB4E0\uB2E4"
-  description: "\uB300\uB2F5\uD560 \uC2DC\uAC04\uC774\n4\uBD84\uC758 1 \uC904\uC5B4\uB4E0\uB2E4"
+  title: "\uC904\uC5B4\uB4E0 \uC2DC\uAC04"
+  description: "\uB300\uB2F5\uD560 \uC2DC\uAC04\uC774\n25% \uC904\uC5B4\uB4E0\uB2E4"

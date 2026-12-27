@@ -7,9 +7,10 @@ using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// 촛불 컨닝. 높이가 다른 초 세 자루 위로 불씨가 하나씩 좌우로 흔들리며 내려온다. 출발하는 곳과 빠르기는 조금씩 다르지만 끝은 언제나 심지이다. 불씨가 심지에 닿는 순간 그 초를 클릭하거나 키(왼쪽부터 A, W, D)를 누르면 불꽃이 자라고,
+/// 촛불 컨닝. 높이가 다른 초 세 자루 위로 불씨가 하나씩 좌우로 흔들리며 내려온다. 출발하는 곳과 빠르기가 조금씩 다르고 크게 돌아서 오기도 하지만, 끝은 언제나 심지이다. 불씨가 심지에 닿는 순간 그 초를 클릭하거나 키(왼쪽부터 A, W, D)를 누르면 불꽃이 자라고,
 /// 정해진 횟수만큼 성공하면 불빛 사이에서 글자가 희미하게 떠오른다. 자란 불꽃은 초를 내려놓아도 남아 있다.
 /// 아무 때나 마구 누르지 못하도록, 불씨가 없을 때 누르면 그 초는 잠시 눌리지 않는다.
+/// 저주에 걸리면 초가 좌우로 움직이거나, 받으면 의심을 사는 가짜 불씨가 진짜와 짝을 지어 다른 초로 내려온다.
 /// </summary>
 public class CandleGame : CheatGame
 {
@@ -25,16 +26,20 @@ public class CandleGame : CheatGame
     // 심지에 닿은 불씨가 밝아지는 정도
     private const float TouchScale = 1.45f;
 
-    private const float TrailInterval = 0.05f;
+    private const float TrailInterval = 0.08f;
 
-    // 심지까지 이만큼(초) 남으면 흔들림이 잦아들기 시작해 정확히 심지로 모인다.
-    private const float SettleTime = 0.7f;
+    // 심지까지 이만큼(초) 남으면 옆으로 벗어난 만큼이 줄어들기 시작해 정확히 심지로 모인다.
+    private const float SettleTime = 0.5f;
 
     // 심지에 닿은 불씨가 다 사그라졌을 때의 진하기
     private const float SpentAlpha = 0.25f;
 
     // 불씨의 꼬리가 기우는 정도 (1이면 움직이는 방향 그대로)
-    private const float LeanRatio = 0.8f;
+    private const float LeanRatio = 0.4f;
+
+    // 저주에 걸린 초가 좌우로 오가는 빠르기와, 이웃한 초끼리 어긋나는 정도. 많이 어긋나면 초가 서로 부딪힌다.
+    private const float SlideSpeed = 1.1f;
+    private const float SlidePhase = 0.6f;
 
     // 성공할 때마다 한 음씩 올라가는 음계 (도 레 미 솔 라 도 ...)
     private static readonly int[] Scale = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 21 };
@@ -52,7 +57,11 @@ public class CandleGame : CheatGame
         public float swayWidth;
         public float swaySpeed;
         public float swayPhase;
+        // 심지 위를 크게 벗어나 돌아오는 거리(음수면 왼쪽)와 그 사이에 방향을 바꾸는 횟수. 곧게 오는 불씨는 거리가 0이다.
+        public float detour;
+        public int detourTurns;
         public float size;
+        public bool isFalse;
     }
 
     [Header("초")]
@@ -78,6 +87,10 @@ public class CandleGame : CheatGame
     [SerializeField] private Vector2 swayWidth = new Vector2(22f, 46f);
     [Tooltip("흔들리는 빠르기 (최소, 최대)")]
     [SerializeField] private Vector2 swaySpeed = new Vector2(3.2f, 5f);
+    [Tooltip("옆으로 크게 돌아서 오는 불씨의 비율")]
+    [SerializeField, Range(0f, 1f)] private float detourChance = 0.5f;
+    [Tooltip("크게 돌아올 때 옆으로 벗어나는 거리 (최소, 최대)")]
+    [SerializeField] private Vector2 detourWidth = new Vector2(120f, 210f);
     [Tooltip("불씨가 심지에 닿는 간격 (초: 최소, 최대)")]
     [SerializeField] private Vector2 interval = new Vector2(0.65f, 1.05f);
     [Tooltip("초를 집어 든 뒤 첫 불씨가 심지에 닿기까지의 시간(초)")]
@@ -86,6 +99,11 @@ public class CandleGame : CheatGame
     [SerializeField, Min(0.01f)] private float hitWindow = 0.24f;
     [Tooltip("잘못 누른 초가 눌리지 않는 시간(초)")]
     [SerializeField, Min(0f)] private float lockDuration = 0.5f;
+
+    [Header("저주")]
+    [Tooltip("가짜 불씨의 머티리얼. 진짜와 색이 다르다")]
+    [SerializeField] private Material falseEmber;
+    [SerializeField] private Color falseTrailColor = new Color(0.6f, 0.62f, 1f, 0.55f);
 
     [Header("촛불의 효과")]
     [SerializeField] private ParticleStyle trail;
@@ -116,6 +134,10 @@ public class CandleGame : CheatGame
     // 마지막으로 예약한 불씨가 닿을 때까지 남은 시간
     private float lastArrival;
     private bool isSolved;
+    private Material trueEmber;
+    private float[] homes;
+    // 초가 움직이는 정도 (0 ~ 1). 다 풀면 제자리로 돌아온다.
+    private float slide;
 
     // 불이 다 붙어 글자가 떠오르는 동안에는 이미 답을 얻은 것으로 본다.
     public override bool IsPlaying => base.IsPlaying && !isSolved;
@@ -128,6 +150,8 @@ public class CandleGame : CheatGame
         {
             candle.Pressed += OnCandlePressed;
         }
+        homes = System.Array.ConvertAll(candles, candle => ((RectTransform)candle.transform).anchoredPosition.x);
+        trueEmber = emberTemplate.GetComponent<Image>().material;
     }
 
     private void OnEnable()
@@ -157,6 +181,7 @@ public class CandleGame : CheatGame
 
     private void Update()
     {
+        SlideCandles();
         if (!IsPlaying)
         {
             return;
@@ -174,6 +199,19 @@ public class CandleGame : CheatGame
                 particles.Emit(ember.view.transform.position, ash);
                 Remove(ember);
             }
+        }
+    }
+
+    // 불씨는 심지를 기준으로 움직이므로 초를 따라간다.
+    private void SlideCandles()
+    {
+        slide = Mathf.MoveTowards(slide, IsPlaying ? 1f : 0f, Time.deltaTime);
+        float distance = Debuffs.Amount(DebuffKind.MovingCandles, 0f) * Mathf.SmoothStep(0f, 1f, slide);
+        for (int i = 0; i < candles.Length; i++)
+        {
+            var rect = (RectTransform)candles[i].transform;
+            float offset = Mathf.Sin(Time.time * SlideSpeed + i * SlidePhase) * distance;
+            rect.anchoredPosition = new Vector2(homes[i] + offset, rect.anchoredPosition.y);
         }
     }
 
@@ -200,17 +238,43 @@ public class CandleGame : CheatGame
         while (lastArrival < LongestFall)
         {
             lastArrival += Random.Range(interval.x, interval.y);
-            CanvasGroup view = pool.Count > 0 ? pool.Pop() : Instantiate(emberTemplate, emberTemplate.transform.parent);
-            Ember ember = CreateEmber(view, PickLane(), lastArrival);
-            Place(ember);
-            view.gameObject.SetActive(true);
-            embers.Add(ember);
+            Ember ember = CreateEmber(PickLane(), lastArrival);
+            Release(ember);
+            if (Random.value < Debuffs.Amount(DebuffKind.FalseEmbers, 0f))
+            {
+                Release(CreateFalseTwin(ember));
+            }
         }
     }
 
-    private Ember CreateEmber(CanvasGroup view, int lane, float timeLeft)
+    private void Release(Ember ember)
     {
+        ember.view.GetComponent<Image>().material = ember.isFalse ? falseEmber : trueEmber;
+        Place(ember);
+        ember.view.gameObject.SetActive(true);
+        embers.Add(ember);
+    }
+
+    // 진짜와 같은 순간에 나타나 같은 순간에 닿지만, 다른 초로 내려오는 가짜
+    private Ember CreateFalseTwin(Ember real)
+    {
+        int lane = (real.lane + Random.Range(1, candles.Length)) % candles.Length;
+        Ember twin = CreateEmber(lane, real.timeLeft);
+        twin.isFalse = true;
+        // 둘이 겹쳐 보이지 않도록 진짜의 반대쪽에서 출발하고, 돌아올 때는 진짜와 같은 쪽으로 휜다.
+        twin.start.x = Mathf.Abs(twin.start.x) * Mathf.Sign(lane - real.lane);
+        twin.detour = real.detour;
+        twin.detourTurns = real.detourTurns;
+        // 초마다 높이가 다르므로, 떨어지는 시간이 진짜와 같아지는 빠르기로 맞춘다.
+        twin.speed = twin.start.y * real.speed / real.start.y;
+        return twin;
+    }
+
+    private Ember CreateEmber(int lane, float timeLeft)
+    {
+        CanvasGroup view = pool.Count > 0 ? pool.Pop() : Instantiate(emberTemplate, emberTemplate.transform.parent);
         float height = sky.anchoredPosition.y - TipOf(lane).y - Random.Range(0f, startDrop);
+        float detour = Random.value < detourChance ? Random.Range(detourWidth.x, detourWidth.y) : 0f;
         return new Ember
         {
             view = view,
@@ -221,6 +285,8 @@ public class CandleGame : CheatGame
             swayWidth = Random.Range(swayWidth.x, swayWidth.y),
             swaySpeed = Random.Range(swaySpeed.x, swaySpeed.y),
             swayPhase = Random.Range(0f, Mathf.PI * 2f),
+            detour = Random.value < 0.5f ? detour : -detour,
+            detourTurns = Random.Range(1, 3),
             size = Random.Range(0.88f, 1.12f),
         };
     }
@@ -275,17 +341,19 @@ public class CandleGame : CheatGame
         if (shown > 0.3f && ember.nextTrail <= 0f)
         {
             ember.nextTrail = TrailInterval;
-            particles.Emit(ember.view.transform.position, trail);
+            particles.Emit(ember.view.transform.position, trail, ember.isFalse ? falseTrailColor : trail.color);
         }
     }
 
-    // 심지에서 떨어진 거리. 옆으로 벗어난 만큼은 내려오면서 줄고, 흔들림도 심지 가까이에서 잦아든다.
+    // 심지에서 떨어진 거리. 출발할 때 벗어난 만큼은 내려오면서 줄고, 흔들림과 돌아오는 길은 심지 바로 앞에서야 모인다.
     private static Vector2 OffsetAt(Ember ember, float timeLeft)
     {
         float height = Mathf.Max(0f, timeLeft) * ember.speed;
-        float drift = ember.start.x * Mathf.SmoothStep(0f, 1f, height / ember.start.y);
+        float way = height / ember.start.y;
+        float drift = ember.start.x * Mathf.SmoothStep(0f, 1f, way);
+        float detour = Mathf.Sin(Mathf.Clamp01(way) * Mathf.PI * ember.detourTurns) * ember.detour;
         float sway = Mathf.Sin(timeLeft * ember.swaySpeed + ember.swayPhase) * ember.swayWidth;
-        return new Vector2(drift + sway * Mathf.SmoothStep(0f, 1f, timeLeft / SettleTime), height);
+        return new Vector2(drift + (sway + detour) * Mathf.SmoothStep(0f, 1f, timeLeft / SettleTime), height);
     }
 
     private void OnCandlePressed(Candle candle)
@@ -312,6 +380,15 @@ public class CandleGame : CheatGame
         }
 
         Remove(ember);
+        if (ember.isFalse)
+        {
+            candle.Lock(lockDuration);
+            particles.Emit(candle.TipPosition, hitSparks, falseTrailColor);
+            particles.Emit(candle.TipPosition, smoke);
+            Slip(missSound);
+            return;
+        }
+
         hits[lane]++;
         candle.Feed(Mathf.Clamp01((hits[lane] - 1f) / (FullFlameHits - 1f)));
         particles.Emit(candle.TipPosition, hitSparks);

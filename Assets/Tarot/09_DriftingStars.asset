@@ -17,7 +17,7 @@ MonoBehaviour:
   amountNote: "\uBCC4\uC774 \uC81C\uC790\uB9AC\uC5D0\uC11C \uBC97\uC5B4\uB098\uB294
     \uAC70\uB9AC"
   numeral: XVIII
-  cardName: "\uB2EC"
+  cardName: "\uBCC4\uC758 \uB178\uB798"
   art: {fileID: 21300000, guid: 5f96dd925ef49134fb59e0bd901f032a, type: 3}
   sign: {fileID: 21300000, guid: cfe6bfa8b481f2a45ac9cd3134e9dec4, type: 3}
   signName: "\uBB3C\uACE0\uAE30\uC790\uB9AC"

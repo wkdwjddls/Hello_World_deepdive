@@ -12,6 +12,8 @@ public abstract class CheatGame : MonoBehaviour
     [SerializeField] private string title;
     [Tooltip("이름 아래에 보여줄 조작 방법")]
     [SerializeField] private string hint;
+    [Tooltip("여기서 얻은 조각의 방울에 감도는 색. 알파가 클수록 짙다")]
+    [SerializeField] private Color bubbleTint = new Color(1f, 1f, 1f, 0f);
 
     [Header("효과")]
     [SerializeField] protected UiParticles particles;
@@ -30,6 +32,7 @@ public abstract class CheatGame : MonoBehaviour
 
     public string Title => title;
     public string Hint => hint;
+    public Color BubbleTint => bubbleTint;
 
     /// <summary>다음에 얻을 문장 조각. 조각을 모두 모아 더 얻을 것이 없으면 null.</summary>
     public string Piece { get; private set; }

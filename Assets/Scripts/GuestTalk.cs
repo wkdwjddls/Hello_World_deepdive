@@ -23,7 +23,7 @@ public class GuestTalk : MonoBehaviour
     [Header("의심도 (0.1 = 10%)")]
     [Tooltip("올바른 질문을 했을 때 줄어드는 양")]
     [SerializeField, Range(0f, 1f)] private float rightRelief = 0.3f;
-    [Tooltip("지구본의 초록 칸 밖을 누르거나, 수정구에서 틀린 키를 눌렀을 때 늘어나는 양")]
+    [Tooltip("지구본의 초록 칸 밖을 누르거나, 수정구에서 틀린 키를 누르거나, 가짜 불씨를 받았을 때 늘어나는 양")]
     [SerializeField, Range(0f, 1f)] private float missPenalty = 0.2f;
 
     [Header("침묵")]
@@ -53,6 +53,7 @@ public class GuestTalk : MonoBehaviour
     [SerializeField] private SuspicionBar suspicion;
     [SerializeField] private GlobeGame globe;
     [SerializeField] private CrystalBallGame crystalBall;
+    [SerializeField] private CandleGame candles;
     [SerializeField] private TalkMenu menu;
 
     private readonly List<string> questions = new List<string>();
@@ -93,6 +94,7 @@ public class GuestTalk : MonoBehaviour
         judge.Judged += OnJudged;
         globe.Slipped += OnSlipped;
         crystalBall.Slipped += OnSlipped;
+        candles.Slipped += OnSlipped;
         menu.TalkClicked += OnTalkClicked;
         menu.Chosen += OnChosen;
     }
@@ -103,6 +105,7 @@ public class GuestTalk : MonoBehaviour
         judge.Judged -= OnJudged;
         globe.Slipped -= OnSlipped;
         crystalBall.Slipped -= OnSlipped;
+        candles.Slipped -= OnSlipped;
         menu.TalkClicked -= OnTalkClicked;
         menu.Chosen -= OnChosen;
     }

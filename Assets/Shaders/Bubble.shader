@@ -7,6 +7,7 @@ Shader "UI/Bubble"
         _Extent ("Quad Size / Bubble Radius", Float) = 3.18
         _BodyColor ("Body Color", Color) = (0.42, 0.62, 0.7, 0.42)
         _RimColor ("Rim Color", Color) = (0.86, 0.96, 1, 0.95)
+        _TintColor ("Tint Color (A = Strength)", Color) = (1, 1, 1, 0)
         _GoldColor ("Gold Color", Color) = (1, 0.76, 0.3, 1)
         _GlowColor ("Glow Color", Color) = (1, 0.86, 0.5, 1)
         _Glow ("Glow", Range(0, 2)) = 0
@@ -43,6 +44,7 @@ Shader "UI/Bubble"
             float _Extent;
             fixed4 _BodyColor;
             fixed4 _RimColor;
+            fixed4 _TintColor;
             fixed4 _GoldColor;
             fixed4 _GlowColor;
             float _Glow;
@@ -99,8 +101,11 @@ Shader "UI/Bubble"
                 rainbow = lerp(float3(1, 1, 1), rainbow, 0.62);
                 float3 gold = _GoldColor.rgb * (0.75 + 0.45 * swirl);
 
-                float3 shell = lerp(_RimColor.rgb * rainbow, gold, _Gold * 0.8);
-                float3 color = lerp(lerp(_BodyColor.rgb, gold * 0.55, _Gold * 0.6), shell, saturate(rim * 1.15 + 0.1 * swirl));
+                // 무지갯빛의 밝고 어두움은 남기고 색조만 물들인다.
+                float3 tintedRim = lerp(_RimColor.rgb * rainbow, _TintColor.rgb * (0.7 + 0.5 * rainbow), _TintColor.a);
+                float3 tintedBody = lerp(_BodyColor.rgb, _TintColor.rgb * 0.75, _TintColor.a);
+                float3 shell = lerp(tintedRim, gold, _Gold * 0.8);
+                float3 color = lerp(lerp(tintedBody, gold * 0.55, _Gold * 0.6), shell, saturate(rim * 1.15 + 0.1 * swirl));
                 float alpha = lerp(_BodyColor.a, _RimColor.a, saturate(rim * 1.3));
 
                 // 빛이 비치는 창과 바닥의 반사

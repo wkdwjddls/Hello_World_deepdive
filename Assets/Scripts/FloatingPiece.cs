@@ -34,10 +34,11 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     private static readonly int PhaseId = Shader.PropertyToID("_Phase");
     private static readonly int GlowId = Shader.PropertyToID("_Glow");
     private static readonly int GlowColorId = Shader.PropertyToID("_GlowColor");
+    private static readonly int TintColorId = Shader.PropertyToID("_TintColor");
     private static readonly int GoldId = Shader.PropertyToID("_Gold");
 
     [Tooltip("떠다니는 속도 (최소, 최대)")]
-    [SerializeField] private Vector2 speedRange = new Vector2(110f, 190f);
+    [SerializeField] private Vector2 speedRange = new Vector2(90f, 155f);
     [Tooltip("방울의 막. Bubble 셰이더를 쓰는 머티리얼이 필요하다")]
     [SerializeField] private Image frame;
     [SerializeField] private TMP_Text label;
@@ -88,7 +89,8 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
 
     /// <summary>아무 방향으로 떠다니기 시작한다.</summary>
     /// <param name="from">처음 위치 (월드 좌표). 영역 밖이면 가장 가까운 안쪽에서 시작한다.</param>
-    public void Launch(string text, Vector3 from)
+    /// <param name="tint">막에 감도는 색. 알파가 클수록 짙다.</param>
+    public void Launch(string text, Vector3 from, Color tint)
     {
         rect = (RectTransform)transform;
         normalColor = frame.color;
@@ -98,6 +100,7 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
         // 방울마다 다르게 일렁이고 빛나도록 머티리얼을 따로 쓴다.
         film = new Material(frame.material);
         frame.material = film;
+        film.SetColor(TintColorId, tint);
         glowColor = film.GetColor(GlowColorId);
         glow = 1.6f;
 

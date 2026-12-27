@@ -177,7 +177,7 @@ public class CheatDesk : MonoBehaviour
 
     private void OnFound(CheatGame game)
     {
-        puzzle.Add(game.Piece, game.transform.position);
+        puzzle.Add(game.Piece, game.transform.position, game.BubbleTint);
         remaining.Remove(game.Piece);
         if (game.IsHarmless)
         {

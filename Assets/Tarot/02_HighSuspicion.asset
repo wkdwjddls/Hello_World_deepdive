@@ -21,5 +21,4 @@ MonoBehaviour:
   sign: {fileID: 21300000, guid: 26efc0b813967cf4a9832b4b1f367219, type: 3}
   signName: "\uBA85\uC655\uC131"
   title: "\uB192\uC740 \uC758\uC2EC\uB3C4\uB85C \uC2DC\uC791"
-  description: "\uC190\uB2D8\uC774 \uC758\uC2EC\uB3C4 30%\uB85C\n\uC9C8\uBB38\uC744
-    \uC2DC\uC791\uD55C\uB2E4"
+  description: "\uC190\uB2D8\uC774 \uC2DC\uC791\uBD80\uD130 \uB098\uB97C \uC758\uC2EC\uD55C\uB2E4."

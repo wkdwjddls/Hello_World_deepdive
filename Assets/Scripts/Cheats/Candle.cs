@@ -15,6 +15,10 @@ public class Candle : MonoBehaviour, IPointerDownHandler
     private const float DimmedFlame = 0.6f;
     private const float FlickerSpeed = 7f;
 
+    // 초가 밑동을 축으로 천천히 기우뚱거리는 각도와 빠르기
+    private const float SwayAngle = 1.1f;
+    private const float SwaySpeed = 0.9f;
+
     [Tooltip("불씨가 닿는 심지 끝")]
     [SerializeField] private RectTransform tip;
     [Tooltip("아래쪽 끝을 축으로 커진다. Pivot Y는 0으로 둔다")]
@@ -84,10 +88,20 @@ public class Candle : MonoBehaviour, IPointerDownHandler
 
     private void Update()
     {
+        Sway();
         lockLeft = Mathf.Max(0f, lockLeft - Time.deltaTime);
         flare = Mathf.MoveTowards(flare, 0f, Time.deltaTime / FlareDuration);
         size = Mathf.MoveTowards(size, IsLocked ? level * DimmedFlame : level, GrowSpeed * Time.deltaTime);
         Refresh();
+    }
+
+    // 두 박자를 섞어 똑같이 되풀이되어 보이지 않게 한다. 불꽃은 초가 기울어도 곧게 선다.
+    private void Sway()
+    {
+        float time = Time.time * SwaySpeed + seed;
+        float angle = (Mathf.Sin(time) * 0.7f + Mathf.Sin(time * 0.43f + 2f) * 0.3f) * SwayAngle;
+        transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+        flame.localRotation = Quaternion.Euler(0f, 0f, -angle);
     }
 
     private void Refresh()

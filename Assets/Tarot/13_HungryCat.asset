@@ -16,7 +16,7 @@ MonoBehaviour:
   amount: 3
   amountNote: "\uBA39\uC774\uB97C \uC918\uC57C \uD558\uB294 \uD69F\uC218"
   numeral: VIII
-  cardName: "\uD798"
+  cardName: "\uC0BC\uC2DC\uC138\uB07C"
   art: {fileID: 21300000, guid: 84e3a7a6b8cbad447ba4dcf7edeeebb3, type: 3}
   sign: {fileID: 21300000, guid: 694035daa17d0184d93330782b992f6a, type: 3}
   signName: "\uC0AC\uC790\uC790\uB9AC"

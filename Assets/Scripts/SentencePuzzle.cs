@@ -54,11 +54,12 @@ public class SentencePuzzle : MonoBehaviour
 
     /// <summary>찾은 조각을 띄운다.</summary>
     /// <param name="from">조각이 튀어나오는 위치 (월드 좌표).</param>
-    public void Add(string text, Vector3 from)
+    /// <param name="tint">방울에 감도는 색.</param>
+    public void Add(string text, Vector3 from, Color tint)
     {
         FloatingPiece piece = Instantiate(pieceTemplate, pieceTemplate.transform.parent);
         piece.gameObject.SetActive(true);
-        piece.Launch(text, from);
+        piece.Launch(text, from, tint);
         piece.Clicked += OnPieceClicked;
         pieces.Add(piece);
         FoundCount++;

@@ -30,15 +30,17 @@ Material:
     m_Ints: []
     m_Floats:
     - _ColorMask: 15
-    - _CoreY: 0.3
+    - _CoreY: 0.45
+    - _Extent: 5.2
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0
     - _StencilReadMask: 255
     - _StencilWriteMask: 255
     m_Colors:
-    - _CoreColor: {r: 1, g: 0.96, b: 0.78, a: 1}
-    - _EdgeColor: {r: 1, g: 0.23999995, b: 0.04, a: 1}
-    - _MiddleColor: {r: 1, g: 0.65999997, b: 0.17999998, a: 1}
+    - _CoreColor: {r: 1, g: 0.93, b: 0.7, a: 1}
+    - _EdgeColor: {r: 0.95, g: 0.4, b: 0.12, a: 1}
+    - _LightColor: {r: 1, g: 0.58, b: 0.24, a: 1}
+    - _MiddleColor: {r: 1, g: 0.7, b: 0.28, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
