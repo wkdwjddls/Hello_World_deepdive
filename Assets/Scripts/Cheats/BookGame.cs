@@ -77,13 +77,40 @@ public class BookGame : CheatGame, IScrollHandler
     [SerializeField] private AudioClip flipSound;
     [SerializeField] private AudioClip phraseSound;
 
+    [Header("튜토리얼 안내")]
+    [SerializeField] private string searchGuide = "이쪽을 누르거나 휠을 굴려, 빛나는 글귀가 나올 때까지 넘기세요";
+    [SerializeField] private string phraseGuide = "빛나는 글귀를 클릭!";
+    [Tooltip("책장을 넘기다가 이만큼(초) 멈춰 있으면 넘기는 방법을 다시 알려 준다")]
+    [SerializeField, Min(0f)] private float searchReminder = 2f;
+
     private Phrase[] phrases = Array.Empty<Phrase>();
     private Color plainInk;
     private int spread;
     private bool isFlipping;
+    private bool hasFlipped;
 
     // 책을 읽는 것만으로는 의심받지 않는다.
     public override bool IsHarmless => true;
+
+    public override TutorialStep? Step
+    {
+        get
+        {
+            Phrase phrase = Array.Find(phrases, each => !each.isTaken);
+            if (phrase == null || isFlipping)
+            {
+                return null;
+            }
+
+            int way = phrase.page / PagesPerSpread - spread;
+            if (way == 0)
+            {
+                return TutorialStep.Box(1, phraseGuide, (RectTransform)phraseViews[phrase.page % PagesPerSpread].transform, 14f, 0.3f);
+            }
+            // 한 번 넘겨 보면 다음부터는 스스로 넘기게 둔다.
+            return TutorialStep.Box(0, searchGuide, pages[way > 0 ? 1 : 0].rectTransform, 24f, hasFlipped ? searchReminder : 0.3f);
+        }
+    }
 
     private int PageCount => pageCount + Mathf.RoundToInt(Debuffs.Amount(DebuffKind.MorePages, 0f));
     private int LastSpread => PageCount / PagesPerSpread - 1;
@@ -113,6 +140,7 @@ public class BookGame : CheatGame, IScrollHandler
     protected override void OnPrepare()
     {
         spread = 0;
+        hasFlipped = false;
         SetInk(plainInk);
         completeGlow.SetActive(false);
         // 책을 펼치자마자 보이지 않도록 첫 두 쪽은 피한다.
@@ -158,6 +186,7 @@ public class BookGame : CheatGame, IScrollHandler
         Sprite back = ScriptOf(PageAt(arrivingSide)).sprite;
 
         isFlipping = true;
+        hasFlipped = true;
         SetClarity(sheetScript);
         ShowPage(leavingSide);
         RefreshButtons();

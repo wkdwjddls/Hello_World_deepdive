@@ -26,6 +26,9 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     private const float HintSway = 26f;
     private const float HintSpeed = 3.2f;
 
+    // 스킬 체크의 고리까지 담는 크기
+    private const float RingRadius = 262f;
+
     // 이만큼(도) 끌면 스스로 돌기 시작한다.
     private const float StartDegrees = 25f;
 
@@ -65,6 +68,10 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     [SerializeField] private AudioClip hitSound;
     [SerializeField] private AudioClip missSound;
 
+    [Header("튜토리얼 안내")]
+    [SerializeField] private string spinGuide = "지구본을 누른 채 옆으로 끌어 돌리세요";
+    [SerializeField] private string pressGuide = "바늘이 초록 칸에 있을 때 클릭!";
+
     private Material material;
     private float rotation;
     private float speed;
@@ -77,6 +84,28 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     private float wordAngle;
     private int passedChecks;
     private bool isWordOut;
+
+    // 스킬 체크를 다 맞히면 단어가 돌아오기만 기다리면 된다.
+    public override bool NeedsSlowTime => base.NeedsSlowTime && passedChecks < checkCount;
+
+    public override TutorialStep? Step
+    {
+        get
+        {
+            if (IsFound || passedChecks >= checkCount)
+            {
+                return null;
+            }
+            Vector3 center = globe.transform.position;
+            if (!IsSpinning)
+            {
+                return TutorialStep.Circle(0, spinGuide, center, Radius + 20f, 0.3f);
+            }
+            return skillCheck.IsRunning && skillCheck.IsInZone
+                ? TutorialStep.Circle(1 + passedChecks, $"{pressGuide} ({passedChecks + 1}/{checkCount})", center, RingRadius, 0.15f)
+                : null;
+        }
+    }
 
     private bool IsSpinning => direction != 0f;
     private float Radius => globe.rectTransform.rect.width * 0.5f;
@@ -183,7 +212,8 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
 
     private void Update()
     {
-        dragHint.gameObject.SetActive(!IsSpinning && !IsFound);
+        // 튜토리얼에서는 안내가 같은 말을 한다.
+        dragHint.gameObject.SetActive(!IsSpinning && !IsFound && !IsLearning);
         dragHint.anchoredPosition = new Vector2(Mathf.Sin(Time.time * HintSpeed) * HintSway, dragHint.anchoredPosition.y);
         if (IsFound)
         {
@@ -233,7 +263,8 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     {
         float ratio = IsFound ? 0f : speed / spinSpeed;
         shownSpeed = Mathf.MoveTowards(shownSpeed, ratio, Time.deltaTime * 4f);
-        spinSound.Level = shownSpeed;
+        // 튜토리얼에서 시간이 멈춘 동안에는 도는 소리도 멈춘다.
+        spinSound.Level = Time.timeScale > 0f ? shownSpeed : 0f;
         transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 38f) * RattleAngle * shownSpeed);
 
         nextWind -= Time.deltaTime;

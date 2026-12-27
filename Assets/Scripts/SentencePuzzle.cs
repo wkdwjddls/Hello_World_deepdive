@@ -33,6 +33,17 @@ public class SentencePuzzle : MonoBehaviour
     /// <summary>지금 손님에게서 찾은 조각의 수. 실패해 조각이 터진 뒤에도 남아 있다.</summary>
     public int FoundCount { get; private set; }
 
+    /// <summary>대답을 이루는 조각의 수.</summary>
+    public int AnswerLength => answer.Count;
+
+    /// <summary>문장에 놓은 조각의 수.</summary>
+    public int SettledCount => nextIndex;
+
+    /// <summary>다음 순서로 눌러야 하는 조각. 아직 다 모으지 못했거나 문장을 완성했으면 null.</summary>
+    public FloatingPiece NextPiece => IsReady && nextIndex < answer.Count
+        ? pieces.Find(piece => piece.IsClickable && piece.Text == answer[nextIndex])
+        : null;
+
     private bool IsReady => pieces.Count == answer.Count;
 
     private void Awake()

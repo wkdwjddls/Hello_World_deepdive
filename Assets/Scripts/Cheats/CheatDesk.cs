@@ -40,6 +40,7 @@ public class CheatDesk : MonoBehaviour
     [Tooltip("조각을 찾은 뒤 물건을 저절로 내려놓기까지의 시간(초)")]
     [SerializeField, Min(0f)] private float closeDelay = 1f;
 
+
     [Header("책상 위 물건")]
     [Tooltip("더 찾을 조각이 없는 물건의 색")]
     [SerializeField] private Color foundColor = Color.gray;
@@ -55,8 +56,20 @@ public class CheatDesk : MonoBehaviour
     private bool isUsable;
     private bool isGuestSleepy;
 
-    /// <summary>손님에게 들킬 수 있는 상태인지 여부. 조각을 찾은 뒤 내려놓기를 기다리는 동안과 고서를 읽는 동안은 제외한다.</summary>
-    public bool IsCheating => openGame != null && openGame.IsPlaying && !openGame.IsHarmless;
+    /// <summary>손님에게 들킬 수 있는 상태인지 여부. 조각을 찾은 뒤 내려놓기를 기다리는 동안과 고서를 읽는 동안, 튜토리얼 동안은 제외한다.</summary>
+    public bool IsCheating => openGame != null && openGame.IsPlaying && !openGame.IsHarmless && !IsLearning;
+
+    private bool IsLearning => OpenGame != null && OpenGame.IsLearning;
+
+    /// <summary>지금 눈앞에 있는 컨닝. 없으면 null.</summary>
+    public CheatGame OpenGame => openGame;
+
+    /// <summary>지금 집을 수 있는 물건들.</summary>
+    public IEnumerable<RectTransform> UsableItems =>
+        cheats.Where(cheat => cheat.button.interactable).Select(cheat => (RectTransform)cheat.button.transform);
+
+    /// <summary>아직 찾지 못한 조각이 있는지 여부.</summary>
+    public bool HasPiecesLeft => remaining.Count > 0;
 
     /// <summary>다 풀어서 조각이 나타나는 중인지 여부. 이때 내려놓으면 조각을 얻지 못한다.</summary>
     public bool IsRevealing => openGame != null && !openGame.IsPlaying && !openGame.IsFound;
@@ -144,6 +157,7 @@ public class CheatDesk : MonoBehaviour
         SetHidden(true);
         openGame.gameObject.SetActive(true);
         entrance.Play(cheat.button.transform.position);
+        openGame.IsLearning = display.IsTutorial;
     }
 
     // 다 풀어서 조각이 나타나는 중에는 놓치지 않도록 내려놓지 않는다.

@@ -26,6 +26,9 @@ public class CandleGame : CheatGame
     // 심지에 닿은 불씨가 밝아지는 정도
     private const float TouchScale = 1.45f;
 
+    // 튜토리얼에서 불씨가 심지에 이만큼(초) 가까워지면 누르라고 알려 준다.
+    private const float TouchTime = 0.03f;
+
     private const float TrailInterval = 0.08f;
 
     // 심지까지 이만큼(초) 남으면 옆으로 벗어난 만큼이 줄어들기 시작해 정확히 심지로 모인다.
@@ -125,6 +128,10 @@ public class CandleGame : CheatGame
     [Tooltip("다 떠올랐을 때의 진하기")]
     [SerializeField, Range(0f, 1f)] private float wordAlpha = 0.8f;
 
+    [Header("튜토리얼 안내")]
+    [Tooltip("{0}에는 눌러야 하는 키가 들어간다")]
+    [SerializeField] private string pressGuide = "지금 초를 클릭!\n또는 {0} 키";
+
     private readonly List<Ember> embers = new List<Ember>();
     private readonly Stack<CanvasGroup> pool = new Stack<CanvasGroup>();
     private int[] hits;
@@ -141,6 +148,23 @@ public class CandleGame : CheatGame
 
     // 불이 다 붙어 글자가 떠오르는 동안에는 이미 답을 얻은 것으로 본다.
     public override bool IsPlaying => base.IsPlaying && !isSolved;
+
+    public override TutorialStep? Step
+    {
+        get
+        {
+            // 잠긴 초에 멈추면 잠금이 풀리지 않으므로 그 불씨는 그냥 보낸다.
+            Ember ember = isSolved ? null : embers.Find(each =>
+                !each.isFalse && !candles[each.lane].IsLocked && each.timeLeft <= TouchTime && each.timeLeft >= -hitWindow);
+            if (ember == null)
+            {
+                return null;
+            }
+            Vector3 tip = candles[ember.lane].TipPosition;
+            string text = $"{string.Format(pressGuide, keys[ember.lane])} ({hitCount + 1}/{goal})";
+            return TutorialStep.Line(hitCount, text, tip, candles[ember.lane].transform.position, 84f, 0.1f);
+        }
+    }
 
     protected override Vector3 Center => wordText.transform.position;
 

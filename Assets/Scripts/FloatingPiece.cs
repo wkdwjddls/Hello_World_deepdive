@@ -96,6 +96,12 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
 
     public string Text { get; private set; }
 
+    /// <summary>다 자랐는지 여부.</summary>
+    public bool IsGrown => growth >= 1f;
+
+    /// <summary>지금 누를 수 있는지 여부. 문장에 놓이면 더는 누를 수 없다.</summary>
+    public bool IsClickable => frame.raycastTarget;
+
     public event Action<FloatingPiece> Clicked;
 
     /// <summary>글자와 색을 정하고 숨어서 기다린다. Rise()를 부르면 나타난다.</summary>

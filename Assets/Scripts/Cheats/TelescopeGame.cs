@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -16,6 +17,9 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     private const float LineWidth = 7f;
     private const float WrongDuration = 0.45f;
     private const float FlashDuration = 0.35f;
+
+    // 튜토리얼에서 별 둘레로 밝게 남기는 크기
+    private const float HighlightRadius = 44f;
 
     // 저주에 걸린 별이 맴도는 빠르기
     private const float DriftSpeed = 1.3f;
@@ -94,6 +98,11 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     [Tooltip("다 모인 별들이 환하게 켜지는 시간(초)")]
     [SerializeField, Min(0.1f)] private float revealDuration = 0.45f;
 
+    [Header("튜토리얼 안내")]
+    [SerializeField] private string startGuide = "이 별을 꾹 누르세요";
+    [SerializeField] private string drawGuide = "떼지 말고 다음 별로!";
+    [SerializeField] private string lostGuide = "길이 막혔습니다. 손을 떼고 다시 시작하세요";
+
     private readonly List<Image> stars = new List<Image>();
     private readonly List<Image> lines = new List<Image>();
     private readonly List<Image> dusts = new List<Image>();
@@ -114,6 +123,27 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
     // 별자리를 완성한 뒤 글자로 변하는 동안에는 이미 답을 얻은 것으로 본다.
     public override bool IsPlaying => base.IsPlaying && !isSolved;
+
+    public override TutorialStep? Step
+    {
+        get
+        {
+            if (isSolved || wrongLeft > 0f)
+            {
+                return null;
+            }
+            if (current < 0)
+            {
+                int start = Enumerable.Range(0, stars.Count).First(CanStart);
+                return TutorialStep.Circle(0, startGuide, stars[start].transform.position, HighlightRadius, 0.3f);
+            }
+            Vector3 from = stars[current].transform.position;
+            int next = FindNextStar(current, (bool[])isDrawn.Clone(), drawnCount);
+            return next < 0
+                ? TutorialStep.Circle(-1, lostGuide, from, HighlightRadius, 0.15f)
+                : TutorialStep.Line(1 + drawnCount, $"{drawGuide} ({drawnCount}/{lines.Count})", from, stars[next].transform.position, HighlightRadius, 0.15f);
+        }
+    }
 
     protected override void OnPrepare()
     {
@@ -367,22 +397,52 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     // 지금 별에서 이을 수 있는 별은 크게 숨 쉬듯 빛나, 다음에 갈 곳을 알려 준다.
     private void RefreshHalo(int star, float twinkle)
     {
-        bool isNext = current >= 0 && CanReach(star);
+        // 튜토리얼에서는 처음 누를 별도 알려 준다.
+        bool isNext = current >= 0 ? CanReach(star) : IsLearning && wrongLeft <= 0f && CanStart(star);
         float alpha = isNext ? NextHalo : isLit[star] ? LitHalo : RestingHalo;
         Color color = isLit[star] || isNext ? drawnColor : Color.white;
-        color.a = Mathf.MoveTowards(halos[star].color.a, alpha * (1f + 0.2f * twinkle), Time.deltaTime * 5f);
+        // 튜토리얼에서 시간이 멈춰도 빛은 마저 바뀐다.
+        color.a = Mathf.MoveTowards(halos[star].color.a, alpha * (1f + 0.2f * twinkle), Time.unscaledDeltaTime * 5f);
         halos[star].color = color;
         halos[star].rectTransform.localScale = Vector3.one * (isNext ? 1.25f + 0.15f * twinkle : 1f);
     }
 
     private void RefreshLine(int line)
     {
-        flashes[line] = Mathf.MoveTowards(flashes[line], 0f, Time.deltaTime / FlashDuration);
+        flashes[line] = Mathf.MoveTowards(flashes[line], 0f, Time.unscaledDeltaTime / FlashDuration);
         Color color = isDrawn[line] ? wrongLeft > 0f ? wrongColor : drawnColor : guideColor;
         lines[line].color = Color.Lerp(color, Color.white, flashes[line]);
         color.a = isDrawn[line] ? lineGlowAlpha * (1f + flashes[line]) : 0f;
         lineGlows[line].color = color;
     }
+
+    // star에서 남은 선을 모두 이을 수 있는 길의 다음 별. 그런 길이 없으면 -1.
+    private int FindNextStar(int star, bool[] drawn, int count)
+    {
+        for (int i = 0; i < drawn.Length; i++)
+        {
+            if (drawn[i] || !TryGetOtherEnd(i, star, out int other))
+            {
+                continue;
+            }
+            drawn[i] = true;
+            bool isOpen = count + 1 == drawn.Length || FindNextStar(other, drawn, count + 1) >= 0;
+            drawn[i] = false;
+            if (isOpen)
+            {
+                return other;
+            }
+        }
+        return -1;
+    }
+
+    // 한붓그리기는 이어진 선이 홀수 개인 별에서 시작해야 한다. 그런 별이 없으면 어디서 시작해도 된다.
+    private bool CanStart(int star)
+    {
+        return IsOdd(star) || !Enumerable.Range(0, stars.Count).Any(IsOdd);
+    }
+
+    private bool IsOdd(int star) => constellation.lines.Count(line => line.x == star || line.y == star) % 2 != 0;
 
     private bool CanReach(int star)
     {

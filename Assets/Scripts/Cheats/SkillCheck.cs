@@ -33,7 +33,8 @@ public class SkillCheck : MonoBehaviour
     /// <summary>초록 칸 밖에서 눌렀을 때 호출된다. 스킬 체크는 그대로 이어진다.</summary>
     public event Action Missed;
 
-    private bool IsInZone => angle >= start && angle <= start + size;
+    /// <summary>바늘이 초록 칸 안에 있는지 여부.</summary>
+    public bool IsInZone => angle >= start && angle <= start + size;
 
     private void Awake()
     {

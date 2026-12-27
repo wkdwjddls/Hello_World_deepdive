@@ -66,7 +66,13 @@ public class GuestTalk : MonoBehaviour
     public Phase Current { get; private set; }
 
     /// <summary>침묵이 너무 길어 의심받고 있는지 여부.</summary>
-    public bool IsSilent => silence >= silenceLimit * Patience && CountsSilence;
+    public bool IsSilent => silence >= silenceLimit * Patience && CanTalk && !display.IsTutorial;
+
+    /// <summary>질문을 고르거나 이야기를 듣는 중인지 여부.</summary>
+    public bool IsBusy => isTalking || menu.IsOpen;
+
+    /// <summary>질문 선택지가 떠 있는지 여부.</summary>
+    public bool IsChoosing => menu.IsOpen;
 
     /// <summary>강제로 말을 거는 중이라 꼭 질문을 골라야 하는지 여부.</summary>
     public bool MustChoose => menu.IsForced;
@@ -82,7 +88,8 @@ public class GuestTalk : MonoBehaviour
     // 저주에 걸리면 손님이 침묵을 덜 참는다.
     private static float Patience => Debuffs.Amount(DebuffKind.Impatient, 1f);
     private bool HasTopic => target != null && target.Topics.Count > 0;
-    private bool CountsSilence => HasTopic && !isTalking && !menu.IsOpen && !judge.IsReacting && !gaze.IsOccupied;
+    /// <summary>지금 말을 걸 수 있는지 여부. 이 동안 말을 걸지 않으면 침묵이 길어진다.</summary>
+    public bool CanTalk => HasTopic && !isTalking && !menu.IsOpen && !judge.IsReacting && !gaze.IsOccupied;
     private TalkTopic Topic => target.Topics[topicIndex];
 
     private void Awake()
@@ -109,7 +116,8 @@ public class GuestTalk : MonoBehaviour
 
     private void Update()
     {
-        if (CountsSilence)
+        // 튜토리얼 손님은 아무리 조용해도 기다려 준다.
+        if (CanTalk && !display.IsTutorial)
         {
             silence += Time.deltaTime;
             if (silence >= forcedTalkLimit * Patience && !desk.IsRevealing)
@@ -117,7 +125,7 @@ public class GuestTalk : MonoBehaviour
                 BreakSilence();
             }
         }
-        menu.SetButton(HasTopic && !isTalking && !menu.IsOpen && !judge.IsReacting && !gaze.IsOccupied, IsSilent);
+        menu.SetButton(CanTalk, IsSilent);
     }
 
     private void OnTargetChanged(Target newTarget)
@@ -156,7 +164,7 @@ public class GuestTalk : MonoBehaviour
 
     private void OnTalkClicked()
     {
-        if (CountsSilence)
+        if (CanTalk)
         {
             ShowQuestions(TalkReason.Clicked);
         }

@@ -310,6 +310,7 @@ MonoBehaviour:
   hint: "\uC190\uC744 \uB5BC\uC9C0 \uC54A\uACE0 \uBCC4\uC790\uB9AC\uC758 \uBAA8\uB4E0
     \uC120\uC744 \uD55C \uBC88\uC5D0 \uC787\uAE30"
   bubbleTint: {r: 0.36862746, g: 0.57254905, b: 1, a: 0.5}
+  tutorialSpeed: 0.3
   particles: {fileID: 1599798850}
   spring: {fileID: 618574149}
   foundBurst:
@@ -496,6 +497,10 @@ MonoBehaviour:
   wordStarSize: 26
   gatherDuration: 1
   revealDuration: 0.45
+  startGuide: "\uC774 \uBCC4\uC744 \uAFB9 \uB204\uB974\uC138\uC694"
+  drawGuide: "\uB5BC\uC9C0 \uB9D0\uACE0 \uB2E4\uC74C \uBCC4\uB85C!"
+  lostGuide: "\uAE38\uC774 \uB9C9\uD614\uC2B5\uB2C8\uB2E4. \uC190\uC744 \uB5BC\uACE0
+    \uB2E4\uC2DC \uC2DC\uC791\uD558\uC138\uC694"
 --- !u!1 &19981408
 GameObject:
   m_ObjectHideFlags: 0
@@ -10757,6 +10762,7 @@ MonoBehaviour:
   hint: "\uD398\uC774\uC9C0\uB97C \uB204\uB974\uAC70\uB098 \uD720\uB85C \uB118\uAE30\uBA70
     \uBE5B\uB098\uB294 \uAE00\uADC0\uB97C \uCC3E\uC544 \uD074\uB9AD\uD558\uC138\uC694"
   bubbleTint: {r: 0.9490196, g: 0.8235294, b: 0.47843137, a: 0.5}
+  tutorialSpeed: 0.5
   particles: {fileID: 1599798850}
   spring: {fileID: 353888759}
   foundBurst:
@@ -12281,6 +12287,10 @@ MonoBehaviour:
   completeGlow: {fileID: 2009645190}
   flipSound: {fileID: 8300000, guid: 989dfedc5f0c4a7428934a989ef0bf7f, type: 3}
   phraseSound: {fileID: 8300000, guid: 3b8f74517820923459f9354eb8f5e3f7, type: 3}
+  searchGuide: "\uC774\uCABD\uC744 \uB204\uB974\uAC70\uB098 \uD720\uC744 \uAD74\uB824,
+    \uBE5B\uB098\uB294 \uAE00\uADC0\uAC00 \uB098\uC62C \uB54C\uAE4C\uC9C0 \uB118\uAE30\uC138\uC694"
+  phraseGuide: "\uBE5B\uB098\uB294 \uAE00\uADC0\uB97C \uD074\uB9AD!"
+  searchReminder: 2
 --- !u!1 &559936879
 GameObject:
   m_ObjectHideFlags: 0
@@ -15487,6 +15497,7 @@ MonoBehaviour:
     \uD074\uB9AD\uD558\uAC70\uB098 A, W, D \uD0A4\uB97C \uB204\uB974\uC138\uC694
     (8\uBC88)"
   bubbleTint: {r: 1, g: 0.45490196, b: 0.14901961, a: 0.5}
+  tutorialSpeed: 0.3
   particles: {fileID: 1599798850}
   spring: {fileID: 1100718544}
   foundBurst:
@@ -15565,6 +15576,7 @@ MonoBehaviour:
   wordDelay: 0.4
   wordDuration: 1.6
   wordAlpha: 0.8
+  pressGuide: "\uC9C0\uAE08 \uCD08\uB97C \uD074\uB9AD!\n\uB610\uB294 {0} \uD0A4"
 --- !u!1 &832161407
 GameObject:
   m_ObjectHideFlags: 0
@@ -23448,6 +23460,7 @@ RectTransform:
   - {fileID: 968277476}
   - {fileID: 566213941}
   - {fileID: 650511138}
+  - {fileID: 1779553218}
   - {fileID: 2008115519}
   - {fileID: 1525562099}
   - {fileID: 327177267}
@@ -25274,6 +25287,7 @@ MonoBehaviour:
   hint: "\uD55C \uBC88 \uB4DC\uB798\uADF8\uD574 \uB3CC\uB9AC\uACE0, \uBC14\uB298\uC774
     \uCD08\uB85D \uCE78\uC5D0 \uC62C \uB54C \uD074\uB9AD (3\uBC88)"
   bubbleTint: {r: 0.34509805, g: 0.8392157, b: 0.6039216, a: 0.5}
+  tutorialSpeed: 0.18
   particles: {fileID: 1599798850}
   spring: {fileID: 262436783}
   foundBurst:
@@ -25325,6 +25339,9 @@ MonoBehaviour:
   spinSound: {fileID: 251503762}
   hitSound: {fileID: 8300000, guid: 19cda2f3a3eef354795a3d49f8359c64, type: 3}
   missSound: {fileID: 8300000, guid: 93a80ada1259e7841b4bfb6162b7c480, type: 3}
+  spinGuide: "\uC9C0\uAD6C\uBCF8\uC744 \uB204\uB978 \uCC44 \uC606\uC73C\uB85C \uB04C\uC5B4
+    \uB3CC\uB9AC\uC138\uC694"
+  pressGuide: "\uBC14\uB298\uC774 \uCD08\uB85D \uCE78\uC5D0 \uC788\uC744 \uB54C \uD074\uB9AD!"
 --- !u!1 &1598810724
 GameObject:
   m_ObjectHideFlags: 0
@@ -26379,7 +26396,10 @@ MonoBehaviour:
   - {fileID: 4072654690456155098, guid: 0a495736a83792f4dac87daceeb3cf2a, type: 3}
   - {fileID: 4072654690456155098, guid: a0f38047f08be284db8c36eb28b5a15b, type: 3}
   - {fileID: 4072654690456155098, guid: 661e9568bd7e01341bd422f3acc14374, type: 3}
+  - {fileID: 4072654690456155098, guid: a44266fd9ca895041ae53af94a0c589a, type: 3}
+  - {fileID: 4072654690456155098, guid: 4d4c816bc378e9a468b72cadf35e3679, type: 3}
   isShuffled: 1
+  startsWithTutorial: 1
   spawnPoint: {fileID: 1629664909}
   appearDuration: 2
   leaveDuration: 1.8
@@ -28022,6 +28042,90 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: -155}
   m_SizeDelta: {x: 1000, y: 164}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &1779553217
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1779553218}
+  - component: {fileID: 1779553219}
+  m_Layer: 5
+  m_Name: Tutorial
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1779553218
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1779553217}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1794473870}
+  - {fileID: 1927113830}
+  m_Father: {fileID: 1463456932}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1779553219
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1779553217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 165c4e9f625b6018df0e7eec690db7f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CheatTutorial
+  display: {fileID: 1669422713}
+  judge: {fileID: 1669422715}
+  gaze: {fileID: 1669422716}
+  talk: {fileID: 1669422718}
+  desk: {fileID: 359005362}
+  puzzle: {fileID: 601292748}
+  talkButton: {fileID: 1402530335}
+  talkPanel: {fileID: 302173591}
+  entrance: {fileID: 564821739}
+  shade: {fileID: 1794473871}
+  guideText: {fileID: 1927113831}
+  textGap: 14
+  fadeDuration: 0.25
+  moveSharpness: 14
+  watchedGuide: "\uC190\uB2D8\uC774 \uBCF4\uACE0 \uC788\uC2B5\uB2C8\uB2E4\n\uC544\uBB34\uAC83\uB3C4
+    \uB9CC\uC9C0\uC9C0 \uB9C8\uC138\uC694"
+  caughtGuide: "\uC190\uB2D8\uC774 \uBCF4\uACE0 \uC788\uC2B5\uB2C8\uB2E4!\n\uC6B0\uD074\uB9AD
+    \uB610\uB294 \uC2A4\uD398\uC774\uC2A4\uBC14\uB85C \uBB3C\uAC74\uC744 \uB0B4\uB824\uB193\uC73C\uC138\uC694"
+  watchedDelay: 0.15
+  pickGuide: "\uC190\uB2D8\uC774 \uB208\uC744 \uB3CC\uB838\uC2B5\uB2C8\uB2E4\n\uB2E4\uC2DC
+    \uBB3C\uAC74\uC744 \uC120\uD0DD\uD558\uC138\uC694"
+  pickSpeed: 0.3
+  talkGuide: "\uC190\uB2D8\uC5D0\uAC8C \uB9D0\uC744 \uAC78\uBA74 \uC758\uC2EC\uC744
+    \uD480 \uC218 \uC788\uC2B5\uB2C8\uB2E4\n\uB9D0 \uAC78\uAE30\uB97C \uB204\uB974\uC138\uC694"
+  askGuide: "\uC190\uB2D8\uC758 \uACE0\uBBFC\uACFC \uC5B4\uC6B8\uB9AC\uB294 \uC9C8\uBB38\uC744
+    \uACE0\uB974\uC138\uC694\n\uB9DE\uC73C\uBA74 \uC758\uC2EC\uB3C4\uAC00 \uC904\uACE0,
+    \uC774\uC57C\uAE30\uD558\uB294 \uB3D9\uC548 \uB208\uC744 \uB3CC\uB9BD\uB2C8\uB2E4"
+  retryGuide: "\uACE0\uBBFC\uACFC \uC5B4\uC6B8\uB9AC\uC9C0 \uC54A\uB294 \uC9C8\uBB38\uC774\uC5C8\uC2B5\uB2C8\uB2E4\n\uB2E4\uC2DC
+    \uB9D0 \uAC78\uAE30\uB97C \uB204\uB974\uC138\uC694"
+  confessionGuide: "\uC190\uB2D8\uC774 \uC774\uC57C\uAE30\uD558\uB290\uB77C \uB208\uC744
+    \uB3CC\uB838\uC2B5\uB2C8\uB2E4\n\uC774 \uD2C8\uC5D0 \uBB3C\uAC74\uC744 \uC120\uD0DD\uD558\uC138\uC694"
+  mergeGuide: "\uBC29\uC6B8\uC744 \uBB38\uC7A5 \uC21C\uC11C\uB300\uB85C \uB20C\uB7EC
+    \uD569\uCE58\uC138\uC694 ({1}/{2})\n\u2018{0}\u2019 \uBC29\uC6B8\uC744 \uB204\uB974\uC138\uC694"
+  mergeDelay: 0.45
 --- !u!1 &1784467739
 GameObject:
   m_ObjectHideFlags: 0
@@ -28391,6 +28495,81 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1792168984}
+  m_CullTransparentMesh: 1
+--- !u!1 &1794473869
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1794473870}
+  - component: {fileID: 1794473872}
+  - component: {fileID: 1794473871}
+  m_Layer: 5
+  m_Name: Shade
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1794473870
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1794473869}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1779553218}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1794473871
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1794473869}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 2100000, guid: 25c2d5f79c2880440bc1e22ab42b7bad, type: 2}
+  m_Color: {r: 0.016, g: 0.024, b: 0.055, a: 0.6}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1794473872
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1794473869}
   m_CullTransparentMesh: 1
 --- !u!1 &1811818131
 GameObject:
@@ -29726,6 +29905,143 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeskTooltip
   title: "\uC218\uBA74\uCD08"
   tooltip: {fileID: 2008115520}
+--- !u!1 &1927113829
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1927113830}
+  - component: {fileID: 1927113832}
+  - component: {fileID: 1927113831}
+  m_Layer: 5
+  m_Name: TutorialText
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1927113830
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1927113829}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1779553218}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 600, y: 50}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1927113831
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1927113829}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: "\uC548\uB0B4"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 0e786e10d098ab44a9e35f93debd90c7, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 9a3ab879379893648959fdbe97d4d401, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 0.8901961, b: 0.627451, a: 1}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: 0
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 36
+  m_fontSizeBase: 36
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 18
+  m_fontSizeMax: 72
+  m_fontStyle: 0
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterSpacing: 0
+  m_characterHorizontalScale: 1
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_TextWrappingMode: 0
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 0
+  m_ActiveFontFeatures: 6e72656b
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_EmojiFallbackSupport: 1
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 1
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!222 &1927113832
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1927113829}
+  m_CullTransparentMesh: 1
 --- !u!1 &1932185779
 GameObject:
   m_ObjectHideFlags: 0
@@ -29952,6 +30268,7 @@ MonoBehaviour:
   hint: "\uBB38\uC9C8\uB7EC \uC548\uAC1C\uB97C \uAC77\uACE0, \uB5A0\uB2E4\uB2C8\uB294
     \uC54C\uD30C\uBCB3\uC774\uB098 \uC601\uC5B4 \uB2E8\uC5B4\uB97C \uCCD0\uC11C \uC5C6\uC560\uC138\uC694"
   bubbleTint: {r: 0.8117647, g: 0.47058824, b: 0.9490196, a: 0.5}
+  tutorialSpeed: 0.3
   particles: {fileID: 1599798850}
   spring: {fileID: 1846475245}
   foundBurst:
@@ -30018,6 +30335,9 @@ MonoBehaviour:
     \uCE58\uC138\uC694"
   wordText: {fileID: 1871625125}
   gatherDuration: 0.9
+  rubGuide: "\uAD6C\uC2AC\uC744 \uB204\uB978 \uCC44 \uBB38\uC9C8\uB7EC \uC548\uAC1C\uB97C
+    \uAC77\uC73C\uC138\uC694"
+  keyGuide: "\uD0A4\uBCF4\uB4DC\uC5D0\uC11C {0} \uD0A4\uB97C \uB204\uB974\uC138\uC694"
 --- !u!1 &1963511216
 GameObject:
   m_ObjectHideFlags: 0

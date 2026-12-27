@@ -79,7 +79,7 @@ public class SuspicionBar : MonoBehaviour
     /// <summary>손님이 보고 있을 때만 의심을 산다.</summary>
     public void SlipIfSeen()
     {
-        if (gaze.Current == GuestGaze.State.Looking)
+        if (gaze.Current == GuestGaze.State.Looking && !display.IsTutorial)
         {
             Slip();
             Witnessed?.Invoke();
@@ -89,9 +89,13 @@ public class SuspicionBar : MonoBehaviour
     /// <summary>의심도가 amount보다 낮으면 그만큼까지 올린다.</summary>
     public void RaiseTo(float amount) => Add(Mathf.Max(0f, amount - Value));
 
-    /// <summary>의심도를 한 번에 올리거나(양수) 내린다(음수).</summary>
+    /// <summary>의심도를 한 번에 올리거나(양수) 내린다(음수). 튜토리얼 손님은 의심하지 않는다.</summary>
     public void Add(float amount)
     {
+        if (amount > 0f && display.IsTutorial)
+        {
+            return;
+        }
         Value = Mathf.Clamp01(Value + amount);
         if (amount > 0f)
         {
