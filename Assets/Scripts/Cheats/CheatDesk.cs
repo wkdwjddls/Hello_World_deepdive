@@ -41,7 +41,8 @@ public class CheatDesk : MonoBehaviour
     [SerializeField] private CanvasGroup[] hiddenWhileOpen;
     [Tooltip("조각을 찾은 뒤 물건을 저절로 내려놓기까지의 시간(초)")]
     [SerializeField, Min(0f)] private float closeDelay = 1f;
-
+    [Tooltip("축복으로 거저 얻는 조각이, 손님이 질문한 뒤 떠오르기까지의 시간(초)")]
+    [SerializeField, Min(0f)] private float giftDelay = 0.8f;
 
     [Header("책상 위 물건")]
     [Tooltip("더 찾을 조각이 없는 물건의 색")]
@@ -129,6 +130,25 @@ public class CheatDesk : MonoBehaviour
         }
         isUsable = target != null;
         RefreshButtons();
+        if (target != null && !display.IsTutorial && Blessings.Has(BlessingKind.FreePiece))
+        {
+            StartCoroutine(GivePiece());
+        }
+    }
+
+    // 아무 물건이나 하나의 조각을 거저 얻는다. 지금 들고 있는 물건은 건드리지 않는다.
+    private IEnumerator GivePiece()
+    {
+        yield return new WaitForSeconds(giftDelay);
+        CheatGame gift = cheats
+            .Where(cheat => cheat.button.gameObject.activeSelf && !cheat.game.IsFound && cheat.game != openGame)
+            .OrderBy(_ => UnityEngine.Random.value)
+            .Select(cheat => cheat.game)
+            .FirstOrDefault();
+        if (gift != null)
+        {
+            gift.Give();
+        }
     }
 
     private void OnJudged(bool isSuccess)
@@ -220,6 +240,7 @@ public class CheatDesk : MonoBehaviour
         {
             ReleasePieces();
         }
+        suspicion.Add(-Blessings.Amount(BlessingKind.CalmPiece, 0f));
         remaining.Remove(game.Piece);
         RefreshButtons();
         StartCoroutine(FinishCheat(game));

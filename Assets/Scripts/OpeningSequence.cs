@@ -42,6 +42,15 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
 
     [Tooltip("화면에 맞춘 그림 크기. 1은 최대 크기, 0.9는 90%입니다.")]
     [SerializeField, Range(0.5f, 1f)] private float pictureScale = 1f;
+    [Tooltip("넘어가는 종이. SlideImage 바로 위에 둔다 (기본적으로 꺼져 있음)")]
+    [SerializeField] private Image pageSheet;
+
+    [Header("책장 넘김")]
+    [Tooltip("한 장을 넘기는 데 걸리는 시간(초)")]
+    [SerializeField, Min(0.1f)] private float turnDuration = 0.9f;
+    [Tooltip("넘어가는 종이에 드리우는 그늘 색 (고서의 누렇고 어두운 종이)")]
+    [SerializeField] private Color paperShade = new Color(0.62f, 0.55f, 0.44f);
+
     private bool centered;
     private RectTransform box;
     private bool advance;
@@ -71,8 +80,44 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
         if (data.button == PointerEventData.InputButton.Left) advance = true;
     }
 
+    // 지금 그림을 넘기는 종이에 옮기고, 아래에는 다음 그림을 깐다. 종이는 가운데 축을 따라 넘어가며,
+    // 세워질수록 조금 들리고 그늘이 진다. 종이 뒷면이 바로 다음 그림이므로 끝나면 자연스럽게 이어진다.
+    private IEnumerator TurnPage(Sprite next)
+    {
+        Sprite current = slideImage.sprite;
+        slideImage.sprite = next;
+        Fit();
+        pageSheet.preserveAspect = true;
+        pageSheet.raycastTarget = false;
+        var rect = pageSheet.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        pageSheet.sprite = current;
+        pageSheet.color = Color.white;
+        pageSheet.gameObject.SetActive(true);
+        SageAudio.Play("book_turning_paper_slowly", 0.8f);
+
+        RectTransform sheet = pageSheet.rectTransform;
+        for (float t = 0f; t < turnDuration; t += Time.unscaledDeltaTime)
+        {
+            float progress = Mathf.SmoothStep(0f, 1f, t / turnDuration);
+            float width = Mathf.Cos(progress * Mathf.PI);
+            float lift = 1f - Mathf.Abs(width);
+
+            // 그림의 확대와 이동을 그대로 따라 가서 넘어가는 종이와 아래 그림이 어긋나지 않게 한다.
+            RectTransform image = slideImage.rectTransform;
+            sheet.sizeDelta = image.sizeDelta;
+            sheet.anchoredPosition = image.anchoredPosition;
+            sheet.localScale = new Vector3(Mathf.Abs(width) * image.localScale.x, image.localScale.y * (1f + lift * 0.02f), 1f);
+            pageSheet.sprite = width > 0f ? current : next;
+            pageSheet.color = Color.Lerp(Color.white, paperShade, lift);
+            yield return null;
+        }
+        pageSheet.gameObject.SetActive(false);
+    }
+
     private IEnumerator Start()
     {
+        if (pageSheet) pageSheet.gameObject.SetActive(false);
         var theme = Resources.Load<AudioClip>("SageAudio/ingame_theme");
         if (theme)
         {
@@ -114,7 +159,15 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
             if (card && i > 0 && slides[i - 1].image == null)
                 yield return new WaitForSecondsRealtime(silence);
 
-            slideImage.sprite = slide.image;
+            bool entering = pageSheet != null && !card && i > 0 && slides[i - 1].image != null;
+            bool turningNext = pageSheet != null && !card && !endMusic;
+            captionText.maxVisibleCharacters = 0;
+            if (entering)
+            {
+                blackScreen.color = Color.clear;
+                yield return TurnPage(slide.image);
+            }
+            else slideImage.sprite = slide.image;
             slideImage.color = card ? Color.black : Color.white;
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
             box.sizeDelta = new Vector2(1650f, 176f);
@@ -132,7 +185,7 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
             int shown = 0;
             float duration = Mathf.Max(0.3f,slide.duration);
             float fade = Mathf.Clamp(fadeDuration,0.01f,duration * 0.45f);
-            float intro = card && last ? 0.12f : fade;
+            float intro = entering ? 0.01f : (card && last ? 0.12f : fade);
             // 느린 속도로 바꿔도 마지막 글자가 나온 뒤 읽을 시간을 남긴다.
             duration = Mathf.Max(duration, intro + count * interval + 0.8f + fade);
             advance = false;
@@ -149,6 +202,7 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
                     }
                     else if (t >= intro)
                     {
+                        if (turningNext) break;
                         leaving = true;
                         t = Mathf.Max(t, duration - fade);
                     }
@@ -159,7 +213,7 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
                     captionText.maxVisibleCharacters = shown;
                 }
                 float left = duration - t;
-                float opacity = Mathf.Clamp01(Mathf.Min(t / intro, left / fade));
+                float opacity = Mathf.Clamp01(Mathf.Min(entering ? 1f : t / intro, turningNext ? 1f : left / fade));
                 blackScreen.color = new Color(0f,0f,0f,1f-opacity);
                 if (!card && score)
                 {
@@ -168,8 +222,9 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
                 }
                 yield return null;
             }
-            blackScreen.color = Color.black;
+            blackScreen.color = turningNext ? Color.clear : Color.black;
         }
         SceneFader.Load(nextSceneName);
     }
 }
+

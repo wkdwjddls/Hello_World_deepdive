@@ -4,8 +4,8 @@ Shader "UI/CrystalFog"
     Properties
     {
         [PerRendererData] _MainTex ("Fog Amount", 2D) = "white" {}
-        _DeepColor ("Deep Color", Color) = (0.13, 0.12, 0.33, 1)
-        _MistColor ("Mist Color", Color) = (0.66, 0.68, 0.95, 1)
+        _DeepColor ("Deep Color", Color) = (0.36, 0.13, 0.30, 1)
+        _MistColor ("Mist Color", Color) = (0.98, 0.80, 0.94, 1)
         _Swirl ("Swirl Speed", Float) = 0.12
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -83,22 +83,31 @@ Shader "UI/CrystalFog"
                 float s = sin(t), c = cos(t);
                 q = float2(q.x * c - q.y * s, q.x * s + q.y * c);
                 float2 warp = float2(fbm(q + t * 1.7), fbm(q + 5.2 - t * 1.3));
-                float mist = smoothstep(0.25, 0.8, fbm(q + warp * 1.9 + t));
+                float mist = smoothstep(0.2, 0.85, fbm(q + warp * 1.9 + t));
 
-                // 걷히는 경계가 안개 무늬를 따라 찢어지게 한다.
+                // 잔잔한 실뭉치가 천천히 떠다니며 짙기를 조금씩 바꾼다.
+                float wisp = fbm(q * 2.4 - warp * 0.8 - t * 1.6);
+
+                // 걷히는 경계가 안개 무늬를 따라 찢어지게 한다. 경계는 부드럽게 번져야 자연스럽다.
                 float amount = tex2D(_MainTex, i.uv).r * i.color.a;
-                float fog = smoothstep(0.02, 0.85, amount + (mist - 0.5) * 2.4 * amount * (1 - amount));
+                float fog = smoothstep(0.0, 0.95, amount + (mist - 0.5) * 1.8 * amount * (1 - amount));
+                fog *= 0.8 + 0.4 * wisp;
+                fog = saturate(fog) * 0.94;
 
                 float3 color = lerp(_DeepColor.rgb, _MistColor.rgb, mist) * (0.5 + 0.62 * z);
+                color = lerp(color, _MistColor.rgb * 1.2, saturate(wisp - 0.5) * 0.6);
 
                 // 유리의 테두리 빛과 반사광
-                float rim = pow(r, 7) * 0.45;
+                float rim = pow(r, 7) * 0.18;
                 float shine = exp(-dot((p - float2(-0.42, 0.5)) * float2(4.5, 6.5), (p - float2(-0.42, 0.5)) * float2(4.5, 6.5))) * 0.75;
                 float light = saturate(rim + shine);
                 float alpha = 1 - (1 - fog) * (1 - light);
-                color = lerp(color, float3(0.88, 0.91, 1), light / max(alpha, 0.001) * saturate(1 - fog * 0.35));
+                color = lerp(color, float3(1.0, 0.9, 0.96), light / max(alpha, 0.001) * saturate(1 - fog * 0.35));
 
-                alpha *= 1 - smoothstep(1 - 2 * fwidth(r), 1, r);
+                // 가장자리는 구슬 몸체 색으로 서서히 녹아들게 한다 (둘레에서 떠 보이지 않도록).
+                float edge = smoothstep(0.78, 1.0, r);
+                color *= lerp(1.0, 0.72, edge);
+                alpha *= 1 - edge;
                 return fixed4(color, alpha);
             }
             ENDCG

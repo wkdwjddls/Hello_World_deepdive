@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 탁자 위의 수면초. 활짝 피었을 때 누르면 꽃잎이 지며 손님을 재운다. (GuestSleep)
-/// 낙화와 꽃봉오리를 거쳐 다시 피며, 손님이 바뀌어도 이어서 자란다.
+/// 낙화와 꽃봉오리를 거쳐 다시 피며, 손님이 바뀌어도 이어서 자란다. 축복을 받으면 더 빨리 자라고, 새 손님이 올 때마다 활짝 핀다.
 /// </summary>
 public class SleepFlower : MonoBehaviour
 {
@@ -34,6 +34,7 @@ public class SleepFlower : MonoBehaviour
     [SerializeField] private Look bud;
 
     [Header("연결")]
+    [SerializeField] private TargetDisplay display;
     [SerializeField] private GuestSleep sleep;
     [SerializeField] private Button button;
     [SerializeField] private Image icon;
@@ -56,7 +57,13 @@ public class SleepFlower : MonoBehaviour
     private void Awake()
     {
         button.onClick.AddListener(Use);
+        display.TargetChanged += OnTargetChanged;
         Refresh();
+    }
+
+    private void OnDestroy()
+    {
+        display.TargetChanged -= OnTargetChanged;
     }
 
     private void Update()
@@ -70,6 +77,14 @@ public class SleepFlower : MonoBehaviour
             }
         }
         button.interactable = Current == State.Bloom && sleep.CanSleep;
+    }
+
+    private void OnTargetChanged(Target target)
+    {
+        if (target != null && Current != State.Bloom && Blessings.Has(BlessingKind.FastFlower))
+        {
+            Bloom();
+        }
     }
 
     private void Use()
@@ -93,6 +108,11 @@ public class SleepFlower : MonoBehaviour
             return;
         }
 
+        Bloom();
+    }
+
+    private void Bloom()
+    {
         SetState(State.Bloom, 0f);
         particles.Emit(blossom.position, bloomBurst);
     }

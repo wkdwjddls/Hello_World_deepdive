@@ -9,7 +9,7 @@ public class GuestSleep : MonoBehaviour
 {
     [Header("시간 (초)")]
     [Tooltip("완전히 잠들기 전에 조는 시간")]
-    [SerializeField, Min(0f)] private float sleepyDuration = 5f;
+    [SerializeField, Min(0f)] private float sleepyDuration = 2.5f;
     [SerializeField, Min(0f)] private float sleepDuration = 10f;
 
     [Header("연결")]

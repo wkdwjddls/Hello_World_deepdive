@@ -46,6 +46,9 @@ public abstract class CheatGame : MonoBehaviour
 
     public bool IsFound { get; private set; }
 
+    // 직접 풀지 않고 거저 얻었는지 여부
+    private bool isGiven;
+
     /// <summary>지금 단계 (1부터). 다 풀 때마다 다음 손님부터 한 단계씩 올라간다.</summary>
     public int Stage { get; private set; } = 1;
 
@@ -72,15 +75,15 @@ public abstract class CheatGame : MonoBehaviour
     /// <summary>실수해서 손님의 의심을 살 때 호출된다.</summary>
     public event Action Slipped;
 
-    /// <summary>새 질문에 맞춰 조각을 숨기고 처음 상태로 되돌린다. 지난번에 다 풀었으면 다음 단계가 된다.</summary>
+    /// <summary>새 질문에 맞춰 조각을 숨기고 처음 상태로 되돌린다. 지난번에 직접 풀었으면 다음 단계가 된다.</summary>
     public void Prepare(string piece)
     {
-        if (IsFound && Stage < LastStage)
+        if (IsFound && !isGiven && Stage < LastStage)
         {
             Stage++;
         }
         Piece = piece;
-        IsFound = false;
+        IsFound = isGiven = false;
         OnPrepare();
         OnPieceChanged();
     }
@@ -109,6 +112,16 @@ public abstract class CheatGame : MonoBehaviour
         foundRipple.Play(Center);
         PlaySound(foundSound);
         Found?.Invoke(this);
+    }
+
+    /// <summary>풀지 않고 조각을 거저 얻는다. 직접 풀지 않았으므로 다음 단계로 넘어가지 않는다.</summary>
+    public void Give()
+    {
+        if (!IsFound)
+        {
+            IsFound = isGiven = true;
+            Found?.Invoke(this);
+        }
     }
 
     // 우클릭은 물건을 내려놓는 데 쓰므로 컨닝은 왼쪽 버튼으로만 한다.

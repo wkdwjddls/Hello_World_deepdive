@@ -70,6 +70,12 @@ public class FailScreen : MonoBehaviour
     [SerializeField] private Color missingPieceColor = new Color(1f, 1f, 1f, 0.2f);
     [SerializeField] private TMP_Text pieceText;
 
+    [Header("답한 손님과 타로 카드 (찾은 조각 위)")]
+    [Tooltip("답한 손님 수와 모은 타로 카드 수. 손님에게 답하면 카드 한 장을 얻는다.")]
+    [SerializeField] private TMP_Text answeredText;
+    [Tooltip("모은 카드만큼 채워지는 카드 자리. 왼쪽부터 채운다")]
+    [SerializeField] private Image[] tarotCards;
+
     [Header("결과와 버튼")]
     [SerializeField] private CanvasGroup resultGroup;
     [SerializeField] private ResultPanel result;
@@ -108,6 +114,14 @@ public class FailScreen : MonoBehaviour
             {
                 pieces[i].color = missingPieceColor;
                 pieceLights[i].enabled = false;
+            }
+
+            // 손님 한 명에게 답할 때마다 타로 카드를 한 장 고르므로, 모은 카드 수는 답한 손님 수와 같다.
+            int answered = GameResult.AnsweredCount;
+            answeredText.text = $"답한 손님 {answered} / {GameResult.GuestCount}명 · 모은 타로 카드 {Mathf.Min(answered, tarotCards.Length)} / {tarotCards.Length}";
+            for (int i = 0; i < tarotCards.Length; i++)
+            {
+                tarotCards[i].color = i < answered ? Color.white : missingPieceColor;
             }
         }
         Apply();
@@ -163,6 +177,11 @@ public class FailScreen : MonoBehaviour
         {
             float t = Mathf.Clamp01((elapsed - questionTime - showDuration - i * PieceInterval) / PieceDuration);
             pieces[i].rectTransform.localScale = Vector3.one * (t + Mathf.Sin(t * Mathf.PI) * PieceOvershoot);
+        }
+        for (int i = 0; i < tarotCards.Length; i++)
+        {
+            float t = Mathf.Clamp01((elapsed - questionTime - showDuration - i * PieceInterval) / PieceDuration);
+            tarotCards[i].rectTransform.localScale = Vector3.one * (t + Mathf.Sin(t * Mathf.PI) * PieceOvershoot);
         }
 
         Rise(resultGroup, resultHome, Shown(resultTime));

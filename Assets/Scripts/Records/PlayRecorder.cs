@@ -15,6 +15,8 @@ public class PlayRecorder : MonoBehaviour
     private float timeLeft;
     private float timeRatio;
     private float peakSuspicion;
+    // 판이 시작된 뒤 걸린 시간. 멈춘 동안(고르기, 일시정지)에는 흐르지 않는다.
+    private float playTime;
 
     private void Awake()
     {
@@ -26,6 +28,11 @@ public class PlayRecorder : MonoBehaviour
     {
         display.TargetChanged -= OnTargetChanged;
         judge.Judged -= OnJudged;
+    }
+
+    private void Update()
+    {
+        playTime += Time.deltaTime;
     }
 
     private void LateUpdate()
@@ -68,6 +75,6 @@ public class PlayRecorder : MonoBehaviour
 
     private void Finish(FailureReport failure)
     {
-        GameResult.Record(display.GuestCount, answeredCount, timeLeft, timeRatio, peakSuspicion, failure);
+        GameResult.Record(display.GuestCount, answeredCount, timeLeft, timeRatio, playTime, peakSuspicion, failure);
     }
 }

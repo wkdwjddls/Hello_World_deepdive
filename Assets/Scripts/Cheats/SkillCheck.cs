@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
-/// <summary>스킬 체크. 계속 도는 바늘이 초록 칸에 들어왔을 때 Press()가 불리면 성공하고, 칸 밖에서 불리면 실수다. 칸을 그냥 지나치거나 실수해도 성공할 때까지 바늘은 계속 돈다.</summary>
+/// <summary>스킬 체크. 계속 도는 바늘이 초록 칸에 들어왔을 때 Press()가 불리면 성공하고, 칸 밖에서 불리면 실수다. 칸을 그냥 지나치거나 실수해도 성공할 때까지 바늘은 계속 돈다. 높은 단계에서는 바늘이 가끔 거꾸로 돈다.</summary>
 public class SkillCheck : MonoBehaviour
 {
     // 칸이 커졌다 작아지는 빠르기와, 바늘의 빠르기가 바뀌는 빠르기
@@ -15,6 +15,9 @@ public class SkillCheck : MonoBehaviour
 
     private const float FadeDuration = 0.15f;
     private const float LargestZone = 220f;
+
+    // 바늘이 느려졌다가 반대로 도는 데 걸리는 시간(초)
+    private const float TurnDuration = 0.4f;
 
     /// <summary>한 단계의 규칙.</summary>
     [Serializable]
@@ -30,6 +33,10 @@ public class SkillCheck : MonoBehaviour
         [Range(0f, 1f)] public float speedSwing;
         [Tooltip("칸이 보이는 시간(초). 0이면 사라지지 않는다")]
         [Min(0f)] public float visibleTime;
+        [Tooltip("바늘이 거꾸로 돌기까지의 시간(초: 최소, 최대). 0이면 거꾸로 돌지 않는다")]
+        public Vector2 reverseInterval;
+        [Tooltip("거꾸로 도는 시간(초: 최소, 최대)")]
+        public Vector2 reverseDuration = new Vector2(0.7f, 1.3f);
     }
 
     [Tooltip("바늘이 한 바퀴 도는 시간(초)")]
@@ -53,6 +60,10 @@ public class SkillCheck : MonoBehaviour
     private float size;
     // 칸이 나온 뒤, 또는 실수해서 다시 보여준 뒤 지난 시간
     private float shownTime;
+    // 바늘이 도는 방향 (1이면 시계 방향, -1이면 반대). turn은 heading을 서서히 따라간다.
+    private float heading = 1f;
+    private float turn = 1f;
+    private float nextTurn;
 
     public bool IsRunning { get; private set; }
 
@@ -63,7 +74,7 @@ public class SkillCheck : MonoBehaviour
     public event Action Missed;
 
     /// <summary>바늘이 초록 칸 안에 있는지 여부.</summary>
-    public bool IsInZone => Mathf.Abs(angle - center) <= size * 0.5f;
+    public bool IsInZone => Mathf.Abs(Mathf.DeltaAngle(angle, center)) <= size * 0.5f;
 
     private void Awake()
     {
@@ -76,6 +87,8 @@ public class SkillCheck : MonoBehaviour
     {
         rule = rules[Mathf.Clamp(stage, 1, rules.Length) - 1];
         angle = 0f;
+        heading = turn = 1f;
+        nextTurn = Random.Range(rule.reverseInterval.x, rule.reverseInterval.y);
         ShowZone();
     }
 
@@ -89,7 +102,7 @@ public class SkillCheck : MonoBehaviour
     private void ShowZone()
     {
         baseSize = Mathf.Min(LargestZone, Random.Range(rule.zoneSize.x, rule.zoneSize.y) * Blessings.Amount(BlessingKind.WideZone, 1f));
-        center = angle + Random.Range(rule.zoneStart.x, rule.zoneStart.y) + baseSize * 0.5f;
+        center = angle + heading * (Random.Range(rule.zoneStart.x, rule.zoneStart.y) + baseSize * 0.5f);
         shownTime = 0f;
         IsRunning = true;
         SageAudio.Play("skill_check_idle", 0.65f);
@@ -128,13 +141,25 @@ public class SkillCheck : MonoBehaviour
     private void Update()
     {
         shownTime += Time.deltaTime;
-        angle += 360f / roundDuration * Pace() * Time.deltaTime;
-        // 지나친 칸은 제자리에 남아, 한 바퀴 뒤에 다시 만난다.
-        if (angle > center + size * 0.5f)
-        {
-            center += 360f;
-        }
+        UpdateTurn();
+        angle += 360f / roundDuration * Pace() * turn * Time.deltaTime;
         Refresh();
+    }
+
+    // 돌아서기 전에 느려지므로, 눈여겨보면 미리 알 수 있다.
+    private void UpdateTurn()
+    {
+        if (rule.reverseInterval.y > 0f)
+        {
+            nextTurn -= Time.deltaTime;
+            if (nextTurn <= 0f)
+            {
+                heading = -heading;
+                Vector2 range = heading < 0f ? rule.reverseDuration : rule.reverseInterval;
+                nextTurn = Random.Range(range.x, range.y);
+            }
+        }
+        turn = Mathf.MoveTowards(turn, heading, 2f / TurnDuration * Time.deltaTime);
     }
 
     // 박자가 다른 두 흔들림을 섞어, 언제 빨라질지 알 수 없게 한다.

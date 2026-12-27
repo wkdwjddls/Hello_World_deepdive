@@ -193,10 +193,10 @@ MonoBehaviour:
   happy: {fileID: 21300000, guid: 369fab78fb29e434dbd14825b347f50e, type: 3}
   away: {fileID: 21300000, guid: 3caab850c275f8548b8bfdb8f0833796, type: 3}
   canBlink: 0
-  markPoint: {x: -0.205, y: 0.31}
-  mouthPoint: {x: -0.065, y: 0.2}
-  leftEyePoint: {x: -0.095, y: 0.25}
-  rightEyePoint: {x: -0.035, y: 0.25}
+  markPoint: {x: -0.14, y: 0.31}
+  mouthPoint: {x: 0, y: 0.2}
+  leftEyePoint: {x: -0.03, y: 0.25}
+  rightEyePoint: {x: 0.03, y: 0.25}
   breathAmount: 0.004
   hopHeight: 0.35
   shakeWidth: 0.09

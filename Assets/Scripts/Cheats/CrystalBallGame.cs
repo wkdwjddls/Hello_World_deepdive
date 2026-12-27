@@ -157,6 +157,8 @@ public class CrystalBallGame : CheatGame, IDragHandler
     protected override Vector3 Center => ball.position;
 
     private FogMask Mask => mask ??= new FogMask();
+    // 축복을 받으면 조금만 닦아도 모두 걷힌다.
+    private float RequiredClear => Blessings.Amount(BlessingKind.ClearBall, requiredClear);
     private float Radius => ball.rect.width * 0.5f;
 
     private void OnDestroy()
@@ -337,9 +339,9 @@ public class CrystalBallGame : CheatGame, IDragHandler
         {
             nextSpark = rubbed + SparkDistance;
             particles.Emit(PointerPosition(ball, eventData), rubSparks);
-            spring.Punch(0.3f);
+            spring.Punch(0.1f);
         }
-        isClear = Mask.Cleared >= requiredClear;
+        isClear = Mask.Cleared >= RequiredClear;
         if (isClear) SageAudio.Play("crystal_ball_cleaned", 0.75f);
         Refresh();
     }
@@ -504,7 +506,7 @@ public class CrystalBallGame : CheatGame, IDragHandler
         letter.Vanish();
         particles.Emit(letter.transform.position, eraseBurst);
         PlaySound(eraseSound);
-        spring.Punch(0.6f);
+        spring.Punch(0.2f);
     }
 
     // 자음과 모음이 자기 글자가 놓일 자리로 모여든다.
@@ -546,7 +548,7 @@ public class CrystalBallGame : CheatGame, IDragHandler
 
     private void Refresh()
     {
-        float progress = Mathf.Clamp01(Mask.Cleared / requiredClear);
+        float progress = Mathf.Clamp01(Mask.Cleared / RequiredClear);
         float idle = IdleGlow * (1f + 0.5f * Mathf.Sin(Time.time * 2f));
         glow.color = new Color(glow.color.r, glow.color.g, glow.color.b, Mathf.Max(progress, idle));
         // 자모가 거의 다 모였을 때 단어가 또렷해진다.

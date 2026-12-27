@@ -9,6 +9,7 @@ using Random = UnityEngine.Random;
 
 /// <summary>
 /// 고서. 페이지를 누르거나 마우스 휠을 굴려 책장을 넘기며 빛나는 글귀를 찾아 클릭한다. 글귀가 여럿이어도 하나만 찾으면 된다.
+/// 글귀에 가까운 장일수록 종이 가장자리가 밝게 빛난다. 휠을 계속 굴리면 책장이 점점 빨리 넘어가서, 멈춰도 한두 장은 더 넘어간다.
 /// 1단계에서는 책장이 비어 있고 빛나는 글귀만 보이지만, 2단계부터는 책장의 글자가 모두 보여 그 사이에서 찾아야 한다.
 /// </summary>
 public class BookGame : CheatGame, IScrollHandler
@@ -20,6 +21,14 @@ public class BookGame : CheatGame, IScrollHandler
 
     // 넘기는 종이가 세워졌을 때 커지는 비율
     private const float SheetLift = 0.06f;
+
+    // 휠을 계속 굴릴 때 한 장마다 빨라지는 비율과, 휠을 멈춰도 더 넘어가는 장 수
+    private const float RushRatio = 0.6f;
+    private const int MaxQueued = 2;
+
+    // 가장자리의 빛이 바뀌는 빠르기와 일렁이는 빠르기
+    private const float TraceFade = 2.5f;
+    private const float TracePulse = 2.4f;
 
     /// <summary>쪽에 그려진 글자와, 그 가운데 빛날 수 있는 글귀의 자리.</summary>
     [Serializable]
@@ -42,7 +51,9 @@ public class BookGame : CheatGame, IScrollHandler
     [Tooltip("손님마다 나타나는 빛나는 글귀의 수. 한 쪽에 하나까지만 나타난다")]
     [SerializeField, Min(1)] private int phraseCount = 1;
     [Tooltip("한 장을 넘기는 데 걸리는 시간(초)")]
-    [SerializeField, Min(0f)] private float flipDuration = 0.5f;
+    [SerializeField, Min(0f)] private float flipDuration = 0.28f;
+    [Tooltip("휠을 계속 굴려 가장 빨라졌을 때 한 장을 넘기는 데 걸리는 시간(초)")]
+    [SerializeField, Min(0f)] private float rushDuration = 0.08f;
     [Tooltip("쪽마다 돌아가며 쓰는 글자 그림")]
     [SerializeField] private Script[] scripts;
 
@@ -54,6 +65,13 @@ public class BookGame : CheatGame, IScrollHandler
     [SerializeField] private Button previousButton;
     [Tooltip("오른쪽 페이지. 글귀가 아닌 곳을 누르면 다음 장으로 넘어간다")]
     [SerializeField] private Button nextButton;
+
+    [Header("글귀에 가까울수록 밝아지는 가장자리")]
+    [SerializeField] private Image[] traces;
+    [Tooltip("글귀가 이만큼(장) 떨어져 있으면 빛나지 않는다")]
+    [SerializeField, Min(1)] private int traceRange = 7;
+    [Tooltip("글귀가 있는 장에서의 밝기")]
+    [SerializeField, Range(0f, 1f)] private float traceStrength = 0.9f;
 
     [Header("넘어가는 종이")]
     [Tooltip("책등을 축으로 접히므로 Pivot X가 0이어야 한다")]
@@ -90,6 +108,9 @@ public class BookGame : CheatGame, IScrollHandler
     private Color? writtenInk;
     private int spread;
     private bool isFlipping;
+    // 넘기는 동안 휠을 더 굴려 이어서 넘길 장 수 (뒤로 넘기면 음수)
+    private int queued;
+    private float trace;
     private bool hasFlipped;
 
     public override TutorialStep? Step
@@ -142,6 +163,7 @@ public class BookGame : CheatGame, IScrollHandler
     private void OnDisable()
     {
         isFlipping = false;
+        queued = 0;
         flippingSheet.gameObject.SetActive(false);
         ShowSpread();
     }
@@ -169,33 +191,64 @@ public class BookGame : CheatGame, IScrollHandler
 
     public void OnScroll(PointerEventData eventData)
     {
-        if (eventData.scrollDelta.y != 0f)
-        {
-            Flip(eventData.scrollDelta.y < 0f ? 1 : -1);
-        }
-    }
-
-    private void Flip(int direction)
-    {
-        int next = spread + direction;
-        if (isFlipping || next < 0 || next > LastSpread)
+        if (eventData.scrollDelta.y == 0f)
         {
             return;
         }
-        StartCoroutine(FlipRoutine(next, direction));
+
+        int direction = eventData.scrollDelta.y < 0f ? 1 : -1;
+        if (isFlipping)
+        {
+            // 반대로 굴리면 이어서 넘기려던 것을 멈추고 되돌아간다.
+            queued = queued * direction < 0 ? direction : Mathf.Clamp(queued + direction, -MaxQueued, MaxQueued);
+        }
+        else
+        {
+            Flip(direction);
+        }
+    }
+
+    private bool CanFlip(int direction) => spread + direction >= 0 && spread + direction <= LastSpread;
+
+    private void Flip(int direction)
+    {
+        if (!isFlipping && CanFlip(direction))
+        {
+            StartCoroutine(FlipRoutine(direction));
+        }
+    }
+
+    private IEnumerator FlipRoutine(int direction)
+    {
+        isFlipping = true;
+        hasFlipped = true;
+        yield return TurnPage(direction, flipDuration);
+        float duration = flipDuration;
+        while (queued != 0 && !IsFound)
+        {
+            int next = Math.Sign(queued);
+            if (!CanFlip(next))
+            {
+                break;
+            }
+            queued -= next;
+            duration = next == direction ? Mathf.Max(rushDuration, duration * RushRatio) : flipDuration;
+            direction = next;
+            yield return TurnPage(direction, duration);
+        }
+        queued = 0;
+        isFlipping = false;
     }
 
     // 넘기는 종이의 앞면에는 지금 쪽, 뒷면에는 다음 쪽이 보인다.
-    private IEnumerator FlipRoutine(int next, int direction)
+    private IEnumerator TurnPage(int direction, float duration)
     {
         int leavingSide = direction > 0 ? 1 : 0;
         int arrivingSide = 1 - leavingSide;
         Sprite front = pages[leavingSide].sprite;
-        spread = next;
+        spread += direction;
         Sprite back = ScriptOf(PageAt(arrivingSide)).sprite;
 
-        isFlipping = true;
-        hasFlipped = true;
         ShowPage(leavingSide);
         RefreshButtons();
         spring.Punch(0.5f);
@@ -203,9 +256,9 @@ public class BookGame : CheatGame, IScrollHandler
         PlaySound(SageAudio.Clip("book_turning_paper_slowly", flipSound), Random.Range(0.92f, 1.08f));
         var sheetImage = flippingSheet.GetComponent<Image>();
         flippingSheet.gameObject.SetActive(true);
-        for (float t = 0f; t < flipDuration; t += Time.deltaTime)
+        for (float t = 0f; t < duration; t += Time.deltaTime)
         {
-            float width = Mathf.Cos(Mathf.SmoothStep(0f, 1f, t / flipDuration) * Mathf.PI) * direction;
+            float width = Mathf.Cos(Mathf.SmoothStep(0f, 1f, t / duration) * Mathf.PI) * direction;
             // 세워질수록 앞으로 들려 조금 커 보이고 그늘이 진다.
             float lift = 1f - Mathf.Abs(width);
             flippingSheet.localScale = new Vector3(width, 1f + lift * SheetLift, 1f);
@@ -216,8 +269,26 @@ public class BookGame : CheatGame, IScrollHandler
             yield return null;
         }
         flippingSheet.gameObject.SetActive(false);
-        isFlipping = false;
         ShowPage(arrivingSide);
+    }
+
+    private void Update()
+    {
+        trace = Mathf.MoveTowards(trace, IsFound ? 0f : Closeness(), TraceFade * Time.deltaTime);
+        float pulse = 0.88f + 0.12f * Mathf.Sin(Time.time * TracePulse);
+        foreach (Image edge in traces)
+        {
+            Color color = edge.color;
+            color.a = trace * traceStrength * pulse;
+            edge.color = color;
+        }
+    }
+
+    // 가장 가까운 글귀까지 남은 장 수에 따라 0(멀다) ~ 1(지금 펼친 장에 있다)
+    private float Closeness()
+    {
+        int distance = phrases.Min(phrase => Mathf.Abs(phrase.page / PagesPerSpread - spread));
+        return Mathf.Clamp01(1f - (float)distance / traceRange);
     }
 
     private void ShowSpread()

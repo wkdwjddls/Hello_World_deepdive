@@ -5,11 +5,13 @@ using System.Collections.Generic;
 public static class Blessings
 {
     private static readonly List<TarotCard> active = new List<TarotCard>();
+    // 한 번만 쓸 수 있는 축복 가운데 이미 쓴 것
+    private static readonly HashSet<BlessingKind> spent = new HashSet<BlessingKind>();
 
     /// <summary>지금까지 고른 카드 (고른 순서).</summary>
     public static IReadOnlyList<TarotCard> Active => active;
 
-    /// <summary>축복을 받거나 모두 사라졌을 때 호출된다.</summary>
+    /// <summary>축복을 받거나 쓰거나 모두 사라졌을 때 호출된다.</summary>
     public static event Action Changed;
 
     public static void Add(TarotCard card)
@@ -21,8 +23,23 @@ public static class Blessings
     public static void Clear()
     {
         active.Clear();
+        spent.Clear();
         Changed?.Invoke();
     }
+
+    /// <summary>한 판에 한 번만 쓸 수 있는 축복을 쓴다.</summary>
+    /// <returns>축복을 받지 않았거나 이미 썼으면 false.</returns>
+    public static bool TryUse(BlessingKind kind)
+    {
+        if (!Has(kind) || !spent.Add(kind))
+        {
+            return false;
+        }
+        Changed?.Invoke();
+        return true;
+    }
+
+    public static bool IsSpent(BlessingKind kind) => spent.Contains(kind);
 
     public static bool Has(BlessingKind kind) => Find(kind) != null;
 
