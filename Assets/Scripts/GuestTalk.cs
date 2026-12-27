@@ -84,8 +84,8 @@ public class GuestTalk : MonoBehaviour
     // 저주에 걸리면 손님이 침묵을 덜 참는다.
     private static float Patience => Debuffs.Amount(DebuffKind.Impatient, 1f);
     private bool HasTopic => target != null && target.Topics.Count > 0;
-    private bool CountsSilence => HasTopic && Current == Phase.None && !menu.IsOpen && !judge.IsReacting && !gaze.IsOccupied;
-    private TalkTopic Topic => target.Topics[topicIndex % target.Topics.Count];
+    private bool CountsSilence => HasTopic && !isTalking && !menu.IsOpen && !judge.IsReacting && !gaze.IsOccupied;
+    private TalkTopic Topic => target.Topics[topicIndex];
 
     private void Awake()
     {
@@ -134,13 +134,16 @@ public class GuestTalk : MonoBehaviour
     }
 
     /// <summary>
-    /// 하던 이야기를 멈추고 처음 질문을 다시 말풍선에 띄운다. 시선도 멈추므로, 부른 쪽에서 다음 시선을 정해야 한다.
+    /// 대화 중이면 해당 말풍선도 함께 닫는다. 시선도 멈추므로, 부른 쪽에서 다음 시선을 정해야 한다.
     /// </summary>
     public void Interrupt()
     {
+        if (isTalking && !judge.IsReacting)
+        {
+            display.Say(null);
+        }
         StopTalking();
         gaze.TakeOver();
-        display.Say(target.Question);
     }
 
     private void StopTalking()
@@ -153,7 +156,10 @@ public class GuestTalk : MonoBehaviour
 
     private void OnTalkClicked()
     {
-        ShowQuestions(TalkReason.Clicked);
+        if (CountsSilence)
+        {
+            ShowQuestions(TalkReason.Clicked);
+        }
     }
 
     private void ShowQuestions(TalkReason reason)
@@ -199,6 +205,13 @@ public class GuestTalk : MonoBehaviour
 
     private void OnChosen(int index)
     {
+        // 닫힌 선택지에서 늦게 들어온 입력은 다음 화제에 적용하지 않는다.
+        if (!menu.IsOpen || isTalking || judge.IsReacting || !HasTopic ||
+            index < 0 || index >= questions.Count)
+        {
+            return;
+        }
+
         StopTalking();
         isTalking = true;
         gaze.TakeOver();
@@ -213,9 +226,11 @@ public class GuestTalk : MonoBehaviour
 
         suspicion.Add(-rightRelief);
         silence = 0f;
-        StartCoroutine(Confess(Topic.Confession));
-        Confessed?.Invoke(topicIndex % target.Topics.Count);
-        topicIndex++;
+        int selectedTopic = topicIndex;
+        var lines = Topic.Confession;
+        topicIndex = (selectedTopic + 1) % target.Topics.Count;
+        StartCoroutine(Confess(lines));
+        Confessed?.Invoke(selectedTopic);
         Asked?.Invoke(true);
     }
 
@@ -261,7 +276,7 @@ public class GuestTalk : MonoBehaviour
     {
         isTalking = false;
         Current = Phase.None;
-        display.Say(target.Question);
+        display.Say(null);
         gaze.Resume();
     }
 }
