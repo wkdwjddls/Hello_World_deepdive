@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ccbbd882e8418786d34dd37f774915c, type: 3}
+  m_Name: 17_MovingCandles
+  m_EditorClassIdentifier: Assembly-CSharp::TarotCard
+  kind: 16
+  amount: 80
+  amountNote: "\uCD08\uAC00 \uC88C\uC6B0\uB85C \uC6C0\uC9C1\uC774\uB294 \uAC70\uB9AC.
+    90\uC774 \uB118\uC73C\uBA74 \uCD08\uB07C\uB9AC \uAC00\uAE4C\uC6CC\uC9C4\uB2E4"
+  numeral: VII
+  cardName: "\uBC1C \uB2EC\uB9B0 \uCD1B\uB300"
+  art: {fileID: 21300000, guid: 1eb38b4ac51b455623475ef7e655bc47, type: 3}
+  sign: {fileID: 21300000, guid: d0c8cfee011e2241b2a182deca538575, type: 3}
+  signName: "\uAC8C\uC790\uB9AC"
+  title: "\uC804\uCC28"
+  description: "\uC138 \uC790\uB8E8\uC758 \uCD1B\uBD88\uC774\n\uC88C\uC6B0\uB85C
+    \uC6C0\uC9C1\uC778\uB2E4"

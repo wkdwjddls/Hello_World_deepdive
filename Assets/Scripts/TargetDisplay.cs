@@ -15,6 +15,8 @@ public class TargetDisplay : MonoBehaviour
     [SerializeField] private Target[] onlyTargets;
     [Tooltip("켜면 판마다 등장 순서를 섞는다. 끄면 목록의 위에서부터 등장한다")]
     [SerializeField] private bool isShuffled = true;
+    [Tooltip("판마다 첫 손님을 튜토리얼로 진행한다. 끄면 첫 손님부터 바로 실전이다")]
+    [SerializeField] private bool startsWithTutorial = true;
     [SerializeField] private Transform spawnPoint;
 
     [Header("등장과 퇴장 (초)")]
@@ -46,6 +48,11 @@ public class TargetDisplay : MonoBehaviour
     /// <summary>지금 질문하고 있는 손님. 없거나 아직 나타나는 중이면 null.</summary>
     public Target Current { get; private set; }
 
+    /// <summary>
+    /// 튜토리얼로 진행하는 첫 손님인지 여부. 이 손님은 의심하지 않고 시간이 다 돼도 떠나지 않으며, 컨닝은 모두 튜토리얼로 진행한다.
+    /// </summary>
+    public bool IsTutorial { get; private set; }
+
     private IEnumerator Start()
     {
         Say(null);
@@ -63,6 +70,7 @@ public class TargetDisplay : MonoBehaviour
             yield return Fade(Current, 1f, 0f, leaveDuration);
             Destroy(Current.gameObject);
             Current = null;
+            IsTutorial = false;
             TargetLeft?.Invoke();
         }
 
@@ -72,6 +80,7 @@ public class TargetDisplay : MonoBehaviour
             yield break;
         }
 
+        IsTutorial = startsWithTutorial && nextIndex == 0;
         Target next = Instantiate(roster[nextIndex], spawnPoint.position, Quaternion.identity);
         nextIndex++;
         yield return Fade(next, 0f, 1f, appearDuration);

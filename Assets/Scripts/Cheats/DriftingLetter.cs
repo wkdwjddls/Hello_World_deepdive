@@ -85,7 +85,9 @@ public class DriftingLetter : MonoBehaviour
             return;
         }
 
-        progress = Mathf.Min(1f, progress + Time.deltaTime / duration);
+        // 튜토리얼에서 시간이 멈춰도 없앤 글자는 마저 사라진다.
+        float delta = state == State.Vanishing ? Time.unscaledDeltaTime : Time.deltaTime;
+        progress = Mathf.Min(1f, progress + delta / duration);
         if (state == State.Vanishing)
         {
             rect.localScale = Vector3.one * Mathf.Lerp(1f, VanishScale, progress);

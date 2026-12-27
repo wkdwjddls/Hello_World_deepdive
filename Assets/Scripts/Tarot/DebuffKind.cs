@@ -17,4 +17,6 @@ public enum DebuffKind
     HarshSlip,
     FastBubbles,
     Impatient,
+    MovingCandles,
+    FalseEmbers,
 }

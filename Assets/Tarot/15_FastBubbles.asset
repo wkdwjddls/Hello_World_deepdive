@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: 15_FastBubbles
   m_EditorClassIdentifier: Assembly-CSharp::TarotCard
   kind: 14
-  amount: 1.8
+  amount: 2
   amountNote: "\uBC29\uC6B8 \uC18D\uB3C4\uC758 \uBC30\uC728"
   numeral: 0
-  cardName: "\uAD11\uB300"
+  cardName: "\uB4E4\uB72C \uBC29\uC6B8"
   art: {fileID: 21300000, guid: cbd596a923519314aa34576afff63508, type: 3}
   sign: {fileID: 21300000, guid: c5d45f03ef52bbb4c8347789df3aee6a, type: 3}
   signName: "\uCC9C\uC655\uC131"
-  title: "\uBE68\uB77C\uC9C4 \uBC29\uC6B8"
-  description: "\uB300\uB2F5 \uBC29\uC6B8\uC774\n1.8\uBC30 \uBE60\uB974\uAC8C \uB5A0\uB2E4\uB2CC\uB2E4"
+  title: "\uAD11\uB300"
+  description: "\uB300\uB2F5 \uBC29\uC6B8\uC774\n2\uBC30 \uBE60\uB974\uAC8C \uB5A0\uB2E4\uB2CC\uB2E4"

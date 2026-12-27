@@ -28,7 +28,7 @@ public class TarotCard : ScriptableObject
     public Sprite Sign => sign;
     public string SignName => signName;
 
-    /// <summary>저주를 한마디로 나타낸 말.</summary>
+    /// <summary>카드에 가장 크게 보이는 제목. 걸린 저주를 알려주는 아이콘의 설명에도 쓴다.</summary>
     public string Title => title;
     public string Description => description;
 }

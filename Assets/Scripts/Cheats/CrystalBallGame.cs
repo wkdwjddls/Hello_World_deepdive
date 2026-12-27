@@ -25,6 +25,9 @@ public class CrystalBallGame : CheatGame, IDragHandler
     // 손을 멈춘 뒤 문지르는 소리가 잦아드는 시간(초)
     private const float QuietDuration = 0.25f;
 
+    // 튜토리얼에서 손을 멈춘 뒤 문지르라고 다시 알려 주기까지의 시간(초)
+    private const float RubReminder = 1.2f;
+
     // 안개가 이보다 옅어야 그 자리의 글자를 알아본 것으로 본다.
     private const float VisibleFog = 0.6f;
 
@@ -91,6 +94,11 @@ public class CrystalBallGame : CheatGame, IDragHandler
     [Tooltip("자음과 모음이 모여 단어가 되는 시간(초)")]
     [SerializeField, Min(0.1f)] private float gatherDuration = 0.9f;
 
+    [Header("튜토리얼 안내")]
+    [SerializeField] private string rubGuide = "구슬을 누른 채 문질러 안개를 걷으세요";
+    [Tooltip("{0}에는 눌러야 하는 알파벳이 들어간다")]
+    [SerializeField] private string keyGuide = "키보드에서 {0} 키를 누르세요";
+
     private readonly List<DriftingLetter> jamo = new List<DriftingLetter>();
     private readonly List<DriftingLetter> aliens = new List<DriftingLetter>();
     // 영어 단어가 나왔는지 여부. 이때 aliens에는 아직 치지 않은 글자가 순서대로 들어 있다.
@@ -99,6 +107,7 @@ public class CrystalBallGame : CheatGame, IDragHandler
     private float wordPhase;
     private FogMask mask;
     private float rubbed;
+    private float lastRubTime;
     private float nextSpark;
     private bool isClear;
     private bool isSolved;
@@ -106,6 +115,24 @@ public class CrystalBallGame : CheatGame, IDragHandler
 
     // 단어가 모이는 동안에는 이미 답을 얻은 것으로 본다.
     public override bool IsPlaying => base.IsPlaying && !isSolved;
+
+    public override TutorialStep? Step
+    {
+        get
+        {
+            // 문지르는 동안에는 시간이 흐르게 두고, 손을 멈추면 다시 알려 준다.
+            if (!isClear)
+            {
+                return TutorialStep.Circle(0, rubGuide, ball.position, Radius + 14f, rubbed > 0f ? RubReminder : 0.3f, lastRubTime);
+            }
+            if (isSolved || aliens.Count == 0 || fog.color.a > 0f)
+            {
+                return null;
+            }
+            DriftingLetter next = aliens[0];
+            return TutorialStep.Circle(1 + aliens.Count, string.Format(keyGuide, next.Letter), next.transform.position, 40f, 0.4f);
+        }
+    }
 
     protected override Vector3 Center => ball.position;
 
@@ -226,6 +253,7 @@ public class CrystalBallGame : CheatGame, IDragHandler
         Mask.Wipe(ToBall(eventData.position - eventData.delta, eventData), pointer, brushRadius, brushStrength);
         rubbed += DragDelta(ball, eventData).magnitude;
         rubSound.Level = 1f;
+        lastRubTime = Time.unscaledTime;
         if (rubbed >= nextSpark)
         {
             nextSpark = rubbed + SparkDistance;
@@ -268,7 +296,8 @@ public class CrystalBallGame : CheatGame, IDragHandler
                 Solve();
             }
         }
-        bool needsKey = isClear && aliens.Count > 0;
+        // 튜토리얼에서는 안내가 같은 말을 한다.
+        bool needsKey = isClear && aliens.Count > 0 && !IsLearning;
         keyHint.alpha = Mathf.MoveTowards(keyHint.alpha, needsKey ? 1f : 0f, Time.deltaTime * 4f);
         Refresh();
     }

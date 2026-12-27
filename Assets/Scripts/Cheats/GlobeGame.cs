@@ -15,7 +15,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     // 단어가 이만큼 앞을 향하면 읽은 것으로 본다. (1이면 정면)
     private const float ReadableFacing = 0.9f;
 
-    // 찾은 뒤 쪽지가 정면으로 돌아오는 속도 (초당 각도)
+    // 찾은 뒤 단어가 정면으로 돌아오는 속도 (초당 각도)
     private const float CenteringSpeed = 60f;
 
     // 가장 빠르게 돌 때 덜컹거리는 각도와, 바람이 날리는 간격(초)
@@ -25,6 +25,9 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     // 돌리는 방향을 알려 주는 안내가 흔들리는 너비와 빠르기
     private const float HintSway = 26f;
     private const float HintSpeed = 3.2f;
+
+    // 스킬 체크의 고리까지 담는 크기
+    private const float RingRadius = 262f;
 
     // 이만큼(도) 끌면 스스로 돌기 시작한다.
     private const float StartDegrees = 25f;
@@ -39,9 +42,10 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     [SerializeField] private ParticleStyle wind;
     [Tooltip("UI/Globe 셰이더를 쓰는 지구본 그림")]
     [SerializeField] private RawImage globe;
-    [Tooltip("지구본에 붙어 함께 도는 쪽지")]
-    [SerializeField] private CanvasGroup note;
+    [Tooltip("지구본에 새겨져 함께 도는 단어")]
     [SerializeField] private TMP_Text wordText;
+    [Tooltip("단어를 한 글자씩 지구본의 둥근 면에 놓는다")]
+    [SerializeField] private LooseLetters letters;
 
     [Header("스킬 체크")]
     [SerializeField] private SkillCheck skillCheck;
@@ -64,6 +68,10 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     [SerializeField] private AudioClip hitSound;
     [SerializeField] private AudioClip missSound;
 
+    [Header("튜토리얼 안내")]
+    [SerializeField] private string spinGuide = "지구본을 누른 채 옆으로 끌어 돌리세요";
+    [SerializeField] private string pressGuide = "바늘이 초록 칸에 있을 때 클릭!";
+
     private Material material;
     private float rotation;
     private float speed;
@@ -76,6 +84,28 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     private float wordAngle;
     private int passedChecks;
     private bool isWordOut;
+
+    // 스킬 체크를 다 맞히면 단어가 돌아오기만 기다리면 된다.
+    public override bool NeedsSlowTime => base.NeedsSlowTime && passedChecks < checkCount;
+
+    public override TutorialStep? Step
+    {
+        get
+        {
+            if (IsFound || passedChecks >= checkCount)
+            {
+                return null;
+            }
+            Vector3 center = globe.transform.position;
+            if (!IsSpinning)
+            {
+                return TutorialStep.Circle(0, spinGuide, center, Radius + 20f, 0.3f);
+            }
+            return skillCheck.IsRunning && skillCheck.IsInZone
+                ? TutorialStep.Circle(1 + passedChecks, $"{pressGuide} ({passedChecks + 1}/{checkCount})", center, RingRadius, 0.15f)
+                : null;
+        }
+    }
 
     private bool IsSpinning => direction != 0f;
     private float Radius => globe.rectTransform.rect.width * 0.5f;
@@ -182,7 +212,8 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
 
     private void Update()
     {
-        dragHint.gameObject.SetActive(!IsSpinning && !IsFound);
+        // 튜토리얼에서는 안내가 같은 말을 한다.
+        dragHint.gameObject.SetActive(!IsSpinning && !IsFound && !IsLearning);
         dragHint.anchoredPosition = new Vector2(Mathf.Sin(Time.time * HintSpeed) * HintSway, dragHint.anchoredPosition.y);
         if (IsFound)
         {
@@ -232,7 +263,8 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     {
         float ratio = IsFound ? 0f : speed / spinSpeed;
         shownSpeed = Mathf.MoveTowards(shownSpeed, ratio, Time.deltaTime * 4f);
-        spinSound.Level = shownSpeed;
+        // 튜토리얼에서 시간이 멈춘 동안에는 도는 소리도 멈춘다.
+        spinSound.Level = Time.timeScale > 0f ? shownSpeed : 0f;
         transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 38f) * RattleAngle * shownSpeed);
 
         nextWind -= Time.deltaTime;
@@ -266,15 +298,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
             material.SetFloat(RotationId, rotation / 360f);
         }
 
-        float facing = isWordOut ? WordFacing() : -1f;
-        note.gameObject.SetActive(facing > 0f);
-        if (facing > 0f)
-        {
-            float side = Mathf.Sin((wordAngle - rotation) * Mathf.Deg2Rad);
-            var rect = (RectTransform)note.transform;
-            rect.anchoredPosition = new Vector2(side * Radius, 0f);
-            rect.localScale = new Vector3(facing, 1f, 1f);
-            note.alpha = facing;
-        }
+        wordText.gameObject.SetActive(isWordOut);
+        letters.Turn = (wordAngle - rotation) * Mathf.Deg2Rad;
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -8,7 +9,7 @@ using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// 망원경 컨닝. 창문 밖 밤하늘의 별자리를 한붓그리기로 이으면, 별들이 흩어졌다 모여 단어가 된다.
+/// 망원경 컨닝. 창문 밖 밤하늘의 별자리를 한붓그리기로 이으면, 별들이 흩어졌다 모여 단어 모양의 별자리가 된다.
 /// 손을 떼거나 더 이을 선이 없으면 처음부터 다시 그린다.
 /// </summary>
 public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPointerUpHandler
@@ -17,6 +18,9 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     private const float WrongDuration = 0.45f;
     private const float FlashDuration = 0.35f;
 
+    // 튜토리얼에서 별 둘레로 밝게 남기는 크기
+    private const float HighlightRadius = 44f;
+
     // 저주에 걸린 별이 맴도는 빠르기
     private const float DriftSpeed = 1.3f;
 
@@ -24,6 +28,13 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     private const float RestingHalo = 0.16f;
     private const float LitHalo = 0.42f;
     private const float NextHalo = 0.75f;
+
+    // 글자를 이루는 별은 몇 개마다 하나씩 크게 빛난다.
+    private const int BigStarStep = 6;
+    private const float BigStarScale = 1.6f;
+
+    // 별들이 모이는 동안의 크기. 다 모이면 제 크기로 환하게 켜진다.
+    private const float GatheringScale = 0.55f;
 
     // 별을 이을 때마다 한 음씩 올라가는 음계 (도 레 미 솔 라 도 ...)
     private static readonly int[] Scale = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24 };
@@ -74,19 +85,31 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
     [Header("글자로 변하는 연출")]
     [SerializeField] private TMP_Text wordText;
-    [Tooltip("글자를 이루는 별가루의 수")]
-    [SerializeField, Min(1)] private int dustCount = 260;
-    [SerializeField] private float dustSize = 12f;
-    [Tooltip("별가루가 글자 자리로 날아가는 시간(초)")]
+    [Tooltip("글자를 이루는 별. 작아도 또렷하도록 가운데가 밝고 둥근 그림을 쓴다")]
+    [SerializeField] private Sprite wordStar;
+    [Tooltip("획을 따라 늘어선 별 사이의 간격. 좁을수록 글자가 또렷하다")]
+    [SerializeField, Min(2f)] private float starSpacing = 7f;
+    [Tooltip("글자를 이루는 별빛의 두 번째 색. 별마다 두 색 사이에서 정해지며, 첫 번째 색에 가까운 별이 많다")]
+    [SerializeField] private Color coolStarColor = new Color(0.78f, 0.87f, 1f);
+    [Tooltip("글자를 이루는 별의 크기 (둘레의 빛 포함)")]
+    [SerializeField, Min(1f)] private float wordStarSize = 26f;
+    [Tooltip("별들이 글자 자리로 날아가는 시간(초)")]
     [SerializeField, Min(0.1f)] private float gatherDuration = 1f;
-    [Tooltip("글자가 또렷해지는 시간(초)")]
+    [Tooltip("다 모인 별들이 환하게 켜지는 시간(초)")]
     [SerializeField, Min(0.1f)] private float revealDuration = 0.45f;
+
+    [Header("튜토리얼 안내")]
+    [SerializeField] private string startGuide = "이 별을 꾹 누르세요";
+    [SerializeField] private string drawGuide = "떼지 말고 다음 별로!";
+    [SerializeField] private string lostGuide = "길이 막혔습니다. 손을 떼고 다시 시작하세요";
 
     private readonly List<Image> stars = new List<Image>();
     private readonly List<Image> lines = new List<Image>();
     private readonly List<Image> dusts = new List<Image>();
     private readonly List<Image> halos = new List<Image>();
     private readonly List<Image> lineGlows = new List<Image>();
+    // 글자를 이루는 별마다 다른 크기
+    private float[] dustScales = Array.Empty<float>();
     private Constellation constellation;
     private bool[] isDrawn;
     private bool[] isLit;
@@ -100,6 +123,27 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
     // 별자리를 완성한 뒤 글자로 변하는 동안에는 이미 답을 얻은 것으로 본다.
     public override bool IsPlaying => base.IsPlaying && !isSolved;
+
+    public override TutorialStep? Step
+    {
+        get
+        {
+            if (isSolved || wrongLeft > 0f)
+            {
+                return null;
+            }
+            if (current < 0)
+            {
+                int start = Enumerable.Range(0, stars.Count).First(CanStart);
+                return TutorialStep.Circle(0, startGuide, stars[start].transform.position, HighlightRadius, 0.3f);
+            }
+            Vector3 from = stars[current].transform.position;
+            int next = FindNextStar(current, (bool[])isDrawn.Clone(), drawnCount);
+            return next < 0
+                ? TutorialStep.Circle(-1, lostGuide, from, HighlightRadius, 0.15f)
+                : TutorialStep.Line(1 + drawnCount, $"{drawGuide} ({drawnCount}/{lines.Count})", from, stars[next].transform.position, HighlightRadius, 0.15f);
+        }
+    }
 
     protected override void OnPrepare()
     {
@@ -303,6 +347,10 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     {
         if (isSolved)
         {
+            if (IsFound)
+            {
+                ShowWord(1f);
+            }
             return;
         }
 
@@ -350,22 +398,52 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     // 지금 별에서 이을 수 있는 별은 크게 숨 쉬듯 빛나, 다음에 갈 곳을 알려 준다.
     private void RefreshHalo(int star, float twinkle)
     {
-        bool isNext = current >= 0 && CanReach(star);
+        // 튜토리얼에서는 처음 누를 별도 알려 준다.
+        bool isNext = current >= 0 ? CanReach(star) : IsLearning && wrongLeft <= 0f && CanStart(star);
         float alpha = isNext ? NextHalo : isLit[star] ? LitHalo : RestingHalo;
         Color color = isLit[star] || isNext ? drawnColor : Color.white;
-        color.a = Mathf.MoveTowards(halos[star].color.a, alpha * (1f + 0.2f * twinkle), Time.deltaTime * 5f);
+        // 튜토리얼에서 시간이 멈춰도 빛은 마저 바뀐다.
+        color.a = Mathf.MoveTowards(halos[star].color.a, alpha * (1f + 0.2f * twinkle), Time.unscaledDeltaTime * 5f);
         halos[star].color = color;
         halos[star].rectTransform.localScale = Vector3.one * (isNext ? 1.25f + 0.15f * twinkle : 1f);
     }
 
     private void RefreshLine(int line)
     {
-        flashes[line] = Mathf.MoveTowards(flashes[line], 0f, Time.deltaTime / FlashDuration);
+        flashes[line] = Mathf.MoveTowards(flashes[line], 0f, Time.unscaledDeltaTime / FlashDuration);
         Color color = isDrawn[line] ? wrongLeft > 0f ? wrongColor : drawnColor : guideColor;
         lines[line].color = Color.Lerp(color, Color.white, flashes[line]);
         color.a = isDrawn[line] ? lineGlowAlpha * (1f + flashes[line]) : 0f;
         lineGlows[line].color = color;
     }
+
+    // star에서 남은 선을 모두 이을 수 있는 길의 다음 별. 그런 길이 없으면 -1.
+    private int FindNextStar(int star, bool[] drawn, int count)
+    {
+        for (int i = 0; i < drawn.Length; i++)
+        {
+            if (drawn[i] || !TryGetOtherEnd(i, star, out int other))
+            {
+                continue;
+            }
+            drawn[i] = true;
+            bool isOpen = count + 1 == drawn.Length || FindNextStar(other, drawn, count + 1) >= 0;
+            drawn[i] = false;
+            if (isOpen)
+            {
+                return other;
+            }
+        }
+        return -1;
+    }
+
+    // 한붓그리기는 이어진 선이 홀수 개인 별에서 시작해야 한다. 그런 별이 없으면 어디서 시작해도 된다.
+    private bool CanStart(int star)
+    {
+        return IsOdd(star) || !Enumerable.Range(0, stars.Count).Any(IsOdd);
+    }
+
+    private bool IsOdd(int star) => constellation.lines.Count(line => line.x == star || line.y == star) % 2 != 0;
 
     private bool CanReach(int star)
     {
@@ -379,13 +457,14 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         return false;
     }
 
-    // 별자리의 선이 별가루로 흩어져 획 위로 모이고, 그 자리에 글자가 또렷해진다.
+    // 별자리의 선이 작은 별들로 흩어져 획을 따라 늘어서고, 별만으로 글자가 된다. wordText는 자리만 알려주고 보이지 않는다.
     private IEnumerator TurnIntoWord()
     {
-        List<Vector2> goals = GlyphSampler.Sample(wordText, dustCount);
+        List<Vector2> goals = GlyphSampler.TraceStrokes(wordText, starSpacing);
         var starts = new Vector2[goals.Count];
         var bends = new Vector2[goals.Count];
         var delays = new float[goals.Count];
+        dustScales = new float[goals.Count];
         for (int i = 0; i < goals.Count; i++)
         {
             Vector2Int line = constellation.lines[i % constellation.lines.Length];
@@ -394,8 +473,11 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
             bends[i] = Vector2.Lerp(starts[i], goals[i], 0.4f) + Random.insideUnitCircle * 130f;
             delays[i] = Random.Range(0f, 0.35f);
             Image dust = Spawn(starTemplate, dusts);
-            dust.color = drawnColor;
-            dust.rectTransform.sizeDelta = Vector2.one * dustSize * Random.Range(0.8f, 1.3f);
+            dust.sprite = wordStar;
+            dust.color = Color.Lerp(drawnColor, coolStarColor, Random.value * Random.value);
+            dust.rectTransform.sizeDelta = Vector2.one * wordStarSize;
+            dustScales[i] = Random.Range(0.85f, 1.1f) * (i % BigStarStep == 0 ? BigStarScale : 1f);
+            dust.rectTransform.localScale = Vector3.one * (dustScales[i] * GatheringScale);
             dust.rectTransform.anchoredPosition = starts[i];
         }
 
@@ -423,13 +505,25 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         nameText.alpha = 0f;
         for (float t = 0f; t < 1f; t += Time.deltaTime / revealDuration)
         {
-            wordText.alpha = t;
-            Fade(dusts, 1f - t);
+            ShowWord(t);
             yield return null;
         }
-        wordText.alpha = 1f;
-        Fade(dusts, 0f);
+        ShowWord(1f);
         Complete();
+    }
+
+    // 획을 따라 늘어선 별들이 밤하늘의 별처럼 저마다 다른 때에 반짝인다. 획이 끊겨 보이지 않도록 조금만 어두워진다.
+    private void ShowWord(float shown)
+    {
+        for (int i = 0; i < dusts.Count; i++)
+        {
+            float twinkle = Mathf.Sin(Time.time * (2.6f + i % 5 * 0.7f) + i * 2.4f) * shown;
+            float bloom = Mathf.Lerp(GatheringScale, 1f, shown) + 0.5f * Mathf.Sin(shown * Mathf.PI);
+            dusts[i].rectTransform.localScale = Vector3.one * (dustScales[i] * bloom * (1f + 0.14f * twinkle));
+            Color color = dusts[i].color;
+            color.a = 0.9f + 0.1f * twinkle;
+            dusts[i].color = color;
+        }
     }
 
     // 저주의 세기는 별이 제자리에서 벗어나는 거리다. 별마다 다르게 천천히 맴돈다.

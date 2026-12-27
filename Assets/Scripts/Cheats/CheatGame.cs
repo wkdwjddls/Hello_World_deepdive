@@ -12,6 +12,12 @@ public abstract class CheatGame : MonoBehaviour
     [SerializeField] private string title;
     [Tooltip("이름 아래에 보여줄 조작 방법")]
     [SerializeField] private string hint;
+    [Tooltip("여기서 얻은 조각의 방울에 감도는 색. 알파가 클수록 짙다")]
+    [SerializeField] private Color bubbleTint = new Color(1f, 1f, 1f, 0f);
+
+    [Header("첫 플레이 튜토리얼")]
+    [Tooltip("튜토리얼 동안 시간이 흐르는 빠르기 (1 = 원래 빠르기, 0.3 = 30%)")]
+    [SerializeField, Range(0.05f, 1f)] private float tutorialSpeed = 0.3f;
 
     [Header("효과")]
     [SerializeField] protected UiParticles particles;
@@ -30,6 +36,7 @@ public abstract class CheatGame : MonoBehaviour
 
     public string Title => title;
     public string Hint => hint;
+    public Color BubbleTint => bubbleTint;
 
     /// <summary>다음에 얻을 문장 조각. 조각을 모두 모아 더 얻을 것이 없으면 null.</summary>
     public string Piece { get; private set; }
@@ -43,6 +50,17 @@ public abstract class CheatGame : MonoBehaviour
 
     /// <summary>손님이 보는 앞에서 하고 있어도 의심받지 않는지 여부. 대신 조각을 얻는 순간을 들키면 의심받는다.</summary>
     public virtual bool IsHarmless => false;
+
+    /// <summary>튜토리얼로 진행하는지 여부. 이때는 실수해도 의심받지 않는다.</summary>
+    public bool IsLearning { get; set; }
+
+    public float TutorialSpeed => tutorialSpeed;
+
+    /// <summary>튜토리얼에서 시간을 늦출 때인지 여부. 다 풀고 나서 보기만 하는 연출은 늦추지 않는다.</summary>
+    public virtual bool NeedsSlowTime => IsPlaying;
+
+    /// <summary>튜토리얼에서 플레이어가 지금 해야 할 행동. 기다리면 되는 때에는 null.</summary>
+    public abstract TutorialStep? Step { get; }
 
     /// <summary>조각을 찾을 때마다 호출된다.</summary>
     public event Action<CheatGame> Found;
@@ -103,7 +121,10 @@ public abstract class CheatGame : MonoBehaviour
     {
         PlaySound(sound);
         spring.Punch(-1f);
-        Slipped?.Invoke();
+        if (!IsLearning)
+        {
+            Slipped?.Invoke();
+        }
     }
 
     /// <param name="pitch">1보다 크면 높고 짧은 소리가 난다.</param>

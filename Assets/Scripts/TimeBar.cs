@@ -27,6 +27,9 @@ public class TimeBar : MonoBehaviour
     // 저주까지 셈한, 이번 손님의 제한 시간
     private float limit;
 
+    // 튜토리얼 손님은 이만큼 남으면 더 줄어들지 않는다.
+    private const float TutorialFloor = 1f;
+
     /// <summary>남은 시간(초).</summary>
     public float Remaining { get; private set; }
 
@@ -55,7 +58,7 @@ public class TimeBar : MonoBehaviour
             return;
         }
 
-        Remaining = Mathf.Max(0f, Remaining - Time.deltaTime);
+        Remaining = Mathf.Max(display.IsTutorial ? TutorialFloor : 0f, Remaining - Time.deltaTime);
         Refresh();
         if (Remaining <= 0f)
         {

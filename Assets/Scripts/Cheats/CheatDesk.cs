@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 책상 위 컨닝 도구들을 관리한다. 도구를 누르면 화면 아래에 크게 나타나고, 빈 곳을 누르거나 화면 어디서든 우클릭하거나, 스페이스바를 누르면 내려놓는다. 질문이 바뀌면 대답 조각을 섞어 컨닝마다 숨기고,
-/// 찾은 조각은 문장 조합(SentencePuzzle)으로 넘긴다. 고서에서는 조각을 여러 개 얻으므로, 어느 조각이 어디서 나올지는 찾는 순서에 따라 달라진다.
+/// 찾은 조각은 문장 조합(SentencePuzzle)으로 넘긴다. 도구마다 조각을 하나씩 숨기며, 고서의 글귀를 늘리면 어느 조각이 어디서 나올지는 찾는 순서에 따라 달라진다.
 /// </summary>
 public class CheatDesk : MonoBehaviour
 {
@@ -40,6 +40,7 @@ public class CheatDesk : MonoBehaviour
     [Tooltip("조각을 찾은 뒤 물건을 저절로 내려놓기까지의 시간(초)")]
     [SerializeField, Min(0f)] private float closeDelay = 1f;
 
+
     [Header("책상 위 물건")]
     [Tooltip("더 찾을 조각이 없는 물건의 색")]
     [SerializeField] private Color foundColor = Color.gray;
@@ -48,13 +49,27 @@ public class CheatDesk : MonoBehaviour
 
     // 아직 찾지 못한 조각
     private readonly List<string> remaining = new List<string>();
+    // 얻었지만 물건을 내려놓기 전이라 아직 떠오르지 않은 조각
+    private readonly List<FloatingPiece> waiting = new List<FloatingPiece>();
     private Target target;
     private CheatGame openGame;
     private bool isUsable;
     private bool isGuestSleepy;
 
-    /// <summary>손님에게 들킬 수 있는 상태인지 여부. 조각을 찾은 뒤 내려놓기를 기다리는 동안과 고서를 읽는 동안은 제외한다.</summary>
-    public bool IsCheating => openGame != null && openGame.IsPlaying && !openGame.IsHarmless;
+    /// <summary>손님에게 들킬 수 있는 상태인지 여부. 조각을 찾은 뒤 내려놓기를 기다리는 동안과 고서를 읽는 동안, 튜토리얼 동안은 제외한다.</summary>
+    public bool IsCheating => openGame != null && openGame.IsPlaying && !openGame.IsHarmless && !IsLearning;
+
+    private bool IsLearning => OpenGame != null && OpenGame.IsLearning;
+
+    /// <summary>지금 눈앞에 있는 컨닝. 없으면 null.</summary>
+    public CheatGame OpenGame => openGame;
+
+    /// <summary>지금 집을 수 있는 물건들.</summary>
+    public IEnumerable<RectTransform> UsableItems =>
+        cheats.Where(cheat => cheat.button.interactable).Select(cheat => (RectTransform)cheat.button.transform);
+
+    /// <summary>아직 찾지 못한 조각이 있는지 여부.</summary>
+    public bool HasPiecesLeft => remaining.Count > 0;
 
     /// <summary>다 풀어서 조각이 나타나는 중인지 여부. 이때 내려놓으면 조각을 얻지 못한다.</summary>
     public bool IsRevealing => openGame != null && !openGame.IsPlaying && !openGame.IsFound;
@@ -143,6 +158,7 @@ public class CheatDesk : MonoBehaviour
         openGame.gameObject.SetActive(true);
         SageAudio.Open(openGame);
         entrance.Play(cheat.button.transform.position);
+        openGame.IsLearning = display.IsTutorial;
     }
 
     // 다 풀어서 조각이 나타나는 중에는 놓치지 않도록 내려놓지 않는다.
@@ -166,6 +182,21 @@ public class CheatDesk : MonoBehaviour
         }
         window.SetActive(false);
         SetHidden(false);
+        ReleasePieces();
+    }
+
+    // 책상 위의 물건이 다시 보일 때 그 자리에서 방울이 떠오르게 한다.
+    private void ReleasePieces()
+    {
+        foreach (FloatingPiece piece in waiting)
+        {
+            // 그사이 손님이 바뀌어 사라졌을 수도 있다.
+            if (piece != null)
+            {
+                piece.Rise();
+            }
+        }
+        waiting.Clear();
     }
 
     private void SetHidden(bool isHidden)
@@ -179,7 +210,11 @@ public class CheatDesk : MonoBehaviour
 
     private void OnFound(CheatGame game)
     {
-        puzzle.Add(game.Piece, game.transform.position);
+        waiting.Add(puzzle.Add(game.Piece, FindCheat(game).button.transform.position, game.BubbleTint));
+        if (openGame != game)
+        {
+            ReleasePieces();
+        }
         remaining.Remove(game.Piece);
         if (game.IsHarmless)
         {

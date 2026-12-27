@@ -2,34 +2,39 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-/// <summary>글자 획 위의 점들을 뽑는다. 입자를 모아 글자를 만드는 연출에 쓴다.</summary>
+/// <summary>글자의 획을 따라 늘어선 점들을 구한다. 별을 늘어놓아 글자를 만드는 연출에 쓴다.</summary>
 public static class GlyphSampler
 {
-    // SDF 글꼴에서 이 값을 넘으면 획의 안쪽이다.
-    private const byte InsideAlpha = 140;
+    // SDF 글꼴에서 획의 가장자리 값. 획의 한가운데로 갈수록 커진다.
+    private const float EdgeAlpha = 128f;
 
-    /// <returns>text의 로컬 좌표. 글자마다 고르게 나누어 모두 count개 안팎이 된다.</returns>
-    public static List<Vector2> Sample(TMP_Text text, int count)
+    // 가장 굵은 획의 이 비율보다 얕은 곳은 획의 모서리로 뻗은 잔가지로 보고 버린다.
+    private const float MinDepth = 0.4f;
+
+    // 획의 한가운데는 이만큼 떨어진 양옆보다 값이 뚜렷이 크다.
+    private const int RidgeReach = 2;
+    private const int RidgeDrop = 10;
+
+    private static readonly Vector2Int[] Directions = { new Vector2Int(1, 0), new Vector2Int(0, 1), new Vector2Int(1, 1), new Vector2Int(1, -1) };
+
+    /// <summary>획의 한가운데를 따라 거의 같은 간격으로 점을 늘어놓는다.</summary>
+    /// <param name="spacing">점 사이의 간격 (text의 로컬 단위).</param>
+    /// <returns>text의 로컬 좌표.</returns>
+    public static List<Vector2> TraceStrokes(TMP_Text text, float spacing)
     {
         text.ForceMeshUpdate(true);
-        var visible = new List<TMP_CharacterInfo>();
+        var points = new List<Vector2>();
         for (int i = 0; i < text.textInfo.characterCount; i++)
         {
             if (text.textInfo.characterInfo[i].isVisible)
             {
-                visible.Add(text.textInfo.characterInfo[i]);
+                AddPoints(text.textInfo.characterInfo[i], spacing, points);
             }
-        }
-
-        var points = new List<Vector2>();
-        foreach (TMP_CharacterInfo character in visible)
-        {
-            AddPoints(character, Mathf.CeilToInt((float)count / visible.Count), points);
         }
         return points;
     }
 
-    private static void AddPoints(TMP_CharacterInfo character, int count, List<Vector2> points)
+    private static void AddPoints(TMP_CharacterInfo character, float spacing, List<Vector2> points)
     {
         Texture atlas = character.fontAsset.atlasTextures[character.textElement.glyph.atlasIndex];
         Vector2 uvMin = character.vertex_BL.uv;
@@ -38,26 +43,77 @@ public static class GlyphSampler
         int height = Mathf.Max(1, Mathf.RoundToInt(uvSize.y * atlas.height));
         Color32[] pixels = ReadPixels(atlas, uvMin, uvSize, width, height);
 
-        var inside = new List<Vector2>();
-        for (int i = 0; i < pixels.Length; i++)
-        {
-            if (pixels[i].a > InsideAlpha)
-            {
-                inside.Add(new Vector2((i % width + 0.5f) / width, (i / width + 0.5f) / height));
-            }
-        }
-        if (inside.Count == 0)
-        {
-            return;
-        }
-
-        // 획 전체에 고르게 퍼지도록 일정한 간격으로 뽑는다.
         Vector2 min = character.vertex_BL.position;
         Vector2 size = (Vector2)character.vertex_TR.position - min;
-        for (int i = 0; i < count; i++)
+        List<Vector2> ridge = FindRidge(pixels, width, height);
+        for (int i = 0; i < ridge.Count; i++)
         {
-            int index = Mathf.Min(inside.Count - 1, (int)((i + Random.value) * inside.Count / count));
-            points.Add(min + Vector2.Scale(inside[index], size));
+            ridge[i] = min + Vector2.Scale(ridge[i], size);
+        }
+        AddChain(ridge, spacing, points);
+    }
+
+    // 획의 한가운데에 있는 픽셀들 (0 ~ 1)
+    private static List<Vector2> FindRidge(Color32[] pixels, int width, int height)
+    {
+        float deepest = EdgeAlpha;
+        foreach (Color32 pixel in pixels)
+        {
+            deepest = Mathf.Max(deepest, pixel.a);
+        }
+        float threshold = Mathf.Lerp(EdgeAlpha, deepest, MinDepth);
+
+        int AlphaAt(int x, int y) => x < 0 || y < 0 || x >= width || y >= height ? 0 : pixels[y * width + x].a;
+
+        bool IsRidge(int x, int y)
+        {
+            int alpha = AlphaAt(x, y);
+            foreach (Vector2Int way in Directions)
+            {
+                bool isPeak = alpha >= AlphaAt(x + way.x, y + way.y) && alpha >= AlphaAt(x - way.x, y - way.y);
+                Vector2Int far = way * RidgeReach;
+                int sides = Mathf.Max(AlphaAt(x + far.x, y + far.y), AlphaAt(x - far.x, y - far.y));
+                if (isPeak && alpha - sides >= RidgeDrop)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        var ridge = new List<Vector2>();
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                if (AlphaAt(x, y) >= threshold && IsRidge(x, y))
+                {
+                    ridge.Add(new Vector2((x + 0.5f) / width, (y + 0.5f) / height));
+                }
+            }
+        }
+        return ridge;
+    }
+
+    // 이미 놓은 점에서 간격만큼 떨어진 곳 가운데 가장 가까운 곳을 이어서 고른다. 아무 데나 고르면 점 사이가 들쭉날쭉해진다.
+    private static void AddChain(List<Vector2> ridge, float spacing, List<Vector2> points)
+    {
+        var distances = new float[ridge.Count];
+        System.Array.Fill(distances, float.MaxValue);
+        int next = ridge.Count > 0 ? 0 : -1;
+        while (next >= 0)
+        {
+            Vector2 chosen = ridge[next];
+            points.Add(chosen);
+            next = -1;
+            for (int i = 0; i < ridge.Count; i++)
+            {
+                distances[i] = Mathf.Min(distances[i], Vector2.Distance(ridge[i], chosen));
+                if (distances[i] >= spacing && (next < 0 || distances[i] < distances[next]))
+                {
+                    next = i;
+                }
+            }
         }
     }
 

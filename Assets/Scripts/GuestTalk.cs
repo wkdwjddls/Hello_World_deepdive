@@ -23,7 +23,7 @@ public class GuestTalk : MonoBehaviour
     [Header("의심도 (0.1 = 10%)")]
     [Tooltip("올바른 질문을 했을 때 줄어드는 양")]
     [SerializeField, Range(0f, 1f)] private float rightRelief = 0.3f;
-    [Tooltip("지구본의 초록 칸 밖을 누르거나, 수정구에서 틀린 키를 눌렀을 때 늘어나는 양")]
+    [Tooltip("지구본의 초록 칸 밖을 누르거나, 수정구에서 틀린 키를 누르거나, 가짜 불씨를 받았을 때 늘어나는 양")]
     [SerializeField, Range(0f, 1f)] private float missPenalty = 0.2f;
 
     [Header("침묵")]
@@ -40,7 +40,7 @@ public class GuestTalk : MonoBehaviour
     [Header("털어놓는 동안의 시간 (초)")]
     [SerializeField, Min(0f)] private float sighDuration = 3f;
     [SerializeField, Min(0f)] private float thinkDuration = 3f;
-    [Tooltip("평소 모습(의심하고 있으면 의심하는 모습)으로 현자를 보는 시간")]
+    [Tooltip("평소 모습(의심도가 높으면 의심하는 모습)으로 현자를 보는 시간")]
     [SerializeField, Min(0f)] private float idleDuration = 1.5f;
     [Tooltip("엉뚱한 질문에 반응하는 시간")]
     [SerializeField, Min(0f)] private float reactionDuration = 2f;
@@ -53,6 +53,7 @@ public class GuestTalk : MonoBehaviour
     [SerializeField] private SuspicionBar suspicion;
     [SerializeField] private GlobeGame globe;
     [SerializeField] private CrystalBallGame crystalBall;
+    [SerializeField] private CandleGame candles;
     [SerializeField] private TalkMenu menu;
 
     private readonly List<string> questions = new List<string>();
@@ -73,7 +74,13 @@ public class GuestTalk : MonoBehaviour
     public Phase Current { get; private set; }
 
     /// <summary>침묵이 너무 길어 의심받고 있는지 여부.</summary>
-    public bool IsSilent => silence >= silenceLimit * Patience && CountsSilence;
+    public bool IsSilent => silence >= silenceLimit * Patience && CanTalk && !display.IsTutorial;
+
+    /// <summary>질문을 고르거나 이야기를 듣는 중인지 여부.</summary>
+    public bool IsBusy => isTalking || menu.IsOpen;
+
+    /// <summary>질문 선택지가 떠 있는지 여부.</summary>
+    public bool IsChoosing => menu.IsOpen;
 
     /// <summary>강제로 말을 거는 중이라 꼭 질문을 골라야 하는지 여부.</summary>
     public bool MustChoose => menu.IsForced;
@@ -83,16 +90,14 @@ public class GuestTalk : MonoBehaviour
     /// <summary>질문을 골랐을 때 호출된다. 올바른 질문이면 true를 전달한다.</summary>
     public event Action<bool> Asked;
 
-    /// <summary>손님이 털어놓기 시작했을 때, 몇 번째 이야기인지 전달한다.</summary>
-    public event Action<int> Confessed;
-
     /// <summary>컨닝 중의 실수나 긴 침묵으로 손님을 놀라게 했을 때 호출된다.</summary>
     public event Action Startled;
 
     // 저주에 걸리면 손님이 침묵을 덜 참는다.
     private static float Patience => Debuffs.Amount(DebuffKind.Impatient, 1f);
     private bool HasTopic => target != null && target.Topics.Count > 0;
-    private bool CountsSilence => HasTopic && !isTalking && !menu.IsOpen && !judge.IsReacting && !gaze.IsOccupied;
+    /// <summary>지금 말을 걸 수 있는지 여부. 이 동안 말을 걸지 않으면 침묵이 길어진다.</summary>
+    public bool CanTalk => HasTopic && !isTalking && !menu.IsOpen && !judge.IsReacting && !gaze.IsOccupied;
     private TalkTopic Topic => target.Topics[topicIndex];
 
     private void Awake()
@@ -101,6 +106,7 @@ public class GuestTalk : MonoBehaviour
         judge.Judged += OnJudged;
         globe.Slipped += OnSlipped;
         crystalBall.Slipped += OnSlipped;
+        candles.Slipped += OnSlipped;
         menu.TalkClicked += OnTalkClicked;
         menu.Chosen += OnChosen;
     }
@@ -111,6 +117,7 @@ public class GuestTalk : MonoBehaviour
         judge.Judged -= OnJudged;
         globe.Slipped -= OnSlipped;
         crystalBall.Slipped -= OnSlipped;
+        candles.Slipped -= OnSlipped;
         menu.TalkClicked -= OnTalkClicked;
         menu.Chosen -= OnChosen;
     }
@@ -123,7 +130,8 @@ public class GuestTalk : MonoBehaviour
             if (warningLeft <= 0f && !isTalking && !judge.IsReacting)
                 display.Say(null);
         }
-        if (CountsSilence)
+        // 튜토리얼 손님은 아무리 조용해도 기다려 준다.
+        if (CanTalk && !display.IsTutorial)
         {
             silence += Time.deltaTime;
             if (silence >= forcedTalkLimit * Patience && !desk.IsRevealing)
@@ -138,7 +146,7 @@ public class GuestTalk : MonoBehaviour
                     ? "현자님… 제 말 듣고 계신가요?" : target.SilenceLine);
             }
         }
-        menu.SetButton(HasTopic && !isTalking && !menu.IsOpen && !judge.IsReacting && !gaze.IsOccupied, IsSilent);
+        menu.SetButton(CanTalk, IsSilent);
     }
 
     private void OnTargetChanged(Target newTarget)
@@ -178,7 +186,7 @@ public class GuestTalk : MonoBehaviour
 
     private void OnTalkClicked()
     {
-        if (CountsSilence)
+        if (CanTalk)
         {
             ShowQuestions(TalkReason.Clicked);
         }
@@ -248,11 +256,9 @@ public class GuestTalk : MonoBehaviour
 
         suspicion.Add(-rightRelief);
         ResetSilence();
-        int selectedTopic = topicIndex;
         var lines = Topic.Confession;
-        topicIndex = (selectedTopic + 1) % target.Topics.Count;
+        topicIndex = (topicIndex + 1) % target.Topics.Count;
         StartCoroutine(Confess(lines));
-        Confessed?.Invoke(selectedTopic);
         Asked?.Invoke(true);
     }
 
@@ -302,3 +308,4 @@ public class GuestTalk : MonoBehaviour
         gaze.Resume();
     }
 }
+
