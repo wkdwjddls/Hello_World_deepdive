@@ -17,10 +17,10 @@ MonoBehaviour:
   amountNote: "\uCEE8\uB2DD\uC744 \uB4E4\uD0AC \uB54C \uC758\uC2EC\uB3C4\uAC00 \uC624\uB974\uB294
     \uC18D\uB3C4\uC758 \uBC30\uC728"
   numeral: XI
-  cardName: "\uC815\uC758"
+  cardName: "\uB9E4\uC758 \uB208"
   art: {fileID: 21300000, guid: 43804403bbb1a4c4aa72ba11257ee6e1, type: 3}
   sign: {fileID: 21300000, guid: 0de75d3d1b6565347a2318dadaf895d1, type: 3}
   signName: "\uCC9C\uCE6D\uC790\uB9AC"
-  title: "\uBE60\uB974\uAC8C \uCEE4\uC9C0\uB294 \uC758\uC2EC"
+  title: "\uC815\uC758"
   description: "\uCEE8\uB2DD\uC744 \uB4E4\uD0A4\uBA74 \uC758\uC2EC\uB3C4\uAC00\n50%
     \uBE60\uB974\uAC8C \uC624\uB978\uB2E4"

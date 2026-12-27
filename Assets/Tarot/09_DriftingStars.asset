@@ -17,10 +17,10 @@ MonoBehaviour:
   amountNote: "\uBCC4\uC774 \uC81C\uC790\uB9AC\uC5D0\uC11C \uBC97\uC5B4\uB098\uB294
     \uAC70\uB9AC"
   numeral: XVIII
-  cardName: "\uBCC4\uC758 \uB178\uB798"
+  cardName: "\uCDA4\uCD94\uB294 \uBCC4\uC790\uB9AC"
   art: {fileID: 21300000, guid: 5f96dd925ef49134fb59e0bd901f032a, type: 3}
   sign: {fileID: 21300000, guid: cfe6bfa8b481f2a45ac9cd3134e9dec4, type: 3}
   signName: "\uBB3C\uACE0\uAE30\uC790\uB9AC"
-  title: "\uC6C0\uC9C1\uC774\uB294 \uBCC4"
+  title: "\uBCC4\uC758 \uB178\uB798"
   description: "\uB9DD\uC6D0\uACBD \uC18D \uBCC4\uB4E4\uC774\n\uC870\uAE08\uC529
     \uC6C0\uC9C1\uC778\uB2E4"

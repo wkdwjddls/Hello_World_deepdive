@@ -16,10 +16,10 @@ MonoBehaviour:
   amount: 0.35
   amountNote: "\uC9C4\uC9DC \uBD88\uC528\uC5D0 \uAC00\uC9DC\uAC00 \uD568\uAED8 \uB098\uC62C \uD655\uB960 (0.35 = 35%)"
   numeral: I
-  cardName: "\uB9C8\uBC95\uC0AC"
+  cardName: "\uB3C4\uAE68\uBE44\uBD88"
   art: {fileID: 21300000, guid: aba5c5f66379b788d3700fa77acae7b0, type: 3}
   sign: {fileID: 21300000, guid: 6ef8f1c128f6400a4a3700c1e1e1312d, type: 3}
   signName: "\uC218\uC131"
-  title: "\uAC00\uC9DC \uBD88\uC528"
+  title: "\uB9C8\uBC95\uC0AC"
   description: "\uAC00\uC9DC \uBD88\uC528\uAC00 \uC11E\uC778\uB2E4\n\uB204\uB974\uBA74
     \uC758\uC2EC\uC744 \uC0B0\uB2E4"
