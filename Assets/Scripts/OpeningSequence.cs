@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 오프닝 연출. 이미지들을 자막과 함께 차례로 보여준 뒤 다음 씬으로 이동한다.
-/// 화면을 클릭하면 입력 중인 자막이 모두 나오고, 한 번 더 클릭하면 다음 이미지로 넘어간다.
+/// 이미지가 없는 컷은 검은 화면에 표시한다.
 /// </summary>
 public class OpeningSequence : MonoBehaviour, IPointerClickHandler
 {
@@ -16,7 +16,7 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
     {
         public Sprite image;
         [TextArea(1, 3)] public string caption;
-        [Tooltip("자막이 다 나온 뒤 머무는 시간(초)")]
+        [Tooltip("전환을 포함한 컷 길이(초)")]
         [Min(0.1f)] public float duration = 3.5f;
     }
 
@@ -27,21 +27,21 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
     [Tooltip("오프닝이 끝난 뒤 이동할 씬 (Build Settings에 등록되어 있어야 함)")]
     [SerializeField] private string nextSceneName = "Loading";
 
-    [Header("이미지 움직임")]
-    [SerializeField, Min(1f)] private float startZoom = 1.05f;
-    [SerializeField, Min(1f)] private float endZoom = 1.14f;
-    [Tooltip("옆으로 움직이는 거리. 이미지마다 방향이 번갈아 바뀐다")]
-    [SerializeField, Min(0f)] private float panDistance = 40f;
+    [Header("암전")]
+    [SerializeField, Min(0)] private float silence = 1.5f;
 
     [Header("자막")]
-    [Tooltip("한 글자가 나오는 시간(초)")]
-    [SerializeField, Min(0.001f)] private float typeInterval = 0.06f;
+    [Tooltip("한 글자마다 걸리는 시간(초). 작을수록 빠릅니다.")]
+    [SerializeField, Min(0.001f)] private float typeInterval = 0.035f;
 
     [Header("연결")]
     [SerializeField] private Image slideImage;
     [SerializeField] private GameObject captionBox;
     [SerializeField] private TMP_Text captionText;
     [SerializeField] private Image blackScreen;
+
+    [Tooltip("화면에 맞춘 그림 크기. 1은 최대 크기, 0.9는 90%입니다.")]
+    [SerializeField, Range(0.5f, 1f)] private float pictureScale = 1f;
     [Tooltip("넘어가는 종이. SlideImage 바로 위에 둔다 (기본적으로 꺼져 있음)")]
     [SerializeField] private Image pageSheet;
 
@@ -51,83 +51,33 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
     [Tooltip("넘어가는 종이에 드리우는 그늘 색 (고서의 누렇고 어두운 종이)")]
     [SerializeField] private Color paperShade = new Color(0.62f, 0.55f, 0.44f);
 
-    private bool skipRequested;
-    private bool acceptingSkip;
-    private float slideTime;
-    private float slideLength = 1f;
-    private float panDirection = 1f;
+    private bool centered;
+    private RectTransform box;
+    private bool advance;
 
-    public void OnPointerClick(PointerEventData eventData)
+    private void Fit()
     {
-        if (!skipRequested && captionBox.activeSelf && acceptingSkip)
-            SageUiClick.Play();
-        skipRequested = true;
+        var image = slideImage.rectTransform;
+        var area = ((RectTransform)image.parent).rect;
+        if (area.width <= 0f || area.height <= 0f) return;
+        var sprite = slideImage.sprite;
+        float ratio = sprite ? sprite.rect.width / sprite.rect.height : 16f / 9f;
+        float h = Mathf.Min(area.width / ratio, area.height) * Mathf.Clamp(pictureScale,0.5f,1f);
+        image.sizeDelta = new Vector2(h * ratio, h);
+        float scale = Mathf.Min(h / 1080f, h * ratio / 1920f);
+        box.localScale = Vector3.one * scale;
+        box.anchoredPosition = centered ? Vector2.zero : new Vector2(0f, -h * 0.36667f);
     }
 
-    private IEnumerator Start()
+    private void OnRectTransformDimensionsChange()
     {
-        SetBlack(1f);
-        pageSheet.gameObject.SetActive(false);
-        bool first = true;
-        foreach (Slide slide in slides)
-        {
-            slideTime = 0f;
-            slideLength = turnDuration + slide.caption.Length * typeInterval + slide.duration;
-            panDirection = -panDirection;
-            captionBox.SetActive(false);
-            captionText.text = slide.caption;
-            captionText.maxVisibleCharacters = 0;
-
-            // 첫 그림은 검은 화면에서 밝아지고, 다음 그림부터는 책장을 넘긴다.
-            if (first)
-            {
-                slideImage.sprite = slide.image;
-                yield return Fade(1f, 0f);
-            }
-            else
-            {
-                yield return TurnPage(slide.image);
-            }
-            first = false;
-
-            captionBox.SetActive(!string.IsNullOrWhiteSpace(slide.caption));
-            acceptingSkip = true;
-            yield return TypeCaption();
-
-            skipRequested = false;
-            for (float t = 0f; t < slide.duration && !skipRequested; t += Time.deltaTime)
-            {
-                yield return null;
-            }
-            acceptingSkip = false;
-        }
-        yield return Fade(0f, 1f);
-        SceneFader.Load(nextSceneName);
+        if (box && slideImage) Fit();
     }
+    private AudioSource score;
 
-    // 이미지가 보이는 동안 천천히 확대되며 옆으로 움직인다.
-    private void Update()
+    public void OnPointerClick(PointerEventData data)
     {
-        slideTime += Time.deltaTime;
-        float t = Mathf.Clamp01(slideTime / slideLength);
-        float zoom = Mathf.Lerp(startZoom, endZoom, t);
-        // 확대한 만큼만 움직여 화면 가장자리가 비지 않게 한다.
-        float limit = slideImage.rectTransform.rect.width * (zoom - 1f) * 0.5f;
-        float pan = Mathf.Clamp(Mathf.Lerp(-panDistance, panDistance, t) * panDirection, -limit, limit);
-        slideImage.rectTransform.localScale = new Vector3(zoom, zoom, 1f);
-        slideImage.rectTransform.anchoredPosition = new Vector2(pan, 0f);
-    }
-
-    private IEnumerator TypeCaption()
-    {
-        skipRequested = false;
-        int length = captionText.text.Length;
-        for (float t = 0f; t < length * typeInterval && !skipRequested; t += Time.deltaTime)
-        {
-            captionText.maxVisibleCharacters = Mathf.FloorToInt(t / typeInterval);
-            yield return null;
-        }
-        captionText.maxVisibleCharacters = int.MaxValue;
+        if (data.button == PointerEventData.InputButton.Left) advance = true;
     }
 
     // 지금 그림을 넘기는 종이에 옮기고, 아래에는 다음 그림을 깐다. 종이는 가운데 축을 따라 넘어가며,
@@ -136,13 +86,18 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
     {
         Sprite current = slideImage.sprite;
         slideImage.sprite = next;
+        Fit();
+        pageSheet.preserveAspect = true;
+        pageSheet.raycastTarget = false;
+        var rect = pageSheet.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
         pageSheet.sprite = current;
         pageSheet.color = Color.white;
         pageSheet.gameObject.SetActive(true);
         SageAudio.Play("book_turning_paper_slowly", 0.8f);
 
         RectTransform sheet = pageSheet.rectTransform;
-        for (float t = 0f; t < turnDuration; t += Time.deltaTime)
+        for (float t = 0f; t < turnDuration; t += Time.unscaledDeltaTime)
         {
             float progress = Mathf.SmoothStep(0f, 1f, t / turnDuration);
             float width = Mathf.Cos(progress * Mathf.PI);
@@ -150,6 +105,7 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
 
             // 그림의 확대와 이동을 그대로 따라 가서 넘어가는 종이와 아래 그림이 어긋나지 않게 한다.
             RectTransform image = slideImage.rectTransform;
+            sheet.sizeDelta = image.sizeDelta;
             sheet.anchoredPosition = image.anchoredPosition;
             sheet.localScale = new Vector3(Mathf.Abs(width) * image.localScale.x, image.localScale.y * (1f + lift * 0.02f), 1f);
             pageSheet.sprite = width > 0f ? current : next;
@@ -159,20 +115,116 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
         pageSheet.gameObject.SetActive(false);
     }
 
-    private IEnumerator Fade(float from, float to)
+    private IEnumerator Start()
     {
-        for (float t = 0f; t < fadeDuration; t += Time.deltaTime)
+        if (pageSheet) pageSheet.gameObject.SetActive(false);
+        var theme = Resources.Load<AudioClip>("SageAudio/ingame_theme");
+        if (theme)
         {
-            SetBlack(Mathf.Lerp(from, to, t / fadeDuration));
-            yield return null;
+            score = gameObject.AddComponent<AudioSource>();
+            score.playOnAwake = false;
+            score.clip = theme;
+            score.volume = 0f;
+            score.Play();
         }
-        SetBlack(to);
-    }
+        var image = slideImage.rectTransform;
+        image.anchorMin = image.anchorMax = image.pivot = new Vector2(0.5f, 0.5f);
+        image.anchoredPosition = Vector2.zero;
+        image.localScale = Vector3.one;
+        slideImage.preserveAspect = true;
 
-    private void SetBlack(float alpha)
-    {
-        Color color = blackScreen.color;
-        color.a = alpha;
-        blackScreen.color = color;
+        var bars = new GameObject("Letterbox", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        bars.rectTransform.SetParent(image.parent, false);
+        bars.rectTransform.SetAsFirstSibling();
+        bars.rectTransform.anchorMin = Vector2.zero;
+        bars.rectTransform.anchorMax = Vector2.one;
+        bars.rectTransform.offsetMin = bars.rectTransform.offsetMax = Vector2.zero;
+        bars.color = Color.black;
+        bars.raycastTarget = false;
+        box = (RectTransform)captionBox.transform;
+        var backing = captionBox.GetComponent<Image>();
+        if (backing) backing.enabled = false;
+        captionText.alignment = TextAlignmentOptions.Center;
+        captionText.maxVisibleLines = int.MaxValue;
+        captionText.enableAutoSizing = false;
+        captionBox.SetActive(true);
+        blackScreen.color = Color.black;
+        for (int i = 0; i < slides.Length; i++)
+        {
+            var slide = slides[i];
+            bool card = slide.image == null;
+            bool last = i == slides.Length - 1;
+            bool endMusic = !card && (last || slides[i + 1].image == null);
+            if (card && score) score.Stop();
+            if (card && i > 0 && slides[i - 1].image == null)
+                yield return new WaitForSecondsRealtime(silence);
+
+            bool entering = pageSheet != null && !card && i > 0 && slides[i - 1].image != null;
+            bool turningNext = pageSheet != null && !card && !endMusic;
+            captionText.maxVisibleCharacters = 0;
+            if (entering)
+            {
+                blackScreen.color = Color.clear;
+                yield return TurnPage(slide.image);
+            }
+            else slideImage.sprite = slide.image;
+            slideImage.color = card ? Color.black : Color.white;
+            box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
+            box.sizeDelta = new Vector2(1650f, 176f);
+            centered = card;
+            Fit();
+            captionText.color = card ? new Color32(255,243,218,255) : new Color32(42,22,15,255);
+            captionText.fontSize = card ? (last ? 66f : 48f) : 40f;
+            // 전체 문장으로 먼저 배치해 한 글자씩 보여도 줄바꿈과 정렬을 유지한다.
+            captionText.text = slide.caption ?? string.Empty;
+            captionText.maxVisibleCharacters = int.MaxValue;
+            captionText.ForceMeshUpdate();
+            int count = captionText.textInfo.characterCount;
+            captionText.maxVisibleCharacters = 0;
+            float interval = Mathf.Max(0.001f, typeInterval);
+            int shown = 0;
+            float duration = Mathf.Max(0.3f,slide.duration);
+            float fade = Mathf.Clamp(fadeDuration,0.01f,duration * 0.45f);
+            float intro = entering ? 0.01f : (card && last ? 0.12f : fade);
+            // 느린 속도로 바꿔도 마지막 글자가 나온 뒤 읽을 시간을 남긴다.
+            duration = Mathf.Max(duration, intro + count * interval + 0.8f + fade);
+            advance = false;
+            bool leaving = false;
+            for (float t = 0; t < duration; t += Time.unscaledDeltaTime)
+            {
+                if (advance && !leaving)
+                {
+                    advance = false;
+                    if (shown < count)
+                    {
+                        shown = count;
+                        captionText.maxVisibleCharacters = count;
+                    }
+                    else if (t >= intro)
+                    {
+                        if (turningNext) break;
+                        leaving = true;
+                        t = Mathf.Max(t, duration - fade);
+                    }
+                }
+                if (shown < count && t >= intro)
+                {
+                    shown = Mathf.Min(count, 1 + Mathf.FloorToInt((t - intro) / interval));
+                    captionText.maxVisibleCharacters = shown;
+                }
+                float left = duration - t;
+                float opacity = Mathf.Clamp01(Mathf.Min(entering ? 1f : t / intro, turningNext ? 1f : left / fade));
+                blackScreen.color = new Color(0f,0f,0f,1f-opacity);
+                if (!card && score)
+                {
+                    float target = endMusic ? 0.52f * Mathf.Clamp01(left / 3f) : 0.52f;
+                    score.volume = Mathf.MoveTowards(score.volume, target, Time.unscaledDeltaTime * (leaving ? 1.3f : 0.65f));
+                }
+                yield return null;
+            }
+            blackScreen.color = turningNext ? Color.clear : Color.black;
+        }
+        SceneFader.Load(nextSceneName);
     }
 }
+
