@@ -33,7 +33,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     private const float StartDegrees = 25f;
 
     [Tooltip("스스로 도는 속도 (초당 각도, 360 = 1초에 한 바퀴)")]
-    [SerializeField, Min(1f)] private float spinSpeed = 1080f;
+    [SerializeField, Min(1f)] private float spinSpeed = 864f;
     [Tooltip("단어가 앞으로 돌아올 때의 속도 (초당 각도)")]
     [SerializeField, Min(1f)] private float revealSpeed = 270f;
     [Tooltip("빨라지거나 느려지는 정도 (초당 속도의 변화)")]
@@ -52,7 +52,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     [Tooltip("단어가 나타날 때까지 맞혀야 하는 횟수")]
     [SerializeField, Min(0)] private int checkCount = 3;
     [Tooltip("돌기 시작한 뒤 첫 스킬 체크가 나오기까지의 시간(초). 성공하면 다음 것은 바로 이어서 나온다")]
-    [SerializeField, Min(0f)] private float checkInterval = 0.8f;
+    [SerializeField, Min(0f)] private float checkInterval = 1f;
     [Tooltip("성공했을 때 터지는 빛")]
     [SerializeField] private ParticleStyle checkBurst;
     [Tooltip("맞힌 횟수를 보여주는 구슬. 맞힐 때마다 하나씩 켜진다")]

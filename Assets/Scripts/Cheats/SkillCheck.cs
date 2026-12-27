@@ -6,7 +6,7 @@ using UnityEngine.UI;
 public class SkillCheck : MonoBehaviour
 {
     [Tooltip("바늘이 한 바퀴 도는 시간(초)")]
-    [SerializeField, Min(0.1f)] private float roundDuration = 0.8f;
+    [SerializeField, Min(0.1f)] private float roundDuration = 1f;
     [Tooltip("초록 칸의 크기 (각도)")]
     [SerializeField, Range(5f, 120f)] private float zoneSize = 55f;
     [Tooltip("초록 칸이 시작되는 위치 (바늘부터 시계 방향 각도: 최소, 최대)")]

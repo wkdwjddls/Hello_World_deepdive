@@ -46,6 +46,9 @@ public class CheatTutorial : MonoBehaviour
     // 방울마다 하나씩 작은 번호를 쓴다.
     private const int MergeId = -20;
 
+    // 질문을 고르는 동안 함께 밝히는 말풍선 둘레로 넓히는 크기. 꼬리까지 담는다.
+    private const float SpeechMargin = 24f;
+
     // 말 걸기 버튼과 선택지, 방울 둘레로 넓히는 크기
     private const float TalkMargin = 14f;
     private const float BubbleMargin = 16f;
@@ -73,6 +76,8 @@ public class CheatTutorial : MonoBehaviour
     private static readonly int HalfId = Shader.PropertyToID("_Half");
     private static readonly int CornerId = Shader.PropertyToID("_Corner");
     private static readonly int AngleId = Shader.PropertyToID("_Angle");
+    private static readonly int SideId = Shader.PropertyToID("_Side");
+    private static readonly int SideStrengthId = Shader.PropertyToID("_SideStrength");
 
     [Header("연결")]
     [SerializeField] private TargetDisplay display;
@@ -84,6 +89,8 @@ public class CheatTutorial : MonoBehaviour
     [SerializeField] private RectTransform talkButton;
     [Tooltip("질문 선택지가 놓인 판")]
     [SerializeField] private RectTransform talkPanel;
+    [Tooltip("질문 선택지 뒤를 어둡게 덮는 그림. 튜토리얼에서는 shade가 대신 덮는다")]
+    [SerializeField] private Image talkDim;
     [Tooltip("물건이 날아오는 동안에는 시간을 늦추지 않는다")]
     [SerializeField] private UiEntrance entrance;
     [Tooltip("화면을 덮는 어둠. Spotlight 셰이더를 쓰는 머티리얼이 필요하다. 색의 투명도가 가장 어두울 때의 값이다")]
@@ -134,6 +141,9 @@ public class CheatTutorial : MonoBehaviour
     private Vector4 area;
     private float angle;
     private float corner;
+    // 함께 밝히는 말풍선의 가운데(xy)와 절반 크기(zw), 밝은 정도
+    private Vector4 speechArea;
+    private float speechShown;
     private bool isTalkLearned;
     private bool hasAskedWrong;
 
@@ -173,6 +183,10 @@ public class CheatTutorial : MonoBehaviour
         // 물건이 다 날아온 뒤부터 든 것으로 본다.
         CheatGame game = display.IsTutorial && !entrance.enabled ? desk.OpenGame : null;
         Lesson lesson = FindLesson(game);
+        if (lesson == Lesson.Talk || lesson == Lesson.Ask)
+        {
+            lesson = PrepareQuestion(lesson);
+        }
         TutorialStep? step = lesson switch
         {
             Lesson.Cheat => game.Step,
@@ -203,7 +217,35 @@ public class CheatTutorial : MonoBehaviour
         // 다음 안내를 기다리는 짧은 동안에는 밝기가 출렁이지 않도록 그대로 둔다.
         float goal = isShown ? 1f : step.HasValue ? shown : 0f;
         shown = Mathf.MoveTowards(shown, goal, Time.unscaledDeltaTime / fadeDuration);
+        LightSpeech(lesson == Lesson.Ask);
         Apply();
+    }
+
+    // 질문을 고르려면 손님의 고민을 읽을 수 있어야 한다. 다른 말을 하고 닫혔으면 다시 띄우고, 글자가 다 나타날 때까지 기다린다.
+    private Lesson PrepareQuestion(Lesson lesson)
+    {
+        if (!display.SpeechBubble.gameObject.activeSelf)
+        {
+            display.Say(display.Current.Question);
+        }
+        return display.IsTyping ? Lesson.None : lesson;
+    }
+
+    private void LightSpeech(bool isLit)
+    {
+        speechShown = Mathf.MoveTowards(speechShown, isLit ? 1f : 0f, Time.unscaledDeltaTime / fadeDuration);
+        if (!isLit)
+        {
+            return;
+        }
+        RectTransform speech = display.SpeechBubble;
+        Vector2 center = transform.InverseTransformPoint(speech.TransformPoint(speech.rect.center));
+        Vector2 half = speech.rect.size * 0.5f + Vector2.one * SpeechMargin;
+        speechArea = new Vector4(center.x, center.y, half.x, half.y);
+        // 겹쳐서 덮으면 밝은 자리까지 어두워진다.
+        Color dim = talkDim.color;
+        dim.a = 0f;
+        talkDim.color = dim;
     }
 
     private Lesson FindLesson(CheatGame game)
@@ -261,7 +303,7 @@ public class CheatTutorial : MonoBehaviour
     private bool CanMerge()
     {
         return desk.OpenGame == null && (!talk.IsBusy || IsConfessing)
-            && puzzle.NextPiece != null && puzzle.NextPiece.IsGrown;
+            && puzzle.IsFullyGrown && puzzle.NextPiece != null;
     }
 
     // 다른 방울에 가려 누르지 못하는 일이 없도록 맨 앞으로 꺼낸다.
@@ -398,5 +440,7 @@ public class CheatTutorial : MonoBehaviour
         material.SetVector(HalfId, new Vector2(area.z, area.w));
         material.SetFloat(CornerId, corner);
         material.SetFloat(AngleId, angle);
+        material.SetVector(SideId, speechArea);
+        material.SetFloat(SideStrengthId, speechShown);
     }
 }

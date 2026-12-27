@@ -53,6 +53,12 @@ public class TargetDisplay : MonoBehaviour
     /// </summary>
     public bool IsTutorial { get; private set; }
 
+    /// <summary>손님의 말풍선. 할 말이 없으면 꺼져 있다.</summary>
+    public RectTransform SpeechBubble => (RectTransform)speechBubble.transform;
+
+    /// <summary>말풍선에 아직 글자가 나타나는 중인지 여부.</summary>
+    public bool IsTyping => speechText.IsTyping;
+
     private IEnumerator Start()
     {
         Say(null);

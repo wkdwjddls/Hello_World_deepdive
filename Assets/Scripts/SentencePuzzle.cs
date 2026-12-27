@@ -44,6 +44,9 @@ public class SentencePuzzle : MonoBehaviour
         ? pieces.Find(piece => piece.IsClickable && piece.Text == answer[nextIndex])
         : null;
 
+    /// <summary>조각을 다 모았고, 마지막 방울까지 모두 다 자랐는지 여부.</summary>
+    public bool IsFullyGrown => IsReady && pieces.TrueForAll(piece => piece.IsGrown);
+
     private bool IsReady => pieces.Count == answer.Count;
 
     private void Awake()

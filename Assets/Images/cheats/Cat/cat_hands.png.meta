@@ -1,10 +1,13 @@
 fileFormatVersion: 2
-guid: 8b3bfc08ffa327e4286bedfc1c8c9849
+guid: 41c63d43ec695e444a7d2f5bdb08e611
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -2219248614389228265
-    second: cat_calm_blink_0
+      213: 1650021701251108857
+    second: cat_hands_0
+  - first:
+      213: -700952556274931602
+    second: cat_hands_1
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -46,7 +49,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -75,7 +78,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 2
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -100,13 +103,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: cat_calm_blink_0
+      name: cat_hands_0
       rect:
         serializedVersion: 2
-        x: 173
-        y: 45
-        width: 584
-        height: 722
+        x: 1997
+        y: 1580
+        width: 575
+        height: 389
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +118,30 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 71d5d0fa425a331e0800000000000000
-      internalID: -2219248614389228265
+      spriteID: 9ff02cebefd06e610800000000000000
+      internalID: 1650021701251108857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cat_hands_1
+      rect:
+        serializedVersion: 2
+        x: 2751
+        y: 1534
+        width: 578
+        height: 385
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e68a4d62d57b546f0800000000000000
+      internalID: -700952556274931602
       vertices: []
       indices: 
       edges: []
@@ -125,7 +150,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: 
     internalID: 0
     vertices: []
     indices: 
@@ -135,7 +160,8 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      cat_calm_blink_0: -2219248614389228265
+      cat_hands_0: 1650021701251108857
+      cat_hands_1: -700952556274931602
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -17379,7 +17379,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce4ce63291a28a0e51d9b65485c50ea0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SkillCheck
-  roundDuration: 0.8
+  roundDuration: 1
   zoneSize: 55
   zoneStart: {x: 150, y: 280}
   needle: {fileID: 1790285044}
@@ -17498,7 +17498,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e00d9d882574a45159fc9dcdfb3bed3c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TimeBar
-  timeLimit: 90
+  timeLimit: 120
   warningRatio: 0.3
   onTimeUp:
     m_PersistentCalls:
@@ -25287,7 +25287,7 @@ MonoBehaviour:
   hint: "\uD55C \uBC88 \uB4DC\uB798\uADF8\uD574 \uB3CC\uB9AC\uACE0, \uBC14\uB298\uC774
     \uCD08\uB85D \uCE78\uC5D0 \uC62C \uB54C \uD074\uB9AD (3\uBC88)"
   bubbleTint: {r: 0.34509805, g: 0.8392157, b: 0.6039216, a: 0.5}
-  tutorialSpeed: 0.18
+  tutorialSpeed: 0.225
   particles: {fileID: 1599798850}
   spring: {fileID: 262436783}
   foundBurst:
@@ -25302,7 +25302,7 @@ MonoBehaviour:
   foundRipple: {fileID: 905491152}
   audioSource: {fileID: 359005364}
   foundSound: {fileID: 8300000, guid: e1c831edefe8b4341930a582da394600, type: 3}
-  spinSpeed: 1080
+  spinSpeed: 864
   revealSpeed: 270
   acceleration: 2400
   wind:
@@ -25319,7 +25319,7 @@ MonoBehaviour:
   letters: {fileID: 859592887}
   skillCheck: {fileID: 966268308}
   checkCount: 3
-  checkInterval: 0.8
+  checkInterval: 1
   checkBurst:
     sprite: {fileID: 21300000, guid: ab3f2452fecb5f84b9cea139d38d9216, type: 3}
     color: {r: 0.65882355, g: 0.9411765, b: 0.72156864, a: 1}
@@ -28100,6 +28100,7 @@ MonoBehaviour:
   puzzle: {fileID: 601292748}
   talkButton: {fileID: 1402530335}
   talkPanel: {fileID: 302173591}
+  talkDim: {fileID: 1698040681}
   entrance: {fileID: 564821739}
   shade: {fileID: 1794473871}
   guideText: {fileID: 1927113831}

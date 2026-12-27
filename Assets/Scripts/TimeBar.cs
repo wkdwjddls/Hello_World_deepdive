@@ -10,7 +10,7 @@ public class TimeBar : MonoBehaviour
 {
     [Header("시간 설정")]
     [Tooltip("질문 하나당 제한 시간(초)")]
-    [SerializeField, Min(1f)] private float timeLimit = 30f;
+    [SerializeField, Min(1f)] private float timeLimit = 120f;
     [Tooltip("남은 시간이 이 비율 이하이면 경고 색으로 바뀐다")]
     [SerializeField, Range(0f, 1f)] private float warningRatio = 0.3f;
     [Tooltip("시간이 다 됐을 때 실행할 동작")]

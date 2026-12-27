@@ -14,6 +14,9 @@ public class TypedText : MonoBehaviour
     private int length;
     private float shown;
 
+    /// <summary>아직 글자가 나타나는 중인지 여부.</summary>
+    public bool IsTyping => isActiveAndEnabled;
+
     /// <summary>처음부터 한 글자씩 보여준다.</summary>
     public void Show(string text)
     {
