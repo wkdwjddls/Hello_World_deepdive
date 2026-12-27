@@ -807,7 +807,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<size=96><b>\uD604\uC790\uB0E5\uC774</b></size>\n\n\n\n\n\n<size=30><color=#A9B0A0>\uAE30\uD68D</color></size>\n\uC724\uC601\uC9C4\n\n<size=30><color=#A9B0A0>\uD504\uB85C\uADF8\uB798\uBC0D</color></size>\n\uC7A5\uC815\uC778\n\n<size=30><color=#A9B0A0>\uC544\uD2B8</color></size>\n\uAE40\uC5F0\uC624\n\uD669\uC720\uC9C4\n\uC815\uC9C0\uC740\n\uCD5C\uBCF4\uBBF8\n\n\n\nDEEP
+  m_text: "<size=96><b>\uD604\uC790\uC2E4\uACA9</b></size>\n\n\n\n\n\n<size=30><color=#A9B0A0>\uAE30\uD68D</color></size>\n\uC724\uC601\uC9C4\n\n<size=30><color=#A9B0A0>\uD504\uB85C\uADF8\uB798\uBC0D</color></size>\n\uC7A5\uC815\uC778\n\n<size=30><color=#A9B0A0>\uC544\uD2B8</color></size>\n\uAE40\uC5F0\uC624\n\uD669\uC720\uC9C4\n\uC815\uC9C0\uC740\n\uCD5C\uBCF4\uBBF8\n\n\n\nDEEP
     DIVE 2026\n\uD50C\uB808\uC774\uD574 \uC8FC\uC154\uC11C \uAC10\uC0AC\uD569\uB2C8\uB2E4."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2745391f4a5311c45a53c89e36cb090c, type: 2}
