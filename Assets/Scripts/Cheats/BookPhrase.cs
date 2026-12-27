@@ -26,15 +26,13 @@ public class BookPhrase : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
 
     private float hover;
     private float strength;
-    private float clarity;
     private bool isHovered;
     private bool isFading;
 
     public event Action<BookPhrase> Clicked;
 
     /// <param name="area">글귀의 자리. 부모인 쪽의 왼쪽 아래가 (0, 0), 오른쪽 위가 (1, 1)이다.</param>
-    /// <param name="textClarity">쪽에 쓰인 글자의 진하기 (0 ~ 1). 흐린 쪽에서는 빛도 흐려진다.</param>
-    public void Show(Sprite script, Rect area, float textClarity)
+    public void Show(Sprite script, Rect area)
     {
         var rect = (RectTransform)transform;
         rect.anchorMin = area.min;
@@ -43,7 +41,6 @@ public class BookPhrase : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
         ink.texture = script.texture;
         ink.uvRect = area;
 
-        clarity = textClarity;
         hover = 0f;
         strength = 1f;
         isHovered = false;
@@ -89,10 +86,8 @@ public class BookPhrase : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
         float pulse = Mathf.Lerp(minGlow, 1f, 0.5f + 0.5f * Mathf.Sin(Time.time * pulseSpeed));
         float glow = Mathf.Max(pulse, hover) * strength;
         ink.color = Color.Lerp(dimInk, brightInk, glow);
-        // 마우스를 올리면 흐린 글귀도 또렷해진다.
-        float visible = Mathf.Lerp(clarity, 1f, hover);
-        SetAlpha(ink, strength * visible);
-        SetAlpha(halo, glow * visible);
+        SetAlpha(ink, strength);
+        SetAlpha(halo, glow);
         halo.rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, hoverScale, hover);
     }
 

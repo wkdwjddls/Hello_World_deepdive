@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>걸려 있는 저주 하나를 나타내는 작은 카드.</summary>
-public class DebuffIcon : MonoBehaviour, IPointerEnterHandler, IPointerMoveHandler, IPointerExitHandler
+/// <summary>받은 축복 하나를 나타내는 작은 카드.</summary>
+public class BlessingIcon : MonoBehaviour, IPointerEnterHandler, IPointerMoveHandler, IPointerExitHandler
 {
     [SerializeField] private Image art;
     [SerializeField] private ItemTooltip tooltip;

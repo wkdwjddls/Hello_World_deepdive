@@ -1,16 +1,41 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using Random = UnityEngine.Random;
 
 /// <summary>스킬 체크. 계속 도는 바늘이 초록 칸에 들어왔을 때 Press()가 불리면 성공하고, 칸 밖에서 불리면 실수다. 칸을 그냥 지나치거나 실수해도 성공할 때까지 바늘은 계속 돈다.</summary>
 public class SkillCheck : MonoBehaviour
 {
+    // 칸이 커졌다 작아지는 빠르기와, 바늘의 빠르기가 바뀌는 빠르기
+    private const float PulseSpeed = 5f;
+    private const float SwingSpeed = 2.3f;
+
+    // 바늘의 빠르기가 아무리 느려져도 멈춘 것처럼 보이지 않는 비율
+    private const float SlowestPace = 0.25f;
+
+    private const float FadeDuration = 0.15f;
+    private const float LargestZone = 220f;
+
+    /// <summary>한 단계의 규칙.</summary>
+    [Serializable]
+    private class Rule
+    {
+        [Tooltip("초록 칸의 크기 (각도: 최소, 최대). 칸이 나올 때마다 이 사이에서 정해진다. 한 바퀴의 45%는 162도이다")]
+        public Vector2 zoneSize = new Vector2(55f, 55f);
+        [Tooltip("초록 칸이 시작되는 위치 (바늘부터 시계 방향 각도: 최소, 최대)")]
+        public Vector2 zoneStart = new Vector2(150f, 280f);
+        [Tooltip("칸이 커졌다 작아졌다 하는 정도 (0이면 그대로)")]
+        [Range(0f, 0.9f)] public float unevenness;
+        [Tooltip("바늘의 빠르기가 들쭉날쭉한 정도 (0이면 일정하다)")]
+        [Range(0f, 1f)] public float speedSwing;
+        [Tooltip("칸이 보이는 시간(초). 0이면 사라지지 않는다")]
+        [Min(0f)] public float visibleTime;
+    }
+
     [Tooltip("바늘이 한 바퀴 도는 시간(초)")]
     [SerializeField, Min(0.1f)] private float roundDuration = 1f;
-    [Tooltip("초록 칸의 크기 (각도)")]
-    [SerializeField, Range(5f, 120f)] private float zoneSize = 55f;
-    [Tooltip("초록 칸이 시작되는 위치 (바늘부터 시계 방향 각도: 최소, 최대)")]
-    [SerializeField] private Vector2 zoneStart = new Vector2(150f, 280f);
+    [Tooltip("1단계부터 차례로")]
+    [SerializeField] private Rule[] rules;
 
     [Header("UI")]
     [SerializeField] private RectTransform needle;
@@ -19,11 +44,15 @@ public class SkillCheck : MonoBehaviour
     [Tooltip("바늘이 초록 칸 안에 있을 때의 칸 색")]
     [SerializeField] private Color hotColor = Color.white;
 
+    private Rule rule;
     private Color zoneColor;
     private float angle;
-    private float start;
-    // 저주까지 셈한, 이번 초록 칸의 크기
+    // 초록 칸의 가운데와, 커지거나 작아지기 전의 크기
+    private float center;
+    private float baseSize;
     private float size;
+    // 칸이 나온 뒤, 또는 실수해서 다시 보여준 뒤 지난 시간
+    private float shownTime;
 
     public bool IsRunning { get; private set; }
 
@@ -34,7 +63,7 @@ public class SkillCheck : MonoBehaviour
     public event Action Missed;
 
     /// <summary>바늘이 초록 칸 안에 있는지 여부.</summary>
-    public bool IsInZone => angle >= start && angle <= start + size;
+    public bool IsInZone => Mathf.Abs(angle - center) <= size * 0.5f;
 
     private void Awake()
     {
@@ -42,8 +71,10 @@ public class SkillCheck : MonoBehaviour
     }
 
     /// <summary>바늘이 위쪽에서 출발한다.</summary>
-    public void Begin()
+    /// <param name="stage">단계 (1부터).</param>
+    public void Begin(int stage)
     {
+        rule = rules[Mathf.Clamp(stage, 1, rules.Length) - 1];
         angle = 0f;
         ShowZone();
     }
@@ -57,10 +88,9 @@ public class SkillCheck : MonoBehaviour
 
     private void ShowZone()
     {
-        start = angle + UnityEngine.Random.Range(zoneStart.x, zoneStart.y);
-        size = zoneSize * Debuffs.Amount(DebuffKind.NarrowZone, 1f);
-        zone.fillAmount = size / 360f;
-        zone.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -start);
+        baseSize = Mathf.Min(LargestZone, Random.Range(rule.zoneSize.x, rule.zoneSize.y) * Blessings.Amount(BlessingKind.WideZone, 1f));
+        center = angle + Random.Range(rule.zoneStart.x, rule.zoneStart.y) + baseSize * 0.5f;
+        shownTime = 0f;
         IsRunning = true;
         SageAudio.Play("skill_check_idle", 0.65f);
         // 켜지는 순간 Awake()가 원래 색을 기억하므로, 색을 바꾸는 Refresh()보다 먼저 켠다.
@@ -82,6 +112,8 @@ public class SkillCheck : MonoBehaviour
         }
         else
         {
+            // 사라진 칸은 틀리면 한 번 더 보여준다.
+            shownTime = 0f;
             Missed?.Invoke();
         }
     }
@@ -95,18 +127,36 @@ public class SkillCheck : MonoBehaviour
 
     private void Update()
     {
-        angle += 360f / roundDuration * Time.deltaTime;
+        shownTime += Time.deltaTime;
+        angle += 360f / roundDuration * Pace() * Time.deltaTime;
         // 지나친 칸은 제자리에 남아, 한 바퀴 뒤에 다시 만난다.
-        if (angle > start + size)
+        if (angle > center + size * 0.5f)
         {
-            start += 360f;
+            center += 360f;
         }
         Refresh();
     }
 
+    // 박자가 다른 두 흔들림을 섞어, 언제 빨라질지 알 수 없게 한다.
+    private float Pace()
+    {
+        float time = Time.time * SwingSpeed;
+        float swing = Mathf.Sin(time) * 0.6f + Mathf.Sin(time * 2.7f + 1f) * 0.4f;
+        return Mathf.Max(SlowestPace, 1f + rule.speedSwing * swing);
+    }
+
     private void Refresh()
     {
+        size = baseSize * (1f + rule.unevenness * Mathf.Sin(shownTime * PulseSpeed));
+        zone.fillAmount = size / 360f;
+        zone.rectTransform.localRotation = Quaternion.Euler(0f, 0f, size * 0.5f - center);
         needle.localRotation = Quaternion.Euler(0f, 0f, -angle);
-        zone.color = IsInZone ? hotColor : zoneColor;
+        bool isHidden = rule.visibleTime > 0f;
+        Color color = IsInZone && !isHidden ? hotColor : zoneColor;
+        if (isHidden)
+        {
+            color.a *= 1f - Mathf.Clamp01((shownTime - rule.visibleTime) / FadeDuration);
+        }
+        zone.color = color;
     }
 }

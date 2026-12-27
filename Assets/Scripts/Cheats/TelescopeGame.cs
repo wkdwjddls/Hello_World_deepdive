@@ -11,6 +11,7 @@ using Random = UnityEngine.Random;
 /// <summary>
 /// 망원경 컨닝. 창문 밖 밤하늘의 별자리를 한붓그리기로 이으면, 별들이 흩어졌다 모여 단어 모양의 별자리가 된다.
 /// 손을 떼거나 더 이을 선이 없으면 처음부터 다시 그린다.
+/// 1단계는 삼각형, 2단계는 작은 별자리, 3단계는 아주 큰 별자리, 4단계는 두 줄로 이어져 두 번 지나가야 하는 별이 있는 별자리, 5단계는 별이 움직이는 아주 큰 별자리이다.
 /// </summary>
 public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPointerUpHandler
 {
@@ -21,8 +22,13 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     // 튜토리얼에서 별 둘레로 밝게 남기는 크기
     private const float HighlightRadius = 44f;
 
-    // 저주에 걸린 별이 맴도는 빠르기
+    // 별이 맴도는 빠르기
     private const float DriftSpeed = 1.3f;
+
+    // 두 별을 잇는 선이 여러 줄일 때 선 사이의 간격
+    private const float LineGap = 16f;
+
+    private const int MovingStage = 5;
 
     // 별빛의 진하기: 가만히 있을 때, 이어진 별, 지금 별에서 이을 수 있는 별
     private const float RestingHalo = 0.16f;
@@ -50,9 +56,16 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         public Vector2Int[] lines;
     }
 
+    [Tooltip("1단계에서 나오는 삼각형")]
+    [SerializeField] private Constellation[] triangles;
+    [Tooltip("2단계에서 나오는 별자리")]
     [SerializeField] private Constellation[] constellations;
-    [Tooltip("별이 많아지는 저주에 걸렸을 때 대신 나오는 별자리")]
+    [Tooltip("3단계와 5단계에서 나오는 아주 큰 별자리")]
     [SerializeField] private Constellation[] largeConstellations;
+    [Tooltip("4단계에서 나오는 별자리. 같은 선을 두 번 넣으면 두 줄로 보이고, 두 번 지나가야 한다")]
+    [SerializeField] private Constellation[] doubleConstellations;
+    [Tooltip("5단계에서 별이 제자리에서 벗어나는 거리")]
+    [SerializeField, Min(0f)] private float driftDistance = 22f;
     [Tooltip("별자리가 놓이는 영역")]
     [SerializeField] private RectTransform sky;
     [Tooltip("별에 닿은 것으로 보는 거리")]
@@ -113,10 +126,16 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     private Constellation constellation;
     private bool[] isDrawn;
     private bool[] isLit;
+    // 두 별을 잇는 선이 여러 줄일 때, 선마다 옆으로 비켜난 거리
+    private float[] lineShifts;
     // 방금 이은 선이 번쩍이는 정도 (1에서 0으로)
     private float[] flashes;
     private int drawnCount;
     private int current = -1;
+    // 축복을 받아 손을 뗀 채 이어서 그리기를 기다리는지 여부
+    private bool isResting;
+    // 축복을 받았을 때 알려 줄 다음 별. 없으면 -1.
+    private int guided = -1;
     private Vector2 lastPointer;
     private float wrongLeft;
     private bool isSolved;
@@ -155,13 +174,20 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         isSolved = false;
         wordText.alpha = 0f;
 
-        Constellation[] choices = Debuffs.Has(DebuffKind.MoreStars) ? largeConstellations : constellations;
+        Constellation[] choices = Stage switch
+        {
+            1 => triangles,
+            2 => constellations,
+            4 => doubleConstellations,
+            _ => largeConstellations,
+        };
         constellation = choices[Random.Range(0, choices.Length)];
         nameText.text = constellation.name;
         nameText.alpha = 1f;
         isDrawn = new bool[constellation.lines.Length];
         flashes = new float[constellation.lines.Length];
         isLit = new bool[constellation.stars.Length];
+        lineShifts = Enumerable.Range(0, constellation.lines.Length).Select(ShiftOf).ToArray();
         foreach (Vector2Int line in constellation.lines)
         {
             Spawn(lineTemplate, lines);
@@ -200,16 +226,25 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
             return;
         }
 
+        if (isResting && star == current)
+        {
+            isResting = false;
+            lastPointer = pointer;
+            MoveCursor(pointer);
+            return;
+        }
+
         ResetDrawing();
         current = star;
         lastPointer = pointer;
         Light(star);
+        FindGuide();
         MoveCursor(pointer);
     }
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (!IsLeft(eventData) || GameClock.IsPaused || current < 0)
+        if (!IsLeft(eventData) || GameClock.IsPaused || current < 0 || isResting)
         {
             return;
         }
@@ -233,10 +268,17 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
     public void OnPointerUp(PointerEventData eventData)
     {
-        if (current >= 0 && IsLeft(eventData))
+        if (current < 0 || isResting || !IsLeft(eventData))
         {
-            Fail();
+            return;
         }
+        if (Blessings.Has(BlessingKind.KeepDrawing))
+        {
+            isResting = true;
+            cursorLine.gameObject.SetActive(false);
+            return;
+        }
+        Fail();
     }
 
     private int FindStar(Vector2 pointer)
@@ -290,6 +332,16 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         {
             Fail();
         }
+        else
+        {
+            FindGuide();
+        }
+    }
+
+    // 별이 많으면 길을 찾는 데 오래 걸리므로, 별을 이을 때마다 한 번만 찾는다.
+    private void FindGuide()
+    {
+        guided = Blessings.Has(BlessingKind.StarGuide) ? FindNextStar(current, (bool[])isDrawn.Clone(), drawnCount) : -1;
     }
 
     private bool HasNextLine()
@@ -331,6 +383,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     private void ResetDrawing()
     {
         current = -1;
+        isResting = false;
         drawnCount = 0;
         wrongLeft = 0f;
         cursorLine.gameObject.SetActive(false);
@@ -375,7 +428,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         }
     }
 
-    // 별과 선을 제자리에 놓는다. 별이 움직이는 저주에 걸리면 자리가 계속 바뀐다.
+    // 별과 선을 제자리에 놓는다. 별이 움직이는 단계에서는 자리가 계속 바뀐다.
     private void Place()
     {
         for (int i = 0; i < stars.Count; i++)
@@ -386,20 +439,45 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         {
             Vector2 from = StarPosition(constellation.lines[i].x);
             Vector2 to = StarPosition(constellation.lines[i].y);
+            Vector2 shift = Vector2.Perpendicular((to - from).normalized) * lineShifts[i];
+            from += shift;
+            to += shift;
             Stretch(lines[i], from, to, LineWidth);
             Stretch(lineGlows[i], from, to, lineGlows[i].rectTransform.sizeDelta.y);
         }
-        if (current >= 0)
+        if (current >= 0 && !isResting)
         {
             MoveCursor(lastPointer);
         }
     }
 
+    // 같은 두 별을 잇는 선끼리 겹치지 않도록 나란히 벌려 놓는다.
+    private float ShiftOf(int line)
+    {
+        Vector2Int ends = constellation.lines[line];
+        var twins = new List<int>();
+        for (int i = 0; i < constellation.lines.Length; i++)
+        {
+            Vector2Int each = constellation.lines[i];
+            if (each == ends || each.x == ends.y && each.y == ends.x)
+            {
+                twins.Add(i);
+            }
+        }
+        float shift = (twins.IndexOf(line) - (twins.Count - 1) * 0.5f) * LineGap;
+        // 거꾸로 적은 선은 옆 방향도 뒤집힌다.
+        return ends.x < ends.y ? shift : -shift;
+    }
+
     // 지금 별에서 이을 수 있는 별은 크게 숨 쉬듯 빛나, 다음에 갈 곳을 알려 준다.
     private void RefreshHalo(int star, float twinkle)
     {
-        // 튜토리얼에서는 처음 누를 별도 알려 준다.
-        bool isNext = current >= 0 ? CanReach(star) : IsLearning && wrongLeft <= 0f && CanStart(star);
+        // 튜토리얼에서는 처음 누를 별도 알려 준다. 축복을 받으면 그뿐 아니라 끝까지 이을 수 있는 길만 알려 준다.
+        bool isGuiding = Blessings.Has(BlessingKind.StarGuide);
+        bool isNext = current < 0 ? (IsLearning || isGuiding) && wrongLeft <= 0f && CanStart(star)
+            : isResting ? star == current
+            : isGuiding ? star == guided
+            : CanReach(star);
         float alpha = isNext ? NextHalo : isLit[star] ? LitHalo : RestingHalo;
         Color color = isLit[star] || isNext ? drawnColor : Color.white;
         // 튜토리얼에서 시간이 멈춰도 빛은 마저 바뀐다.
@@ -526,12 +604,12 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         }
     }
 
-    // 저주의 세기는 별이 제자리에서 벗어나는 거리다. 별마다 다르게 천천히 맴돈다.
+    // 별이 움직이는 단계에서는 별마다 다르게 천천히 맴돈다.
     private Vector2 StarPosition(int star)
     {
         float time = Time.time * DriftSpeed;
         var drift = new Vector2(Mathf.Sin(time + star * 2.4f), Mathf.Cos(time * 0.8f + star * 1.7f));
-        return ToSky(constellation.stars[star]) + drift * Debuffs.Amount(DebuffKind.DriftingStars, 0f);
+        return ToSky(constellation.stars[star]) + drift * (Stage == MovingStage ? driftDistance : 0f);
     }
 
     private Vector2 ToSky(Vector2 normalized) => Vector2.Scale(normalized, sky.rect.size * 0.5f);

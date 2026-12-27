@@ -25,7 +25,7 @@ public class TimeBar : MonoBehaviour
     [Tooltip("시간이 얼마 없을 때 바늘이 떨리는 각도")]
     [SerializeField, Min(0f)] private float trembleAngle = 1.8f;
 
-    // 저주까지 셈한, 이번 손님의 제한 시간
+    // 축복까지 셈한, 이번 손님의 제한 시간
     private float limit;
 
     // 튜토리얼 손님은 이만큼 남으면 더 줄어들지 않는다.
@@ -75,7 +75,7 @@ public class TimeBar : MonoBehaviour
     private void OnTargetChanged(Target target)
     {
         gameObject.SetActive(target != null);
-        limit = timeLimit * Debuffs.Amount(DebuffKind.ShortTime, 1f);
+        limit = timeLimit * Blessings.Amount(BlessingKind.LongTime, 1f);
         Remaining = target != null ? limit : 0f;
         Refresh();
     }

@@ -76,8 +76,8 @@ public class PauseMenu : MonoBehaviour
         }
     }
 
-    // 화면이 어두워지는 동안에도 게임은 멈춰 있어야 한다.
-    private void Leave(string sceneName)
+    /// <summary>멈춘 채 다른 씬으로 간다. 화면이 어두워지는 동안에도 게임은 멈춰 있어야 한다.</summary>
+    public void Leave(string sceneName)
     {
         isLeaving = true;
         SceneFader.Load(sceneName);

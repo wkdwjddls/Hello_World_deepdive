@@ -83,6 +83,16 @@ public class SentencePuzzle : MonoBehaviour
         return piece;
     }
 
+    // 축복을 받으면 다음에 누를 방울을 알려 준다.
+    private void Update()
+    {
+        bool isGuided = Blessings.Has(BlessingKind.BubbleGuide);
+        foreach (FloatingPiece piece in pieces)
+        {
+            piece.IsHinted = isGuided && piece == NextPiece;
+        }
+    }
+
     private void OnPieceClicked(FloatingPiece piece)
     {
         if (!IsReady || nextIndex >= answer.Count)

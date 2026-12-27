@@ -1,9 +1,10 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
 /// <summary>
-/// 손님 한 명에게 답할 때마다 흐려진 게임 화면 위에 타로카드 세 장을 펼친다. 한 장을 고르면 그 저주가 다음 손님부터 판이 끝날 때까지 이어진다.
+/// 손님 한 명에게 답할 때마다 흐려진 게임 화면 위에 타로카드 세 장을 펼친다. 한 장을 고르면 그 축복이 다음 손님부터 판이 끝날 때까지 이어진다.
 /// 고르는 동안에는 게임이 멈추므로 모든 연출은 멈춘 시간과 상관없이 움직인다.
 /// </summary>
 public class TarotDraw : MonoBehaviour
@@ -34,9 +35,12 @@ public class TarotDraw : MonoBehaviour
 
     private TarotCardView chosen;
 
+    /// <summary>나올 수 있는 모든 카드.</summary>
+    public IReadOnlyList<TarotCard> Cards => cards;
+
     private void Awake()
     {
-        Debuffs.Clear();
+        Blessings.Clear();
         window.SetActive(false);
         // 게임이 멈춰 있어도 카드 소리는 들려야 한다.
         audioSource.ignoreListenerPause = true;
@@ -46,10 +50,10 @@ public class TarotDraw : MonoBehaviour
         }
     }
 
-    /// <summary>카드를 펼치고, 한 장을 골라 저주가 걸릴 때까지 기다린다. 남은 카드가 없으면 바로 끝난다.</summary>
+    /// <summary>카드를 펼치고, 한 장을 골라 축복을 받을 때까지 기다린다. 남은 카드가 없으면 바로 끝난다.</summary>
     public IEnumerator Draw()
     {
-        TarotCard[] hand = cards.Where(card => !Debuffs.Active.Contains(card))
+        TarotCard[] hand = cards.Where(card => !Blessings.Active.Contains(card))
             .OrderBy(_ => Random.value)
             .Take(views.Length)
             .ToArray();
@@ -93,7 +97,7 @@ public class TarotDraw : MonoBehaviour
                 view.Discard();
             }
         }
-        Debuffs.Add(chosen.Card);
+        Blessings.Add(chosen.Card);
         yield return Fade(guide, 1f, 0f);
         yield return new WaitForSecondsRealtime(chosenDuration);
 

@@ -1,11 +1,11 @@
 using UnityEngine;
 
-/// <summary>타로카드 한 장. 고르면 다음 손님부터 저주가 걸린다.</summary>
+/// <summary>타로카드 한 장. 고르면 다음 손님부터 축복을 받는다.</summary>
 [CreateAssetMenu(menuName = "Tarot Card")]
 public class TarotCard : ScriptableObject
 {
-    [SerializeField] private DebuffKind kind;
-    [Tooltip("저주의 세기. 뜻은 아래 메모에 있다. 바꾸면 설명의 숫자도 함께 고친다")]
+    [SerializeField] private BlessingKind kind;
+    [Tooltip("축복의 세기. 뜻은 아래 메모에 있다. 바꾸면 설명의 숫자도 함께 고친다")]
     [SerializeField] private float amount = 1f;
     [Tooltip("amount의 뜻 (개발자용 메모)")]
     [SerializeField] private string amountNote;
@@ -20,7 +20,7 @@ public class TarotCard : ScriptableObject
     [SerializeField] private string title;
     [SerializeField, TextArea(2, 3)] private string description;
 
-    public DebuffKind Kind => kind;
+    public BlessingKind Kind => kind;
     public float Amount => amount;
     public string Numeral => numeral;
     public string CardName => cardName;
@@ -28,7 +28,7 @@ public class TarotCard : ScriptableObject
     public Sprite Sign => sign;
     public string SignName => signName;
 
-    /// <summary>카드에 가장 크게 보이는 제목. 걸린 저주를 알려주는 아이콘의 설명에도 쓴다.</summary>
+    /// <summary>카드에 가장 크게 보이는 제목. 받은 축복을 알려주는 아이콘의 설명에도 쓴다.</summary>
     public string Title => title;
     public string Description => description;
 }

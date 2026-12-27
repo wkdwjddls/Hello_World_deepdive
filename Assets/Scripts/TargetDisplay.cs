@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -30,8 +31,13 @@ public class TargetDisplay : MonoBehaviour
     [SerializeField] private TypedText speechText;
 
     private Target[] roster;
+    // 테스트 플레이에서 고른 첫 손님. 고르지 않았으면 null.
+    private Target firstTarget;
     private int nextIndex;
     private string spokenLine;
+
+    /// <summary>등장할 수 있는 모든 손님의 프리팹.</summary>
+    public IReadOnlyList<Target> Guests => onlyTargets.Length > 0 ? onlyTargets : targetPrefabs;
 
     /// <summary>이번 판에 등장하는 손님의 수.</summary>
     public int GuestCount => roster.Length;
@@ -62,9 +68,19 @@ public class TargetDisplay : MonoBehaviour
     private IEnumerator Start()
     {
         Say(null);
-        Target[] guests = onlyTargets.Length > 0 ? onlyTargets : targetPrefabs;
-        roster = isShuffled ? guests.OrderBy(_ => Random.value).ToArray() : guests;
+        roster = isShuffled ? Guests.OrderBy(_ => Random.value).ToArray() : Guests.ToArray();
+        if (firstTarget != null)
+        {
+            roster = roster.Where(each => each != firstTarget).Prepend(firstTarget).ToArray();
+        }
         return ShowNext();
+    }
+
+    /// <summary>테스트용. 이 손님부터 튜토리얼 없이 시작한다. 첫 손님이 등장하기 전에 부른다.</summary>
+    public void StartWith(Target prefab)
+    {
+        firstTarget = prefab;
+        startsWithTutorial = false;
     }
 
     /// <summary>지금 손님을 내보내고 다음 손님을 등장시킨다. 남은 손님이 없으면 Current가 null인 채로 끝난다.</summary>

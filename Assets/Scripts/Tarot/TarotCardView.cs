@@ -19,7 +19,7 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
     private const float PresentScale = 1.12f;
     private const float FloatHeight = 6f;
     private const float FloatSpeed = 1.5f;
-    // 저주가 걸릴 때 빛이 깜빡이는 빠르기
+    // 축복을 받을 때 빛이 깜빡이는 빠르기
     private const float PresentPulse = 4f;
     // 금박에 빛이 스치는 시간과, 마우스를 올려 둔 동안 다시 스치기까지의 시간(초)
     private const float SweepDuration = 0.9f;
@@ -35,7 +35,7 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
     [SerializeField] private Image glow;
     [Tooltip("마우스를 올렸을 때의 빛")]
     [SerializeField] private Color hoverGlow = Color.yellow;
-    [Tooltip("골라서 저주가 걸릴 때의 빛")]
+    [Tooltip("골라서 축복을 받을 때의 빛")]
     [SerializeField] private Color presentGlow = Color.magenta;
     [Tooltip("UI/CardFoil 셰이더를 쓰는 금박 그림들. 빛줄기가 함께 스친다")]
     [SerializeField] private Image[] foils;
@@ -109,7 +109,7 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
         StartCoroutine(DealRoutine());
     }
 
-    /// <summary>고른 카드. 화면 가운데로 나와 저주의 빛을 낸다.</summary>
+    /// <summary>고른 카드. 화면 가운데로 나와 축복의 빛을 낸다.</summary>
     public void Present()
     {
         isPresented = true;

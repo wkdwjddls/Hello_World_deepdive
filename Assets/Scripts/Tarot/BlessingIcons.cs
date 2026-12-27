@@ -1,20 +1,20 @@
 using UnityEngine;
 
-/// <summary>지금 걸려 있는 저주를 작은 카드로 보여준다. 마우스를 올리면 내용을 알려준다.</summary>
-public class DebuffIcons : MonoBehaviour
+/// <summary>지금 받은 축복을 작은 카드로 보여준다. 마우스를 올리면 내용을 알려준다.</summary>
+public class BlessingIcons : MonoBehaviour
 {
     [Tooltip("복제해서 사용할 카드 (비활성 상태로 둔다)")]
-    [SerializeField] private DebuffIcon template;
+    [SerializeField] private BlessingIcon template;
 
     private void Awake()
     {
-        Debuffs.Changed += Refresh;
+        Blessings.Changed += Refresh;
         Refresh();
     }
 
     private void OnDestroy()
     {
-        Debuffs.Changed -= Refresh;
+        Blessings.Changed -= Refresh;
     }
 
     private void Refresh()
@@ -26,9 +26,9 @@ public class DebuffIcons : MonoBehaviour
                 Destroy(child.gameObject);
             }
         }
-        foreach (TarotCard card in Debuffs.Active)
+        foreach (TarotCard card in Blessings.Active)
         {
-            DebuffIcon icon = Instantiate(template, transform);
+            BlessingIcon icon = Instantiate(template, transform);
             icon.gameObject.SetActive(true);
             icon.Show(card);
         }

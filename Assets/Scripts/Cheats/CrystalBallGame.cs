@@ -7,9 +7,9 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// 구슬 컨닝. 수정 구슬을 문질러 안개를 걷으면, 단어가 자음과 모음으로 흩어져 떠다니고 그 사이에 알파벳이 섞여 있다.
-/// 가끔은 낱개 알파벳 대신 영어 단어 하나가 가운데에 떠 있어 앞 글자부터 쳐야 한다. 틀린 키를 누르면 손님이 의심한다.
-/// 알파벳과 같은 키를 눌러 모두 없애고 안개를 걷으면, 자음과 모음이 모여 단어가 된다.
+/// 구슬 컨닝. 수정 구슬을 문질러 안개를 걷으면, 단어가 자음과 모음으로 흩어져 떠다니고 그 사이에 방해하는 글자가 섞여 있다.
+/// 1단계는 알파벳 하나, 2단계는 같은 알파벳 여러 개, 3단계는 서로 다른 알파벳(가끔은 앞 글자부터 쳐야 하는 영어 단어), 4단계는 알파벳과 숫자, 5단계는 답이 한 자리인 덧셈과 뺄셈이다.
+/// 글자와 같은 키(식은 답)를 눌러 모두 없애고 안개를 걷으면, 자음과 모음이 모여 단어가 된다. 틀린 키를 누르면 손님이 의심한다.
 /// </summary>
 public class CrystalBallGame : CheatGame, IDragHandler
 {
@@ -38,8 +38,14 @@ public class CrystalBallGame : CheatGame, IDragHandler
     private const float WordWander = 18f;
     private const float WordWanderSpeed = 0.35f;
 
-    // 단어가 잘 읽히도록 다른 글자가 더 멀리 비켜나는 거리
+    // 단어와 식이 잘 읽히도록 다른 글자가 더 멀리 비켜나는 거리
     private const float WordMargin = 16f;
+    private const float SumMargin = 62f;
+
+    private const int SameLettersStage = 2;
+    private const int MixedLettersStage = 3;
+    private const int DigitsStage = 4;
+    private const int SumStage = 5;
 
     // 글자를 고르게 흩어 놓는 각도 (황금각)
     private const float SpreadAngle = 137.5f;
@@ -66,9 +72,17 @@ public class CrystalBallGame : CheatGame, IDragHandler
     [SerializeField] private DriftingLetter letterTemplate;
     [Tooltip("섞일 수 있는 알파벳 (대문자). ㅇ을 닮은 O, ㄴ을 닮은 L처럼 한글 자모와 헷갈리는 것은 넣지 않는다")]
     [SerializeField] private string intruders = "GKMNPRSW";
-    [Tooltip("한 번에 섞이는 알파벳의 수. 서로 다른 것만 나온다")]
+    [Tooltip("같은 알파벳이 여러 개 나오는 단계(2단계)에서의 수")]
+    [SerializeField, Min(1)] private int sameLetterCount = 4;
+    [Tooltip("서로 다른 알파벳이 나오는 단계(3단계)에서의 수")]
     [SerializeField, Min(0)] private int intruderCount = 5;
-    [Tooltip("낱개 알파벳 대신 영어 단어 하나가 나올 확률 (0.3 = 30%)")]
+    [Tooltip("섞일 수 있는 숫자. ㅇ을 닮은 0, ㅣ를 닮은 1, ㄱ을 닮은 7은 넣지 않는다")]
+    [SerializeField] private string digits = "2345689";
+    [Tooltip("알파벳과 숫자가 섞이는 단계(4단계)에서 각각의 수")]
+    [SerializeField, Min(1)] private int mixedCount = 3;
+    [Tooltip("덧셈과 뺄셈이 나오는 단계(5단계)에서 풀어야 하는 식의 수")]
+    [SerializeField, Min(1)] private int sumCount = 3;
+    [Tooltip("3단계에서 낱개 알파벳 대신 영어 단어 하나가 나올 확률 (0.3 = 30%)")]
     [SerializeField, Range(0f, 1f)] private float wordChance = 0.3f;
     [Tooltip("나올 수 있는 영어 단어 (대문자 A~Z만). 한글 자모와 헷갈리는 알파벳이 든 단어는 넣지 않는다")]
     [SerializeField] private string[] englishWords = { "WAND", "DWARF", "GUARD", "SWARM", "SPARK", "KARMA", "SWAMP", "DAWN", "DUSK", "MAGMA" };
@@ -88,6 +102,8 @@ public class CrystalBallGame : CheatGame, IDragHandler
     [SerializeField] private TMP_Text keyHintText;
     [SerializeField] private string letterHint = "알파벳과 같은 키를 눌러 없애세요";
     [SerializeField] private string wordHint = "단어를 앞 글자부터 차례로 치세요";
+    [SerializeField] private string digitHint = "같은 글자의 키를 눌러 없애세요";
+    [SerializeField] private string sumHint = "식의 답을 숫자 키로 누르세요";
 
     [Header("단어")]
     [SerializeField] private TMP_Text wordText;
@@ -104,6 +120,8 @@ public class CrystalBallGame : CheatGame, IDragHandler
     // 영어 단어가 나왔는지 여부. 이때 aliens에는 아직 치지 않은 글자가 순서대로 들어 있다.
     private bool isWord;
     private int wordLength;
+    // 아직 나오지 않은 식의 수. 식은 하나씩 가운데에 떠오른다.
+    private int sumsLeft;
     private float wordPhase;
     private FogMask mask;
     private float rubbed;
@@ -134,7 +152,12 @@ public class CrystalBallGame : CheatGame, IDragHandler
         }
     }
 
+    protected override int Goal => sumCount;
+
     protected override Vector3 Center => ball.position;
+
+    // 방해하는 글자가 흩어지지 않고 가운데에 떠 있는지 여부
+    private bool IsHeld => isWord || Stage == SumStage;
 
     private FogMask Mask => mask ??= new FogMask();
     private float Radius => ball.rect.width * 0.5f;
@@ -159,17 +182,62 @@ public class CrystalBallGame : CheatGame, IDragHandler
         fog.texture = Mask.Texture;
         SetFogAlpha(1f);
 
-        isWord = englishWords.Length > 0 && Random.value < wordChance;
-        keyHintText.text = isWord ? wordHint : letterHint;
+        isWord = Stage == MixedLettersStage && englishWords.Length > 0 && Random.value < wordChance;
+        sumsLeft = Stage == SumStage ? sumCount : 0;
+        keyHintText.text = isWord ? wordHint : Stage switch
+        {
+            DigitsStage => digitHint,
+            SumStage => sumHint,
+            _ => letterHint,
+        };
         if (isWord)
         {
             SpellWord(englishWords[Random.Range(0, englishWords.Length)]);
         }
+        else if (Stage == SumStage)
+        {
+            Clear(aliens);
+            ShowSum();
+        }
         else
         {
-            Scatter(aliens, intruders.OrderBy(_ => Random.value).Take(intruderCount).ToArray());
+            Scatter(aliens, PickIntruders());
         }
         Refresh();
+    }
+
+    private char[] PickIntruders()
+    {
+        return Stage switch
+        {
+            SameLettersStage => Enumerable.Repeat(Pick(intruders, 1)[0], sameLetterCount).ToArray(),
+            MixedLettersStage => Pick(intruders, intruderCount),
+            DigitsStage => Pick(intruders, mixedCount).Concat(Pick(digits, mixedCount)).ToArray(),
+            _ => Pick(intruders, 1),
+        };
+    }
+
+    // 서로 다른 글자를 count개 고른다.
+    private static char[] Pick(string letters, int count) => letters.OrderBy(_ => Random.value).Take(count).ToArray();
+
+    // 답이 0부터 9까지인 덧셈이나 뺄셈 하나를 가운데에 띄운다.
+    private void ShowSum()
+    {
+        sumsLeft--;
+        int left = Random.Range(1, 10);
+        int right = Random.Range(1, 10);
+        bool isPlus = left + right <= 9 && (left == right || Random.value < 0.5f);
+        if (!isPlus && left < right)
+        {
+            (left, right) = (right, left);
+        }
+        int answer = isPlus ? left + right : left - right;
+        wordLength = 1;
+        wordPhase = Random.value * 100f;
+        DriftingLetter sum = CreateLetter((char)('0' + answer), Vector2.zero, $"{left} {(isPlus ? '+' : '-')} {right}");
+        sum.Hold();
+        aliens.Add(sum);
+        MoveWord();
     }
 
     protected override void OnPieceChanged()
@@ -207,11 +275,11 @@ public class CrystalBallGame : CheatGame, IDragHandler
         MoveWord();
     }
 
-    private DriftingLetter CreateLetter(char character, Vector2 position)
+    private DriftingLetter CreateLetter(char character, Vector2 position, string shown = null)
     {
         DriftingLetter letter = Instantiate(letterTemplate, letterTemplate.transform.parent);
         letter.gameObject.SetActive(true);
-        letter.Launch(character, position, Radius * driftArea);
+        letter.Launch(character, position, Radius * driftArea, shown);
         return letter;
     }
 
@@ -285,7 +353,7 @@ public class CrystalBallGame : CheatGame, IDragHandler
         }
         else if (IsPlaying && !GameClock.IsPaused)
         {
-            if (isWord)
+            if (IsHeld)
             {
                 MoveWord();
             }
@@ -304,15 +372,16 @@ public class CrystalBallGame : CheatGame, IDragHandler
 
     private void Separate()
     {
-        // 영어 단어의 글자는 밀려나지 않고, 다른 글자만 비켜난다.
+        // 가운데에 뜬 단어와 식은 밀려나지 않고, 다른 글자만 비켜난다.
         DriftingLetter[] letters = jamo.Concat(aliens).ToArray();
-        int free = isWord ? jamo.Count : letters.Length;
+        int free = IsHeld ? jamo.Count : letters.Length;
+        float margin = isWord ? WordMargin : SumMargin;
         for (int i = 0; i < free; i++)
         {
             for (int j = i + 1; j < letters.Length; j++)
             {
                 Vector2 way = letters[j].Position - letters[i].Position;
-                float overlap = spacing + (j < free ? 0f : WordMargin) - way.magnitude;
+                float overlap = spacing + (j < free ? 0f : margin) - way.magnitude;
                 if (overlap > 0f)
                 {
                     Vector2 push = way.normalized * (overlap * 0.5f * PushSpeed * Time.deltaTime);
@@ -341,7 +410,14 @@ public class CrystalBallGame : CheatGame, IDragHandler
         {
             if (keyboard[key].wasPressedThisFrame)
             {
-                isWrong |= !TryType((char)('A' + (key - Key.A)));
+                isWrong |= !TryType(ToCharacter(key));
+            }
+        }
+        for (Key key = Key.Numpad0; key <= Key.Numpad9; key++)
+        {
+            if (keyboard[key].wasPressedThisFrame)
+            {
+                isWrong |= !TryType(ToCharacter(key));
             }
         }
         if (isWrong)
@@ -350,10 +426,28 @@ public class CrystalBallGame : CheatGame, IDragHandler
         }
     }
 
+    // 알파벳이나 숫자가 아니면 아무 글자와도 맞지 않는 값을 준다.
+    private static char ToCharacter(Key key)
+    {
+        return key switch
+        {
+            >= Key.A and <= Key.Z => (char)('A' + (key - Key.A)),
+            >= Key.Digit1 and <= Key.Digit9 => (char)('1' + (key - Key.Digit1)),
+            >= Key.Numpad0 and <= Key.Numpad9 => (char)('0' + (key - Key.Numpad0)),
+            Key.Digit0 => '0',
+            _ => default,
+        };
+    }
+
     // 틀린 글자를 쳤으면 false. 안개에 가려 아직 알아볼 수 없는 글자를 친 것은 없던 일로 한다.
     private bool TryType(char character)
     {
-        DriftingLetter letter = aliens.Find(each => each.Letter == character);
+        // 같은 글자가 여러 개면 안개가 걷혀 보이는 것부터 없앤다.
+        DriftingLetter letter = aliens.Find(each => each.Letter == character && IsVisible(each));
+        if (letter == null)
+        {
+            letter = aliens.Find(each => each.Letter == character);
+        }
         if (letter == null)
         {
             return false;
@@ -387,6 +481,10 @@ public class CrystalBallGame : CheatGame, IDragHandler
         particles.Emit(letter.transform.position, eraseBurst);
         PlaySound(eraseSound);
         spring.Punch(0.6f);
+        if (sumsLeft > 0)
+        {
+            ShowSum();
+        }
     }
 
     // 자음과 모음이 자기 글자가 놓일 자리로 모여든다.

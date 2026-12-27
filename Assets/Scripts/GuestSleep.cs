@@ -55,7 +55,7 @@ public class GuestSleep : MonoBehaviour
 
         desk.SetGuestSleepy(false);
         gaze.Doze(GuestGaze.State.Sleeping);
-        yield return new WaitForSeconds(sleepDuration * Debuffs.Amount(DebuffKind.LightSleep, 1f));
+        yield return new WaitForSeconds(sleepDuration * Blessings.Amount(BlessingKind.DeepSleep, 1f));
 
         isAffected = false;
         gaze.Wake();

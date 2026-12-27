@@ -109,7 +109,7 @@ public class CatVisit : MonoBehaviour
         DistractGuest();
 
         yield return Move(1f);
-        yield return new WaitForSeconds(stayDuration);
+        yield return new WaitForSeconds(stayDuration * Blessings.Amount(BlessingKind.LoyalCat, 1f));
         yield return Move(0f);
 
         IsHere = false;

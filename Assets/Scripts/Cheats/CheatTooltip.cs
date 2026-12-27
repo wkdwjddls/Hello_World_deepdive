@@ -10,7 +10,7 @@ public class CheatTooltip : MonoBehaviour,
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        tooltip.Show($"{game.Title}\n<size=80%>{game.Hint}</size>", eventData.position, eventData.enterEventCamera);
+        tooltip.Show($"{game.Title} <size=80%>{game.Stage}단계</size>\n<size=80%>{game.Hint}</size>", eventData.position, eventData.enterEventCamera);
     }
 
     public void OnPointerMove(PointerEventData eventData)

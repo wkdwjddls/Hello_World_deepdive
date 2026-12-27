@@ -112,11 +112,9 @@ public class BookGame : CheatGame, IScrollHandler
         }
     }
 
-    private int PageCount => pageCount + Mathf.RoundToInt(Debuffs.Amount(DebuffKind.MorePages, 0f));
+    private int PageCount => pageCount - Mathf.RoundToInt(Blessings.Amount(BlessingKind.FewerPages, 0f));
     private int LastSpread => PageCount / PagesPerSpread - 1;
-
-    // 글자의 진하기 (1이면 또렷하다)
-    private static float Clarity => Debuffs.Amount(DebuffKind.FaintText, 1f);
+    private int PhraseCount => phraseCount + Mathf.RoundToInt(Blessings.Amount(BlessingKind.ExtraPhrase, 0f));
 
     private void Awake()
     {
@@ -146,7 +144,7 @@ public class BookGame : CheatGame, IScrollHandler
         // 책을 펼치자마자 보이지 않도록 첫 두 쪽은 피한다.
         phrases = Enumerable.Range(PagesPerSpread, PageCount - PagesPerSpread)
             .OrderBy(_ => Random.value)
-            .Take(phraseCount)
+            .Take(PhraseCount)
             .Select(CreatePhrase)
             .ToArray();
         ShowSpread();
@@ -187,7 +185,6 @@ public class BookGame : CheatGame, IScrollHandler
 
         isFlipping = true;
         hasFlipped = true;
-        SetClarity(sheetScript);
         ShowPage(leavingSide);
         RefreshButtons();
         spring.Punch(0.5f);
@@ -231,13 +228,12 @@ public class BookGame : CheatGame, IScrollHandler
     {
         int page = PageAt(side);
         pages[side].sprite = ScriptOf(page).sprite;
-        SetClarity(pages[side]);
         pageNumbers[side].text = (page + 1).ToString();
 
         Phrase phrase = FindPhrase(side);
         if (phrase != null && !phrase.isTaken)
         {
-            phraseViews[side].Show(pages[side].sprite, phrase.area, Clarity);
+            phraseViews[side].Show(pages[side].sprite, phrase.area);
         }
         else
         {
@@ -261,15 +257,7 @@ public class BookGame : CheatGame, IScrollHandler
         foreach (Image script in pages.Append(sheetScript))
         {
             script.color = ink;
-            SetClarity(script);
         }
-    }
-
-    private static void SetClarity(Image script)
-    {
-        Color color = script.color;
-        color.a = Clarity;
-        script.color = color;
     }
 
     private int PageAt(int side) => spread * PagesPerSpread + side;

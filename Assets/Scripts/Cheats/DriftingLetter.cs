@@ -35,16 +35,18 @@ public class DriftingLetter : MonoBehaviour
     private Vector2 goal;
     private Color color;
 
+    /// <summary>이 글자를 없애는 키의 글자.</summary>
     public char Letter { get; private set; }
     public Vector2 Position => rect.anchoredPosition;
 
     /// <summary>아무 방향으로 떠다니기 시작한다.</summary>
     /// <param name="area">부모의 가운데에서 글자가 벗어날 수 없는 거리.</param>
-    public void Launch(char letter, Vector2 position, float area)
+    /// <param name="shown">letter 대신 보여줄 글. 비워 두면 letter를 그대로 보여준다.</param>
+    public void Launch(char letter, Vector2 position, float area, string shown = null)
     {
         rect = (RectTransform)transform;
         Letter = letter;
-        label.text = letter.ToString();
+        label.text = shown ?? letter.ToString();
         color = label.color;
         radius = area;
         phase = Random.value * 10f;

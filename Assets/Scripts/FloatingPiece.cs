@@ -16,6 +16,9 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     private const float WobbleAmount = 0.035f;
     private const float HoverScale = 1.12f;
     private const float ReadyPulse = 0.04f;
+    // 다음에 누를 방울임을 알려 줄 때 두근거리는 정도와 금빛으로 물드는 정도
+    private const float HintPulse = 0.1f;
+    private const float HintGold = 0.75f;
     private const float CheerDuration = 0.45f;
     private const float CheerHeight = 45f;
 
@@ -102,6 +105,9 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     /// <summary>지금 누를 수 있는지 여부. 문장에 놓이면 더는 누를 수 없다.</summary>
     public bool IsClickable => frame.raycastTarget;
 
+    /// <summary>다음에 누를 방울임을 금빛으로 알려 줄지 여부.</summary>
+    public bool IsHinted { get; set; }
+
     public event Action<FloatingPiece> Clicked;
 
     /// <summary>글자와 색을 정하고 숨어서 기다린다. Rise()를 부르면 나타난다.</summary>
@@ -129,8 +135,7 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
         outside = rect.anchoredPosition - spot;
         // 가로나 세로로만 움직이면 단조로우므로 대각선에 가깝게 띄운다.
         float angle = (Random.Range(0, 4) * 90f + Random.Range(25f, 65f)) * Mathf.Deg2Rad;
-        velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(speedRange.x, speedRange.y)
-            * Debuffs.Amount(DebuffKind.FastBubbles, 1f);
+        velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(speedRange.x, speedRange.y);
         // 책상에서 떠오르므로 처음에는 위로 간다.
         velocity.y = Mathf.Abs(velocity.y);
         film.SetFloat(PhaseId, phase);
@@ -243,7 +248,7 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
         bool isReady = frame.raycastTarget;
         float goalScale = isReady && isHovered ? HoverScale : 1f;
         scale = Mathf.Lerp(scale, goalScale, 1f - Mathf.Exp(-ScaleSharpness * Time.deltaTime));
-        float pulse = isReady ? Mathf.Sin(Time.time * 5f + phase) * ReadyPulse : 0f;
+        float pulse = isReady ? Mathf.Sin(Time.time * 5f + phase) * (IsHinted ? HintPulse : ReadyPulse) : 0f;
 
         // 물방울처럼 가로세로로 번갈아 늘어난다.
         float wobble = Mathf.Sin(Time.time * 3.2f + phase) * WobbleAmount;
@@ -313,10 +318,10 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
         }
         else if (isReady)
         {
-            goal = isHovered ? 1.4f : 0.7f + 0.2f * Mathf.Sin(Time.time * 5f + phase);
+            goal = isHovered || IsHinted ? 1.4f : 0.7f + 0.2f * Mathf.Sin(Time.time * 5f + phase);
         }
         glow = Mathf.Lerp(glow, goal, 1f - Mathf.Exp(-GlowSharpness * Time.deltaTime));
-        gold = Mathf.Lerp(gold, isSettled ? 1f : 0f, 1f - Mathf.Exp(-GoldSharpness * Time.deltaTime));
+        gold = Mathf.Lerp(gold, isSettled ? 1f : isReady && IsHinted ? HintGold : 0f, 1f - Mathf.Exp(-GoldSharpness * Time.deltaTime));
         film.SetFloat(GlowId, Mathf.Max(glow, wrongness * 1.5f));
         film.SetColor(GlowColorId, Color.Lerp(glowColor, wrongColor, wrongness));
         film.SetFloat(GoldId, gold);

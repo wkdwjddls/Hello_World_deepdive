@@ -93,8 +93,8 @@ public class GuestTalk : MonoBehaviour
     /// <summary>컨닝 중의 실수나 긴 침묵으로 손님을 놀라게 했을 때 호출된다.</summary>
     public event Action Startled;
 
-    // 저주에 걸리면 손님이 침묵을 덜 참는다.
-    private static float Patience => Debuffs.Amount(DebuffKind.Impatient, 1f);
+    // 축복을 받으면 손님이 침묵을 더 오래 참는다.
+    private static float Patience => Blessings.Amount(BlessingKind.Patient, 1f);
     private bool HasTopic => target != null && target.Topics.Count > 0;
     /// <summary>지금 말을 걸 수 있는지 여부. 이 동안 말을 걸지 않으면 침묵이 길어진다.</summary>
     public bool CanTalk => HasTopic && !isTalking && !menu.IsOpen && !judge.IsReacting && !gaze.IsOccupied;
@@ -210,7 +210,7 @@ public class GuestTalk : MonoBehaviour
             return;
         }
 
-        suspicion.Add(missPenalty * Debuffs.Amount(DebuffKind.HarshSlip, 1f));
+        suspicion.Add(missPenalty * Blessings.Amount(BlessingKind.SoftSlip, 1f));
         Interrupt();
         Startled?.Invoke();
         gaze.Resume();

@@ -9,9 +9,6 @@ public class CatFood : MonoBehaviour
     [Tooltip("다시 쓸 수 있을 때까지의 시간(초). 먹이를 쓴 순간부터 잰다")]
     [SerializeField, Min(0f)] private float cooldown = 40f;
 
-    [Tooltip("여러 번 줘야 할 때, 한 번 먹인 뒤 다시 줄 수 있을 때까지의 시간(초)")]
-    [SerializeField, Min(0f)] private float refillDuration = 1.2f;
-
     [Header("모습")]
     [SerializeField] private Sprite fullSprite;
     [SerializeField] private Sprite emptySprite;
@@ -37,10 +34,6 @@ public class CatFood : MonoBehaviour
     [SerializeField] private ParticleStyle crumbs;
 
     private float timeLeft;
-    private int fedCount;
-
-    // 고양이를 부르려면 먹이를 줘야 하는 횟수
-    private static int RequiredCount => Mathf.RoundToInt(Debuffs.Amount(DebuffKind.HungryCat, 1f));
 
     private bool IsReady => timeLeft <= 0f && !visit.IsBusy;
 
@@ -66,7 +59,7 @@ public class CatFood : MonoBehaviour
         {
             return $"의심도가 {Mathf.RoundToInt(requiredSuspicion * 100f)}% 이상일 때 쓸 수 있다";
         }
-        return RequiredCount > 1 ? $"{readyHint} ({fedCount}/{RequiredCount})" : readyHint;
+        return readyHint;
     }
 
     private void Use()
@@ -78,14 +71,6 @@ public class CatFood : MonoBehaviour
 
         motion.Hop();
         particles.Emit(icon.transform.position, crumbs);
-        fedCount++;
-        if (fedCount < RequiredCount)
-        {
-            timeLeft = refillDuration;
-            return;
-        }
-
-        fedCount = 0;
         timeLeft = cooldown;
         visit.Call();
     }

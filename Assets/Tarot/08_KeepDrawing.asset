@@ -10,17 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3ccbbd882e8418786d34dd37f774915c, type: 3}
-  m_Name: 08_MoreStars
+  m_Name: 08_KeepDrawing
   m_EditorClassIdentifier: Assembly-CSharp::TarotCard
   kind: 7
   amount: 1
-  amountNote: "\uC4F0\uC9C0 \uC54A\uB294\uB2E4. \uBCC4\uC790\uB9AC\uB294 TelescopeGame\uC758
-    Large Constellations"
+  amountNote: "\uC4F0\uC9C0 \uC54A\uC74C"
   numeral: XVII
-  cardName: "\uC3DF\uC544\uC9C0\uB294 \uC740\uD558\uC218"
+  cardName: "\uB04A\uAE30\uC9C0 \uC54A\uB294 \uBCC4\uBE5B"
   art: {fileID: 21300000, guid: cfab45c3e8a10544886e73362376185e, type: 3}
   sign: {fileID: 21300000, guid: 8a6056f0706ec7d419f9c03c6ad54608, type: 3}
   signName: "\uBB3C\uBCD1\uC790\uB9AC"
   title: "\uBCC4\uC774 \uBE5B\uB098\uB294 \uBC24"
-  description: "\uBC24\uD558\uB298\uC758 \uBCC4\uC790\uB9AC\uC5D0 \n\uBCC4\uC774
-    \uB354\uB354\uC6B1 \uB9CE\uC544\uC9C4\uB2E4"
+  description: "\uBCC4\uC790\uB9AC\uB97C \uADF8\uB9AC\uB2E4 \uC190\uC744 \uB5BC\uB3C4\n\uC774\uC5B4\uC11C \uADF8\uB9B4 \uC218 \uC788\uB2E4"

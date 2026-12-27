@@ -10,16 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3ccbbd882e8418786d34dd37f774915c, type: 3}
-  m_Name: 07_FaintText
+  m_Name: 07_ExtraPhrase
   m_EditorClassIdentifier: Assembly-CSharp::TarotCard
   kind: 6
-  amount: 0.5
-  amountNote: "\uAE00\uC790\uC758 \uC9C4\uD558\uAE30 (1 = \uB610\uB837\uD568)"
+  amount: 1
+  amountNote: "\uB354 \uB098\uD0C0\uB098\uB294 \uAE00\uADC0\uC758 \uC218"
   numeral: IX
-  cardName: "\uBE5B\uBC14\uB79C \uC789\uD06C"
+  cardName: "\uBC1D\uD600\uC9C4 \uAE00\uADC0"
   art: {fileID: 21300000, guid: 019364973c1bf2d4da9fce3be2afc378, type: 3}
   sign: {fileID: 21300000, guid: 5eb1c0f23ca23fe4399cc609656c9694, type: 3}
   signName: "\uCC98\uB140\uC790\uB9AC"
   title: "\uC740\uB454\uC790"
-  description: "\uACE0\uC11C\uC758 \uAE00\uC790\uC640\n\uBE5B\uB098\uB294 \uAE00\uADC0\uAC00
-    \uD750\uB824\uC9C4\uB2E4"
+  description: "\uACE0\uC11C\uC5D0 \uBE5B\uB098\uB294 \uAE00\uADC0\uAC00\n\uD558\uB098 \uB354 \uB098\uD0C0\uB09C\uB2E4"

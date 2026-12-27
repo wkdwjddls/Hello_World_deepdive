@@ -33,6 +33,8 @@ public class CheatDesk : MonoBehaviour
     [SerializeField] private GameObject window;
     [Tooltip("물건이 책상에서 눈앞으로 날아오는 연출")]
     [SerializeField] private UiEntrance entrance;
+    [Tooltip("2단계부터, 집은 물건이 몇 단계인지와 달라진 점을 보여준다")]
+    [SerializeField] private StageBanner banner;
     [Tooltip("물건 뒤의 빈 곳. 누르면 물건을 내려놓는다")]
     [SerializeField] private Button closeButton;
     [Tooltip("물건이 눈앞에 있는 동안 숨길 것들")]
@@ -159,6 +161,14 @@ public class CheatDesk : MonoBehaviour
         SageAudio.Open(openGame);
         entrance.Play(cheat.button.transform.position);
         openGame.IsLearning = display.IsTutorial;
+        if (openGame.Stage > 1)
+        {
+            banner.Show(openGame);
+        }
+        else
+        {
+            banner.Hide();
+        }
     }
 
     // 다 풀어서 조각이 나타나는 중에는 놓치지 않도록 내려놓지 않는다.

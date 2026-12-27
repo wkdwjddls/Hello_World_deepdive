@@ -10,17 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3ccbbd882e8418786d34dd37f774915c, type: 3}
-  m_Name: 14_HarshSlip
+  m_Name: 14_SoftSlip
   m_EditorClassIdentifier: Assembly-CSharp::TarotCard
   kind: 13
-  amount: 1.5
-  amountNote: "\uC2E4\uC218\uD560 \uB54C \uC624\uB974\uB294 \uC758\uC2EC\uB3C4\uC758
-    \uBC30\uC728"
+  amount: 0.5
+  amountNote: "\uC2E4\uC218\uD560 \uB54C \uC624\uB974\uB294 \uC758\uC2EC\uB3C4\uC758 \uBC30\uC728"
   numeral: XII
-  cardName: "\uC5CE\uC9C8\uB7EC\uC9C4 \uBB3C"
+  cardName: "\uB108\uADF8\uB7EC\uC6B4 \uAD6C\uC2AC"
   art: {fileID: 21300000, guid: 9bb62a6187a533e4fb841d36109b699d, type: 3}
   sign: {fileID: 21300000, guid: 72fe9b72210bb154196f10b92763193d, type: 3}
   signName: "\uD574\uC655\uC131"
   title: "\uB9E4\uB2EC\uB9B0 \uC0AC\uB78C"
-  description: "\uC2E4\uC218\uD560 \uB54C \uC624\uB974\uB294\n\uC758\uC2EC\uB3C4\uAC00
-    1.5\uBC30\uAC00 \uB41C\uB2E4"
+  description: "\uC2E4\uC218\uD560 \uB54C \uC624\uB974\uB294\n\uC758\uC2EC\uB3C4\uAC00 \uC808\uBC18\uC774 \uB41C\uB2E4"

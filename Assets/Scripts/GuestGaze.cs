@@ -122,7 +122,7 @@ public class GuestGaze : MonoBehaviour
     public IEnumerator LookBack()
     {
         Current = State.Warning;
-        yield return new WaitForSeconds(warningDuration);
+        yield return new WaitForSeconds(warningDuration * Blessings.Amount(BlessingKind.LongWarning, 1f));
         yield return Turn(true);
     }
 

@@ -10,17 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3ccbbd882e8418786d34dd37f774915c, type: 3}
-  m_Name: 03_FastSuspicion
+  m_Name: 03_SlowSuspicion
   m_EditorClassIdentifier: Assembly-CSharp::TarotCard
   kind: 2
-  amount: 1.5
-  amountNote: "\uCEE8\uB2DD\uC744 \uB4E4\uD0AC \uB54C \uC758\uC2EC\uB3C4\uAC00 \uC624\uB974\uB294
-    \uC18D\uB3C4\uC758 \uBC30\uC728"
+  amount: 0.7
+  amountNote: "\uC758\uC2EC\uB3C4\uAC00 \uC624\uB974\uB294 \uBE60\uB974\uAE30\uC758 \uBC30\uC728"
   numeral: XI
-  cardName: "\uB9E4\uC758 \uB208"
+  cardName: "\uB108\uADF8\uB7EC\uC6B4 \uC800\uC6B8"
   art: {fileID: 21300000, guid: 43804403bbb1a4c4aa72ba11257ee6e1, type: 3}
   sign: {fileID: 21300000, guid: 0de75d3d1b6565347a2318dadaf895d1, type: 3}
   signName: "\uCC9C\uCE6D\uC790\uB9AC"
   title: "\uC815\uC758"
-  description: "\uCEE8\uB2DD\uC744 \uB4E4\uD0A4\uBA74 \uC758\uC2EC\uB3C4\uAC00\n50%
-    \uBE60\uB974\uAC8C \uC624\uB978\uB2E4"
+  description: "\uCEE8\uB2DD\uC744 \uB4E4\uCF1C\uB3C4 \uC758\uC2EC\uB3C4\uAC00\n30% \uB290\uB9AC\uAC8C \uC624\uB978\uB2E4"

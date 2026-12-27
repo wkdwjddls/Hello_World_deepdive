@@ -8,10 +8,13 @@ using UnityEngine.EventSystems;
 /// </summary>
 public abstract class CheatGame : MonoBehaviour
 {
+    /// <summary>마지막 단계.</summary>
+    public const int LastStage = 5;
+
     [Tooltip("책상 위 물건에 마우스를 올렸을 때 보여줄 이름")]
     [SerializeField] private string title;
-    [Tooltip("이름 아래에 보여줄 조작 방법")]
-    [SerializeField] private string hint;
+    [Tooltip("1단계부터 차례로, 이름 아래에 보여줄 조작 방법. 물건을 집었을 때도 잠시 보인다. {0}에는 성공해야 하는 횟수가 들어간다")]
+    [SerializeField] private string[] stageHints;
     [Tooltip("여기서 얻은 조각의 방울에 감도는 색. 알파가 클수록 짙다")]
     [SerializeField] private Color bubbleTint = new Color(1f, 1f, 1f, 0f);
 
@@ -35,7 +38,7 @@ public abstract class CheatGame : MonoBehaviour
     [SerializeField] private AudioClip foundSound;
 
     public string Title => title;
-    public string Hint => hint;
+    public string Hint => string.Format(stageHints[Mathf.Min(Stage, stageHints.Length) - 1], Goal);
     public Color BubbleTint => bubbleTint;
 
     /// <summary>다음에 얻을 문장 조각. 조각을 모두 모아 더 얻을 것이 없으면 null.</summary>
@@ -44,6 +47,12 @@ public abstract class CheatGame : MonoBehaviour
     protected bool HasPiece => Piece != null;
 
     public bool IsFound { get; private set; }
+
+    /// <summary>지금 단계 (1부터). 다 풀 때마다 다음 손님부터 한 단계씩 올라간다.</summary>
+    public int Stage { get; private set; } = 1;
+
+    /// <summary>이번 단계에서 성공해야 하는 횟수.</summary>
+    protected virtual int Goal => 1;
 
     /// <summary>아직 답을 찾는 중인지 여부. 손님이 보면 의심한다.</summary>
     public virtual bool IsPlaying => !IsFound;
@@ -68,14 +77,21 @@ public abstract class CheatGame : MonoBehaviour
     /// <summary>실수해서 손님의 의심을 살 때 호출된다.</summary>
     public event Action Slipped;
 
-    /// <summary>새 질문에 맞춰 조각을 숨기고 처음 상태로 되돌린다.</summary>
+    /// <summary>새 질문에 맞춰 조각을 숨기고 처음 상태로 되돌린다. 지난번에 다 풀었으면 다음 단계가 된다.</summary>
     public void Prepare(string piece)
     {
+        if (IsFound && Stage < LastStage)
+        {
+            Stage++;
+        }
         Piece = piece;
         IsFound = false;
         OnPrepare();
         OnPieceChanged();
     }
+
+    /// <summary>테스트용. 이 단계부터 시작한다. 첫 손님이 등장하기 전에 부른다.</summary>
+    public void StartAt(int stage) => Stage = Mathf.Clamp(stage, 1, LastStage);
 
     /// <summary>진행 상황은 그대로 두고 숨긴 조각만 바꾼다.</summary>
     public void SetPiece(string piece)

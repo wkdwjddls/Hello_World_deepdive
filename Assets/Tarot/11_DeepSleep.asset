@@ -10,15 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3ccbbd882e8418786d34dd37f774915c, type: 3}
-  m_Name: 11_LightSleep
+  m_Name: 11_DeepSleep
   m_EditorClassIdentifier: Assembly-CSharp::TarotCard
   kind: 10
-  amount: 0.5
-  amountNote: "\uC7A0\uC790\uB294 \uC2DC\uAC04\uC758 \uBC30\uC728"
+  amount: 1.5
+  amountNote: "\uC7A0\uB4DC\uB294 \uC2DC\uAC04\uC758 \uBC30\uC728"
   numeral: XIX
-  cardName: "\uBD80\uC9C0\uB7F0\uD55C \uC0C8\uBCBD\uB2ED"
+  cardName: "\uB098\uB978\uD55C \uD587\uC0B4"
   art: {fileID: 21300000, guid: 97c1f5a6075c79c4084eedf3a8170263, type: 3}
   sign: {fileID: 21300000, guid: a39262b0a98fb9e4f99dd9400a16ea1a, type: 3}
   signName: "\uD0DC\uC591"
   title: "\uD0DC\uC591"
-  description: "\uC7A0\uB4E0 \uC190\uB2D8\uC774\n2\uBC30 \uBE68\uB9AC \uAE68\uC5B4\uB09C\uB2E4"
+  description: "\uC7A0\uB4E0 \uC190\uB2D8\uC774\n1.5\uBC30 \uC624\uB798 \uC794\uB2E4"

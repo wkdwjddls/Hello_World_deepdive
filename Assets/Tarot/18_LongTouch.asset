@@ -10,16 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3ccbbd882e8418786d34dd37f774915c, type: 3}
-  m_Name: 18_FalseEmbers
+  m_Name: 18_LongTouch
   m_EditorClassIdentifier: Assembly-CSharp::TarotCard
   kind: 17
-  amount: 0.35
-  amountNote: "\uC9C4\uC9DC \uBD88\uC528\uC5D0 \uAC00\uC9DC\uAC00 \uD568\uAED8 \uB098\uC62C \uD655\uB960 (0.35 = 35%)"
+  amount: 1.5
+  amountNote: "\uD310\uC815 \uC2DC\uAC04\uC758 \uBC30\uC728"
   numeral: I
-  cardName: "\uB3C4\uAE68\uBE44\uBD88"
+  cardName: "\uC9C4\uC9DC\uB97C \uAC00\uB9AC\uB294 \uB208"
   art: {fileID: 21300000, guid: aba5c5f66379b788d3700fa77acae7b0, type: 3}
   sign: {fileID: 21300000, guid: 6ef8f1c128f6400a4a3700c1e1e1312d, type: 3}
   signName: "\uC218\uC131"
   title: "\uB9C8\uBC95\uC0AC"
-  description: "\uAC00\uC9DC \uBD88\uC528\uAC00 \uC11E\uC778\uB2E4\n\uB204\uB974\uBA74
-    \uC758\uC2EC\uC744 \uC0B0\uB2E4"
+  description: "\uBD88\uC528\uB97C \uBC1B\uC744 \uC218 \uC788\uB294\n\uC21C\uAC04\uC774 1.5\uBC30 \uAE38\uC5B4\uC9C4\uB2E4"

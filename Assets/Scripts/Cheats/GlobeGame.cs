@@ -85,6 +85,8 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     private int passedChecks;
     private bool isWordOut;
 
+    protected override int Goal => checkCount;
+
     // 스킬 체크를 다 맞히면 단어가 돌아오기만 기다리면 된다.
     public override bool NeedsSlowTime => base.NeedsSlowTime && passedChecks < checkCount;
 
@@ -244,7 +246,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
         nextCheck -= Time.deltaTime;
         if (nextCheck <= 0f)
         {
-            skillCheck.Begin();
+            skillCheck.Begin(Stage);
         }
     }
 

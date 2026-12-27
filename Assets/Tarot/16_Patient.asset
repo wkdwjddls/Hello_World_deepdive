@@ -10,16 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3ccbbd882e8418786d34dd37f774915c, type: 3}
-  m_Name: 16_Impatient
+  m_Name: 16_Patient
   m_EditorClassIdentifier: Assembly-CSharp::TarotCard
   kind: 15
-  amount: 0.5
-  amountNote: "\uCE68\uBB35\uC744 \uCC38\uB294 \uC2DC\uAC04\uC758 \uBC30\uC728"
+  amount: 2
+  amountNote: "\uCE68\uBB35\uC744 \uACAC\uB514\uB294 \uC2DC\uAC04\uC758 \uBC30\uC728"
   numeral: VI
-  cardName: "\uC5B4\uC0C9\uD55C \uCE68\uBB35"
+  cardName: "\uD3B8\uC548\uD55C \uCE68\uBB35"
   art: {fileID: 21300000, guid: 4638deff55cfd624988be595ad3fd05a, type: 3}
   sign: {fileID: 21300000, guid: dcc1c6cd6ba0b1c4bbad04a58ecaa267, type: 3}
   signName: "\uC30D\uB465\uC774\uC790\uB9AC"
   title: "\uC5F0\uC778"
-  description: "\uC190\uB2D8\uC774 \uCE68\uBB35\uC744 \uACAC\uB514\uB294\n\uC2DC\uAC04\uC774
-    \uC808\uBC18\uC774 \uB41C\uB2E4"
+  description: "\uC190\uB2D8\uC774 \uCE68\uBB35\uC744 \uACAC\uB514\uB294\n\uC2DC\uAC04\uC774 2\uBC30\uAC00 \uB41C\uB2E4"
