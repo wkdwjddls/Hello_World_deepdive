@@ -176,7 +176,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
 
     private void OnCheckMissed()
     {
-        Slip(missSound);
+        Slip(SageAudio.Clip("wrong_skill_check_globe", missSound));
     }
 
     public void OnBeginDrag(PointerEventData eventData)

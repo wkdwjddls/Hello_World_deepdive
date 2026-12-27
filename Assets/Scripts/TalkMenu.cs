@@ -50,12 +50,22 @@ public class TalkMenu : MonoBehaviour
 
     private void Awake()
     {
-        talkButton.onClick.AddListener(() => TalkClicked?.Invoke());
+        talkButton.onClick.AddListener(() =>
+        {
+            SageUiClick.Play();
+            TalkClicked?.Invoke();
+        });
+        SageUiBinding.MarkBackground(background, this);
         background.onClick.AddListener(OnBackgroundClicked);
         for (int i = 0; i < choiceButtons.Length; i++)
         {
             int index = i;
-            choiceButtons[i].onClick.AddListener(() => Chosen?.Invoke(index));
+            choiceButtons[i].onClick.AddListener(() =>
+            {
+                if (!IsOpen) return;
+                SageUiClick.Play();
+                Chosen?.Invoke(index);
+            });
         }
     }
 
@@ -99,8 +109,9 @@ public class TalkMenu : MonoBehaviour
 
     private void OnBackgroundClicked()
     {
-        if (!isForced)
+        if (IsOpen && !isForced)
         {
+            SageUiClick.Play();
             Hide();
         }
     }

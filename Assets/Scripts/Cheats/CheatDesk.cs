@@ -156,6 +156,7 @@ public class CheatDesk : MonoBehaviour
         window.SetActive(true);
         SetHidden(true);
         openGame.gameObject.SetActive(true);
+        SageAudio.Open(openGame);
         entrance.Play(cheat.button.transform.position);
         openGame.IsLearning = display.IsTutorial;
     }
@@ -174,6 +175,7 @@ public class CheatDesk : MonoBehaviour
     {
         if (openGame != null)
         {
+            SageAudio.Close(openGame);
             openGame.gameObject.SetActive(false);
             FindCheat(openGame).motion.Hop();
             openGame = null;

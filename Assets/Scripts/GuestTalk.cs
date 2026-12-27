@@ -61,6 +61,14 @@ public class GuestTalk : MonoBehaviour
     private int topicIndex;
     private float silence;
     private bool isTalking;
+    private bool warned;
+    private float warningLeft;
+
+    private void ResetSilence()
+    {
+        silence = 0f;
+        warned = false;
+    }
 
     /// <summary>지금 털어놓고 있는 상태. 털어놓는 중이 아니면 None.</summary>
     public Phase Current { get; private set; }
@@ -116,6 +124,12 @@ public class GuestTalk : MonoBehaviour
 
     private void Update()
     {
+        if (warningLeft > 0f)
+        {
+            warningLeft -= Time.deltaTime;
+            if (warningLeft <= 0f && !isTalking && !judge.IsReacting)
+                display.Say(null);
+        }
         // 튜토리얼 손님은 아무리 조용해도 기다려 준다.
         if (CanTalk && !display.IsTutorial)
         {
@@ -123,6 +137,13 @@ public class GuestTalk : MonoBehaviour
             if (silence >= forcedTalkLimit * Patience && !desk.IsRevealing)
             {
                 BreakSilence();
+            }
+            else if (!warned && IsSilent)
+            {
+                warned = true;
+                warningLeft = 4f;
+                display.Say(string.IsNullOrWhiteSpace(target.SilenceLine)
+                    ? "현자님… 제 말 듣고 계신가요?" : target.SilenceLine);
             }
         }
         menu.SetButton(CanTalk, IsSilent);
@@ -133,7 +154,7 @@ public class GuestTalk : MonoBehaviour
         StopTalking();
         target = newTarget;
         topicIndex = 0;
-        silence = 0f;
+        ResetSilence();
     }
 
     private void OnJudged(bool isSuccess)
@@ -146,7 +167,7 @@ public class GuestTalk : MonoBehaviour
     /// </summary>
     public void Interrupt()
     {
-        if (isTalking && !judge.IsReacting)
+        if ((isTalking || warningLeft > 0f) && !judge.IsReacting)
         {
             display.Say(null);
         }
@@ -156,6 +177,7 @@ public class GuestTalk : MonoBehaviour
 
     private void StopTalking()
     {
+        warningLeft = 0f;
         StopAllCoroutines();
         menu.Hide();
         isTalking = false;
@@ -196,7 +218,7 @@ public class GuestTalk : MonoBehaviour
 
     private void BreakSilence()
     {
-        silence = 0f;
+        ResetSilence();
         suspicion.RaiseTo(forcedTalkSuspicion);
         ForceTalk();
     }
@@ -233,7 +255,7 @@ public class GuestTalk : MonoBehaviour
         }
 
         suspicion.Add(-rightRelief);
-        silence = 0f;
+        ResetSilence();
         var lines = Topic.Confession;
         topicIndex = (topicIndex + 1) % target.Topics.Count;
         StartCoroutine(Confess(lines));
@@ -274,7 +296,7 @@ public class GuestTalk : MonoBehaviour
                     break;
             }
         }
-        silence = 0f;
+        ResetSilence();
         Finish();
     }
 
@@ -286,3 +308,4 @@ public class GuestTalk : MonoBehaviour
         gaze.Resume();
     }
 }
+

@@ -261,6 +261,7 @@ public class CrystalBallGame : CheatGame, IDragHandler
             spring.Punch(0.3f);
         }
         isClear = Mask.Cleared >= requiredClear;
+        if (isClear) SageAudio.Play("crystal_ball_cleaned", 0.75f);
         Refresh();
     }
 
