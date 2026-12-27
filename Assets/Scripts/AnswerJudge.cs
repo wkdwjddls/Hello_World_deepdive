@@ -68,6 +68,7 @@ public class AnswerJudge : MonoBehaviour
         }
 
         IsReacting = true;
+        SageAudio.PlayRoundResult(isSuccess);
         Judged?.Invoke(isSuccess);
         StartCoroutine(ReactAndContinue(isSuccess));
     }

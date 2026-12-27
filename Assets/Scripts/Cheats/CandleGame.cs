@@ -558,7 +558,7 @@ public class CandleGame : CheatGame
         {
             candle.Lock(lockDuration);
             particles.Emit(candle.TipPosition, smoke);
-            PlaySound(missSound);
+            PlaySound(SageAudio.Clip("fire_put_out", missSound));
             return;
         }
 

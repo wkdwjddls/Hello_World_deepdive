@@ -114,7 +114,6 @@ public class SentencePuzzle : MonoBehaviour
         nextIndex++;
         if (nextIndex == answer.Count)
         {
-            SageAudio.Play("finale_comment_formed");
             Cheer();
             Completed?.Invoke();
         }
