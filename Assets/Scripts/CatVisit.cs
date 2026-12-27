@@ -30,7 +30,7 @@ public class CatVisit : MonoBehaviour
 
     [Header("시간 (초)")]
     [Tooltip("먹이를 쓴 뒤 고양이가 나타나기까지")]
-    [SerializeField, Min(0f)] private float waitDuration = 3f;
+    [SerializeField, Min(0f)] private float waitDuration = 1.5f;
     [Tooltip("올라오거나 내려가는 시간")]
     [SerializeField, Min(0.01f)] private float moveDuration = 0.7f;
     [Tooltip("머리를 내밀고 있는 시간")]

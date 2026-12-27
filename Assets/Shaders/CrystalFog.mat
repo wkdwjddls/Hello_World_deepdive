@@ -37,7 +37,7 @@ Material:
     - _StencilWriteMask: 255
     - _Swirl: 0.12
     m_Colors:
-    - _DeepColor: {r: 0.12999997, g: 0.11999995, b: 0.32999998, a: 1}
-    - _MistColor: {r: 0.65999997, g: 0.68, b: 0.95, a: 1}
+    - _DeepColor: {r: 0.36, g: 0.13, b: 0.3, a: 1}
+    - _MistColor: {r: 0.98, g: 0.8, b: 0.94, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

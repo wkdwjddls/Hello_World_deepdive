@@ -339,7 +339,7 @@ public class CrystalBallGame : CheatGame, IDragHandler
         {
             nextSpark = rubbed + SparkDistance;
             particles.Emit(PointerPosition(ball, eventData), rubSparks);
-            spring.Punch(0.3f);
+            spring.Punch(0.1f);
         }
         isClear = Mask.Cleared >= RequiredClear;
         if (isClear) SageAudio.Play("crystal_ball_cleaned", 0.75f);
@@ -506,7 +506,7 @@ public class CrystalBallGame : CheatGame, IDragHandler
         letter.Vanish();
         particles.Emit(letter.transform.position, eraseBurst);
         PlaySound(eraseSound);
-        spring.Punch(0.6f);
+        spring.Punch(0.2f);
     }
 
     // 자음과 모음이 자기 글자가 놓일 자리로 모여든다.

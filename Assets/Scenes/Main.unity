@@ -923,7 +923,7 @@ MonoBehaviour:
       text: "\uC190\uB2D8\uC774 \uC9C8\uBB38\uC744 \uD569\uB2C8\uB2E4. \uB0A8\uC740
         \uC2DC\uAC04\uC774 \uB2E4 \uB418\uAE30 \uC804\uC5D0\n\uD604\uC790\uC758 \uB300\uB2F5\uC744
         \uC644\uC131\uD574\uC57C \uD569\uB2C8\uB2E4."
-    - icon: {fileID: 21300000, guid: 9768eabd13858e041a2c1f8b5ece4cf7, type: 3}
+    - icon: {fileID: 656865114140836474, guid: 7cd9f7df765d88846a29f7ecbeffd740, type: 3}
       title: "\uBAB0\uB798 \uCC3E\uC544\uBCF4\uAE30"
       text: "\uD0C1\uC790 \uC704\uC758 \uACE0\uC11C, \uC218\uC815\uAD6C, \uC9C0\uAD6C\uBCF8,
         \uB9DD\uC6D0\uACBD, \uCD1B\uBD88\uC5D0\uC11C\n\uB300\uB2F5 \uC870\uAC01 5\uAC1C\uB97C
@@ -953,7 +953,7 @@ MonoBehaviour:
         \uB9D0\uC744 \uAC78\uC9C0 \uC54A\uC73C\uBA74 \uC758\uC2EC\uC744 \uC0BD\uB2C8\uB2E4."
   - title: "\uD0C1\uC790 \uC704\uC758 \uB3C4\uC6B0\uBBF8"
     entries:
-    - icon: {fileID: 21300000, guid: 6280da8ec6e4bca44bb0eabd2bc3f678, type: 3}
+    - icon: {fileID: 8760663085536927528, guid: e45e09c14762f8f4ab4154e63127d6e9, type: 3}
       title: "\uC218\uBA74\uCD08"
       text: "\uD65C\uC9DD \uD53C\uC5C8\uC744 \uB54C \uB204\uB974\uBA74 \uC190\uB2D8\uC774
         \uC878\uB2E4\uAC00 \uC7A0\uB4ED\uB2C8\uB2E4.\n\uC7A0\uB4E0 \uB3D9\uC548\uC5D0\uB294
@@ -5434,7 +5434,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 53a4145d7e14fe544bf90e6cfefb58f7, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 7006012ab4a5a5b45986e681f1f0c478, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -8161,6 +8161,7 @@ GameObject:
   - component: {fileID: 2037153058}
   - component: {fileID: 2037153057}
   - component: {fileID: 2037153056}
+  - component: {fileID: 2037153059}
   m_Layer: 0
   m_Name: Room
   m_TagString: Untagged
@@ -8260,6 +8261,27 @@ Transform:
   - {fileID: 907374100}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2037153059
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2037153055}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dba4d08522c11e444b892037ca64d637, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurtainSway
+  leftCurtain: {fileID: 1736597771}
+  rightCurtain: {fileID: 907374101}
+  guests: {fileID: 0}
+  idleAngle: 0.7
+  idlePeriod: 6
+  arriveKick: 30
+  leaveKick: 20
+  stiffness: 55
+  damping: 5
 --- !u!1 &2057491255
 GameObject:
   m_ObjectHideFlags: 0

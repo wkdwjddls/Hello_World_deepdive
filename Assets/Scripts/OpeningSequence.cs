@@ -42,6 +42,14 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
     [SerializeField] private GameObject captionBox;
     [SerializeField] private TMP_Text captionText;
     [SerializeField] private Image blackScreen;
+    [Tooltip("넘어가는 종이. SlideImage 바로 위에 둔다 (기본적으로 꺼져 있음)")]
+    [SerializeField] private Image pageSheet;
+
+    [Header("책장 넘김")]
+    [Tooltip("한 장을 넘기는 데 걸리는 시간(초)")]
+    [SerializeField, Min(0.1f)] private float turnDuration = 0.9f;
+    [Tooltip("넘어가는 종이에 드리우는 그늘 색 (고서의 누렇고 어두운 종이)")]
+    [SerializeField] private Color paperShade = new Color(0.62f, 0.55f, 0.44f);
 
     private bool skipRequested;
     private bool acceptingSkip;
@@ -59,17 +67,30 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
     private IEnumerator Start()
     {
         SetBlack(1f);
+        pageSheet.gameObject.SetActive(false);
+        bool first = true;
         foreach (Slide slide in slides)
         {
             slideTime = 0f;
-            slideLength = fadeDuration * 2f + slide.caption.Length * typeInterval + slide.duration;
+            slideLength = turnDuration + slide.caption.Length * typeInterval + slide.duration;
             panDirection = -panDirection;
-            slideImage.sprite = slide.image;
+            captionBox.SetActive(false);
             captionText.text = slide.caption;
             captionText.maxVisibleCharacters = 0;
-            captionBox.SetActive(!string.IsNullOrWhiteSpace(slide.caption));
 
-            yield return Fade(1f, 0f);
+            // 첫 그림은 검은 화면에서 밝아지고, 다음 그림부터는 책장을 넘긴다.
+            if (first)
+            {
+                slideImage.sprite = slide.image;
+                yield return Fade(1f, 0f);
+            }
+            else
+            {
+                yield return TurnPage(slide.image);
+            }
+            first = false;
+
+            captionBox.SetActive(!string.IsNullOrWhiteSpace(slide.caption));
             acceptingSkip = true;
             yield return TypeCaption();
 
@@ -79,8 +100,8 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
                 yield return null;
             }
             acceptingSkip = false;
-            yield return Fade(0f, 1f);
         }
+        yield return Fade(0f, 1f);
         SceneFader.Load(nextSceneName);
     }
 
@@ -107,6 +128,35 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
             yield return null;
         }
         captionText.maxVisibleCharacters = int.MaxValue;
+    }
+
+    // 지금 그림을 넘기는 종이에 옮기고, 아래에는 다음 그림을 깐다. 종이는 가운데 축을 따라 넘어가며,
+    // 세워질수록 조금 들리고 그늘이 진다. 종이 뒷면이 바로 다음 그림이므로 끝나면 자연스럽게 이어진다.
+    private IEnumerator TurnPage(Sprite next)
+    {
+        Sprite current = slideImage.sprite;
+        slideImage.sprite = next;
+        pageSheet.sprite = current;
+        pageSheet.color = Color.white;
+        pageSheet.gameObject.SetActive(true);
+        SageAudio.Play("book_turning_paper_slowly", 0.8f);
+
+        RectTransform sheet = pageSheet.rectTransform;
+        for (float t = 0f; t < turnDuration; t += Time.deltaTime)
+        {
+            float progress = Mathf.SmoothStep(0f, 1f, t / turnDuration);
+            float width = Mathf.Cos(progress * Mathf.PI);
+            float lift = 1f - Mathf.Abs(width);
+
+            // 그림의 확대와 이동을 그대로 따라 가서 넘어가는 종이와 아래 그림이 어긋나지 않게 한다.
+            RectTransform image = slideImage.rectTransform;
+            sheet.anchoredPosition = image.anchoredPosition;
+            sheet.localScale = new Vector3(Mathf.Abs(width) * image.localScale.x, image.localScale.y * (1f + lift * 0.02f), 1f);
+            pageSheet.sprite = width > 0f ? current : next;
+            pageSheet.color = Color.Lerp(Color.white, paperShade, lift);
+            yield return null;
+        }
+        pageSheet.gameObject.SetActive(false);
     }
 
     private IEnumerator Fade(float from, float to)

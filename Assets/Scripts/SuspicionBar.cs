@@ -16,6 +16,8 @@ public class SuspicionBar : MonoBehaviour
     [Header("의심도 설정")]
     [Tooltip("손님이 보는 앞에서 이만큼(초) 컨닝하면 가득 찬다")]
     [SerializeField, Min(0.1f)] private float fillDuration = 2.5f;
+    [Tooltip("처음 오르는 빠르기. 1이면 처음부터 끝까지 일정하고, 작을수록 처음에 천천히 오르다가 점점 빨라진다. 끝까지 차는 시간은 그대로다.")]
+    [SerializeField, Range(0.05f, 1f)] private float startRate = 0.4f;
     [Tooltip("손님이 졸고 있을 때 컨닝하면 차오르는 빠르기 (보고 있을 때를 1로 본 비율)")]
     [SerializeField, Range(0f, 1f)] private float sleepyRate = 0.25f;
     [Tooltip("의심받지 않는 동안 1초에 줄어드는 양 (0.01 = 1%)")]
@@ -66,6 +68,10 @@ public class SuspicionBar : MonoBehaviour
     private float fullTime;
     // 직전까지 의심을 살 행동을 하고 있었는지 여부
     private bool wasExposed;
+    // 이번에 쌓인 노출 시간(초). 오를수록 빨라지는 속도를 정한다. 멈추면 0이 된다.
+    private float riseClock;
+    // 지금 손님의 표정 그림. 의심이 쌓이면 앞으로 튀어나온다.
+    private GuestExpression body;
 
     /// <summary>의심도 (0 ~ 1).</summary>
     public float Value { get; private set; }
@@ -111,7 +117,9 @@ public class SuspicionBar : MonoBehaviour
         Value = 0f;
         fullTime = 0f;
         wasExposed = false;
+        riseClock = 0f;
         shown = 0f;
+        body = target != null ? target.GetComponent<GuestExpression>() : null;
     }
 
     private void Update()
@@ -127,7 +135,11 @@ public class SuspicionBar : MonoBehaviour
         }
         else if (isRising)
         {
-            float speed = attention * Blessings.Amount(BlessingKind.SlowSuspicion, 1f) / fillDuration;
+            // 속도는 노출 시간이 길수록 직선으로 빨라진다. 끝까지 차는 데 걸리는 시간은 fillDuration으로 같다.
+            riseClock += attention * Time.deltaTime;
+            float progress = riseClock / fillDuration;
+            float rate = startRate + 2f * (1f - startRate) * progress;
+            float speed = attention * rate * Blessings.Amount(BlessingKind.SlowSuspicion, 1f) / fillDuration;
             Value = Mathf.Min(1f, Value + speed * Time.deltaTime);
         }
         else if (!judge.IsReacting)
@@ -139,9 +151,17 @@ public class SuspicionBar : MonoBehaviour
         {
             fullTime = 0f;
         }
+        if (!isRising)
+        {
+            riseClock = 0f;
+        }
         wasExposed = isExposed;
         Refresh(isRising || isFull);
         ShowDanger(isRising || isFull);
+        if (body != null)
+        {
+            body.Surge = Value;
+        }
     }
 
     // 가득 찬 동안에는 줄어들지 않는다. 하던 행동을 멈추면 넘어가고, 여유 시간이 다 지나면 들킨다.

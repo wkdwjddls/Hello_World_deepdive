@@ -192,6 +192,18 @@ public class GuestExpression : MonoBehaviour
     /// <summary>돌아설 때 좌우로 납작해진 정도 (1이면 정면).</summary>
     public float Width { get; set; } = 1f;
 
+    /// <summary>의심을 받을수록 손님이 화면 앞으로 조금 튀어나온다. 0이면 평소, 1이면 가장 많이 다가온 모습.</summary>
+    public float Surge { get; set; }
+
+    // 튀어나올 때 커지는 정도와, 아래로 내려오는 정도
+    private const float SurgeGrowth = 0.16f;
+    private const float SurgeDrop = 0.05f;
+    // 튀어나오는 빠르기. 값이 크고 덜 감쇠할수록 확 튀어나왔다가 한 번 출렁인다.
+    private const float SurgeStiffness = 700f;
+    private const float SurgeDamping = 22f;
+    private float surgeShown;
+    private float surgeVelocity;
+
     public Vector3 MarkPosition => transform.TransformPoint(markPoint);
     public Vector3 MouthPosition => transform.TransformPoint(mouthPoint);
     public Vector3 LeftEyePosition => transform.TransformPoint(leftEyePoint);
@@ -298,8 +310,12 @@ public class GuestExpression : MonoBehaviour
         squashVelocity -= ((squash - crouch) * Stiffness + squashVelocity * Damping) * step;
         squash += squashVelocity * step;
 
+        // 의심이 오르면 스프링으로 확 튀어나온다. 목표값을 따라가며 살짝 출렁인다.
+        surgeVelocity += ((Surge - surgeShown) * SurgeStiffness - surgeVelocity * SurgeDamping) * step;
+        surgeShown += surgeVelocity * step;
+
         // 숨을 들이쉬면 가슴이 부풀고, 눌리면 옆으로 퍼진다.
-        float size = 1f + lean.value;
+        float size = 1f + lean.value + SurgeGrowth * surgeShown;
         float height = size * (1f + breath - squash);
         float width = size * (1f + breath * 0.35f + squash * 0.5f);
         transform.localScale = new Vector3(baseScale.x * Width * width, baseScale.y * height, baseScale.z);
@@ -307,7 +323,7 @@ public class GuestExpression : MonoBehaviour
         float angle = tilt.value + Sway(0f) * swayAngle;
         transform.localRotation = Quaternion.Euler(0f, 0f, angle);
 
-        var offset = new Vector3(shift.value + Sway(50f) * 0.015f + Tremble() + Twitch(), lift.value + hop + Approach(), 0f);
+        var offset = new Vector3(shift.value + Sway(50f) * 0.015f + Tremble() + Twitch(), lift.value + hop + Approach() - SurgeDrop * surgeShown, 0f);
         transform.position = home + offset + PivotOffset();
         FadePrevious();
     }

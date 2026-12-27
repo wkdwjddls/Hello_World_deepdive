@@ -2,6 +2,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 /// <summary>
 /// 다음 씬을 비동기로 불러오면서 진행률을 로딩바에 표시하고, 100%가 되면 씬을 전환한다.
@@ -21,6 +22,8 @@ public class LoadingBar : MonoBehaviour
     [SerializeField] private RectTransform fill;
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private TMP_Text percentText;
+    [Tooltip("로딩 글자 그림. 있으면 글자 대신 쓰고, 점 그림이 하나씩 켜진다")]
+    [SerializeField] private Image[] dotImages;
 
     [Header("연출")]
     [Tooltip("로딩이 빨리 끝나도 바가 다 차기까지 걸리는 최소 시간(초)")]
@@ -56,7 +59,7 @@ public class LoadingBar : MonoBehaviour
             yield return null;
         }
 
-        statusText.text = "COMPLETE!";
+        if (statusText) statusText.text = "COMPLETE!";
         yield return new WaitForSecondsRealtime(completeDelay);
         yield return SceneFader.FadeOut();
         load.allowSceneActivation = true;
@@ -65,12 +68,20 @@ public class LoadingBar : MonoBehaviour
     private void SetProgress(float value)
     {
         fill.anchorMax = new Vector2(value, 1f);
-        percentText.text = $"{Mathf.FloorToInt(value * 100f)}%";
+        if (percentText) percentText.text = $"{Mathf.FloorToInt(value * 100f)}%";
     }
 
     private void AnimateStatus(float elapsed)
     {
         int dots = (int)(elapsed / 0.4f) % 4;
-        statusText.text = "LOADING" + new string('.', dots);
+        if (dotImages != null && dotImages.Length > 0)
+        {
+            for (int i = 0; i < dotImages.Length; i++)
+            {
+                dotImages[i].enabled = i < dots;
+            }
+            return;
+        }
+        if (statusText) statusText.text = "LOADING" + new string('.', dots);
     }
 }

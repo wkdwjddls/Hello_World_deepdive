@@ -16,6 +16,13 @@ public class ResultPanel : MonoBehaviour
 
     private void OnEnable() => Show(1f);
 
+    // 1분 미만이면 "45초", 넘으면 "3분 05초"로 보여준다.
+    private static string FormatTime(float seconds)
+    {
+        int total = Mathf.FloorToInt(seconds);
+        return total < 60 ? $"{total}초" : $"{total / 60}분 {total % 60:00}초";
+    }
+
     /// <summary>숫자가 0부터 올라가는 중간 모습을 보여준다. 1이면 최종 결과이다.</summary>
     public void Show(float ratio)
     {
@@ -23,7 +30,7 @@ public class ResultPanel : MonoBehaviour
         titleText.text = GameResult.TitleOf(GameResult.Score);
         scoreText.text = $"{Mathf.RoundToInt(GameResult.Score * ratio)}점";
         answeredText.text = $"{GameResult.AnsweredCount} / {GameResult.GuestCount}명";
-        timeText.text = $"{Mathf.FloorToInt(GameResult.TimeLeft * ratio)}초";
+        timeText.text = FormatTime(GameResult.Elapsed * ratio);
         suspicionText.text = $"{Mathf.RoundToInt(GameResult.PeakSuspicion * ratio * 100f)}%";
         newBestMark.SetActive(isDone && GameResult.IsNewBest);
         if (bestText != null)
