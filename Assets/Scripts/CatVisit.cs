@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 먹이를 보고 찾아온 고양이. 탁자 뒤에서 머리를 내밀고 앞발을 탁자에 얹어 손님의 시선을 끌다가 다시 탁자 아래로 사라진다.
+/// 실타래를 보고 찾아온 고양이. 탁자 뒤에서 머리를 내밀고 앞발을 탁자에 얹어 손님의 시선을 끌다가 다시 탁자 아래로 사라진다.
 /// 잠든 손님은 고양이를 보지 못하고, 고양이가 남아 있을 때 깨어나면 그때부터 본다.
 /// </summary>
 public class CatVisit : MonoBehaviour
@@ -29,7 +29,7 @@ public class CatVisit : MonoBehaviour
     private const float Overshoot = 0.7f;
 
     [Header("시간 (초)")]
-    [Tooltip("먹이를 쓴 뒤 고양이가 나타나기까지")]
+    [Tooltip("실타래를 쓴 뒤 고양이가 나타나기까지")]
     [SerializeField, Min(0f)] private float waitDuration = 1.5f;
     [Tooltip("올라오거나 내려가는 시간")]
     [SerializeField, Min(0.01f)] private float moveDuration = 0.7f;
@@ -65,7 +65,7 @@ public class CatVisit : MonoBehaviour
     private float tiltGoal;
     private float nextTilt;
 
-    /// <summary>먹이를 쓴 뒤 고양이를 기다리는 중인지 여부.</summary>
+    /// <summary>실타래를 쓴 뒤 고양이를 기다리는 중인지 여부.</summary>
     public bool IsWaiting { get; private set; }
 
     /// <summary>고양이가 탁자 위로 보이는지 여부.</summary>

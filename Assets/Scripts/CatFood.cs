@@ -1,24 +1,24 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>탁자 위의 고양이 먹이. 손님이 어느 정도 의심하고 있을 때 누르면 잠시 뒤 고양이가 찾아온다. (CatVisit) 다 먹은 그릇은 시간이 지나면 다시 찬다.</summary>
+/// <summary>탁자 위의 실타래. 손님이 어느 정도 의심하고 있을 때 누르면 잠시 뒤 고양이가 찾아온다. (CatVisit) 고양이가 가지고 놀던 실타래는 시간이 지나면 다시 쓸 수 있다.</summary>
 public class CatFood : MonoBehaviour
 {
     [Tooltip("의심도가 이만큼 차야 쓸 수 있다 (0.5 = 50%)")]
     [SerializeField, Range(0f, 1f)] private float requiredSuspicion = 0.5f;
-    [Tooltip("다시 쓸 수 있을 때까지의 시간(초). 먹이를 쓴 순간부터 잰다")]
+    [Tooltip("다시 쓸 수 있을 때까지의 시간(초). 실타래를 쓴 순간부터 잰다")]
     [SerializeField, Min(0f)] private float cooldown = 40f;
 
     [Header("모습")]
-    [SerializeField] private Sprite fullSprite;
-    [SerializeField] private Sprite emptySprite;
     [SerializeField] private string readyHint = "클릭하면 고양이가 찾아온다";
     [SerializeField] private string waitingHint = "고양이가 오고 있다";
-    [SerializeField] private string emptyHint = "그릇이 비었다";
+    [SerializeField] private string emptyHint = "고양이가 가지고 놀았다";
 
     [SerializeField] private Color usableColor = Color.white;
     [Tooltip("의심도가 낮아 아직 쓸 수 없을 때의 색")]
     [SerializeField] private Color lockedColor = Color.gray;
+    [Tooltip("고양이가 다녀가 다시 쓸 수 있을 때까지의 색")]
+    [SerializeField] private Color usedColor = new Color(1f, 1f, 1f, 0.35f);
 
     [Header("연결")]
     [SerializeField] private SuspicionBar suspicion;
@@ -30,7 +30,7 @@ public class CatFood : MonoBehaviour
 
     [Header("효과")]
     [SerializeField] private UiParticles particles;
-    [Tooltip("먹이를 흔들 때 튀는 알갱이")]
+    [Tooltip("실타래를 굴릴 때 튀는 실오라기")]
     [SerializeField] private ParticleStyle crumbs;
 
     private float timeLeft;
@@ -48,8 +48,7 @@ public class CatFood : MonoBehaviour
     {
         timeLeft -= Time.deltaTime;
         button.interactable = IsReady && !IsLocked && visit.CanCall;
-        icon.sprite = IsReady || visit.IsWaiting ? fullSprite : emptySprite;
-        icon.color = IsReady && IsLocked ? lockedColor : usableColor;
+        icon.color = !IsReady && !visit.IsWaiting ? usedColor : IsReady && IsLocked ? lockedColor : usableColor;
         tooltip.Hint = IsReady ? ReadyHint() : visit.IsWaiting ? waitingHint : emptyHint;
     }
 

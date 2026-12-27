@@ -72,8 +72,10 @@ public class BlurredBackdrop : MonoBehaviour
         Camera canvasCamera = canvas.worldCamera;
         int order = canvas.sortingOrder;
         RenderTexture target = view.targetTexture;
+        Rect rect = view.rect;
 
         view.targetTexture = screen;
+        view.rect = new Rect(0f, 0f, 1f, 1f);
         canvas.renderMode = RenderMode.ScreenSpaceCamera;
         canvas.worldCamera = view;
         canvas.sortingOrder = CaptureOrder;
@@ -81,6 +83,7 @@ public class BlurredBackdrop : MonoBehaviour
         view.Render();
 
         view.targetTexture = target;
+        view.rect = rect;
         canvas.renderMode = mode;
         canvas.worldCamera = canvasCamera;
         canvas.sortingOrder = order;

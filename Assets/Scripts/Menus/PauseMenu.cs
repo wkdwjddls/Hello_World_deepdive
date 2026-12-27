@@ -10,9 +10,7 @@ public class PauseMenu : MonoBehaviour
     [SerializeField] private Button openButton;
     [SerializeField] private Button resumeButton;
     [SerializeField] private Button restartButton;
-    [SerializeField] private Button settingsButton;
     [SerializeField] private Button mainButton;
-    [SerializeField] private SettingsWindow settings;
     [Tooltip("이 창이 떠 있으면 멈출 수 없다")]
     [SerializeField] private GameObject resultWindow;
 
@@ -28,7 +26,6 @@ public class PauseMenu : MonoBehaviour
         openButton.onClick.AddListener(Open);
         resumeButton.onClick.AddListener(Close);
         restartButton.onClick.AddListener(() => Leave(restartSceneName));
-        settingsButton.onClick.AddListener(settings.Open);
         mainButton.onClick.AddListener(() => Leave(mainSceneName));
     }
 
@@ -37,7 +34,7 @@ public class PauseMenu : MonoBehaviour
 
     private void Update()
     {
-        if (isLeaving || settings.IsOpen)
+        if (isLeaving)
         {
             return;
         }

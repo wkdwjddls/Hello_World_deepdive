@@ -49,11 +49,12 @@ Shader "UI/Globe"
                 float2 p = i.uv * 2 - 1;
                 float r = length(p);
                 float3 n = float3(p, sqrt(saturate(1 - r * r)));
-                float2 map = float2(atan2(n.x, n.z) / UNITY_TWO_PI + _Rotation, asin(clamp(n.y, -1, 1)) / UNITY_PI + 0.5);
+                float2 map = float2(frac(atan2(n.x, n.z) / UNITY_TWO_PI + _Rotation), asin(clamp(n.y, -1, 1)) / UNITY_PI + 0.5);
                 // 좌우 이음매에서 밉맵이 튀지 않도록 원본 해상도로 읽는다.
                 fixed4 color = tex2Dlod(_MainTex, float4(map, 0, 0)) * i.color;
-                float light = saturate(dot(n, normalize(float3(-0.45, 0.6, 0.7))));
-                color.rgb *= 0.3 + 0.8 * light;
+                // 납작한 그림체에 맞춰 왼쪽 아래만 살짝 어둡게 하고, 테두리에 먹선을 두른다.
+                float light = smoothstep(-0.25, 0.35, dot(n, normalize(float3(0.6, 0.6, 0.35))));
+                color.rgb *= lerp(0.8, 1, light) * lerp(1, 0.06, smoothstep(0.982, 0.99, r));
                 color.a *= 1 - smoothstep(1 - 2 * fwidth(r), 1, r);
                 return color;
             }

@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TarotCard
   kind: 11
   amount: 1.4
-  amountNote: "\uCD08\uB85D \uCE78 \uD06C\uAE30\uC758 \uBC30\uC728"
+  amountNote: "\uBD89\uC740 \uCE78 \uD06C\uAE30\uC758 \uBC30\uC728"
   numeral: XXI
   cardName: "\uB113\uC5B4\uC9C0\uB294 \uCD08\uC6D0"
   art: {fileID: 21300000, guid: 2c7614c126a881d438dafd244b6c7d6d, type: 3}
   sign: {fileID: 21300000, guid: 1b20164e58187db4f9045697311440fb, type: 3}
   signName: "\uD1A0\uC131"
   title: "\uB4DC\uB113\uC740 \uC138\uACC4"
-  description: "\uC9C0\uAD6C\uBCF8\uC758 \uCD08\uB85D \uCE78\uC774\n40% \uB113\uC5B4\uC9C4\uB2E4"
+  description: "\uC9C0\uAD6C\uBCF8\uC758 \uBD89\uC740 \uCE78\uC774\n40% \uB113\uC5B4\uC9C4\uB2E4"

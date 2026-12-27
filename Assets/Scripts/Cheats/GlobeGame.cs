@@ -27,7 +27,10 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     private const float HintSpeed = 3.2f;
 
     // 스킬 체크의 고리까지 담는 크기
-    private const float RingRadius = 262f;
+    private const float RingRadius = 290f;
+
+    // 멈춘 그림이 도는 지구본으로 바뀔 때까지 돌리는 각도
+    private const float StillDegrees = 12f;
 
     // 이만큼(도) 끌면 스스로 돌기 시작한다.
     private const float StartDegrees = 25f;
@@ -42,6 +45,8 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     [SerializeField] private ParticleStyle wind;
     [Tooltip("UI/Globe 셰이더를 쓰는 지구본 그림")]
     [SerializeField] private RawImage globe;
+    [Tooltip("멈춰 있을 때의 지구본 그림. 돌리기 시작하면 도는 지구본으로 바뀐다")]
+    [SerializeField] private Image still;
     [Tooltip("지구본에 새겨져 함께 도는 단어")]
     [SerializeField] private TMP_Text wordText;
     [Tooltip("단어를 한 글자씩 지구본의 둥근 면에 놓는다")]
@@ -57,8 +62,8 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     [SerializeField] private ParticleStyle checkBurst;
     [Tooltip("맞힌 횟수를 보여주는 구슬. 맞힐 때마다 하나씩 켜진다")]
     [SerializeField] private Image[] checkMarks;
-    [SerializeField] private Color passedColor = Color.green;
-    [SerializeField] private Color waitingColor = Color.gray;
+    [SerializeField] private Sprite passedSprite;
+    [SerializeField] private Sprite waitingSprite;
 
     [Header("안내와 소리")]
     [Tooltip("아직 돌리지 않았을 때 좌우로 흔들리며 돌리는 방향을 알려 준다")]
@@ -70,7 +75,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
 
     [Header("튜토리얼 안내")]
     [SerializeField] private string spinGuide = "지구본을 누른 채 옆으로 끌어 돌리세요";
-    [SerializeField] private string pressGuide = "바늘이 초록 칸에 있을 때 클릭!";
+    [SerializeField] private string pressGuide = "바늘이 붉은 칸에 있을 때 클릭!";
 
     private Material material;
     private float rotation;
@@ -208,7 +213,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
         for (int i = 0; i < checkMarks.Length; i++)
         {
             checkMarks[i].gameObject.SetActive(i < checkCount);
-            checkMarks[i].color = i < passedChecks ? passedColor : waitingColor;
+            checkMarks[i].sprite = i < passedChecks ? passedSprite : waitingSprite;
         }
     }
 
@@ -299,6 +304,10 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
         {
             material.SetFloat(RotationId, rotation / 360f);
         }
+
+        Color color = still.color;
+        color.a = 1f - Mathf.Clamp01(Mathf.Abs(rotation) / StillDegrees);
+        still.color = color;
 
         wordText.gameObject.SetActive(isWordOut);
         letters.Turn = (wordAngle - rotation) * Mathf.Deg2Rad;

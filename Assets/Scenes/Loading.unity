@@ -237,7 +237,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -350.00003, y: 33.99998}
+  m_AnchoredPosition: {x: -293.00003, y: 38.499985}
   m_SizeDelta: {x: 31, y: 31}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &203544790
@@ -330,7 +330,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LoadingTip
   text: {fileID: 489380248}
   tips:
-  - "\uC758\uC2EC\uB3C4\uAC00 50% \uC774\uC0C1 \uCC28\uBA74 \uACE0\uC591\uC774 \uBA39\uC774\uB85C
+  - "\uC758\uC2EC\uB3C4\uAC00 50% \uC774\uC0C1 \uCC28\uBA74 \uC2E4\uD0C0\uB798\uB85C
     \uC190\uB2D8\uC758 \uC2DC\uC120\uC744 \uB3CC\uB9B4 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
   - "\uC218\uBA74\uCD08\uAC00 \uD65C\uC9DD \uD53C\uC5C8\uC744 \uB54C \uB204\uB974\uBA74
     \uC190\uB2D8\uC774 \uC7A0\uB4ED\uB2C8\uB2E4."
@@ -563,6 +563,7 @@ GameObject:
   - component: {fileID: 519420031}
   - component: {fileID: 519420029}
   - component: {fileID: 519420030}
+  - component: {fileID: 519420033}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -688,6 +689,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &519420033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 519420028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7ed2984c351e8146a321eafc9c6bf58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FixedAspectView
+  canvas: {fileID: 501137575}
+  aspect: {x: 16, y: 9}
 --- !u!1 &547791512
 GameObject:
   m_ObjectHideFlags: 0
@@ -1022,7 +1037,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -572, y: 59.5}
+  m_AnchoredPosition: {x: -515, y: 64}
   m_SizeDelta: {x: 323, y: 95}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &650154586
@@ -1588,7 +1603,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -311.50003, y: 36.499977}
+  m_AnchoredPosition: {x: -254.50003, y: 40.999985}
   m_SizeDelta: {x: 28, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1557042072
@@ -1663,7 +1678,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -386.50003, y: 34.999977}
+  m_AnchoredPosition: {x: -329.50003, y: 39.499985}
   m_SizeDelta: {x: 28, y: 31}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1608671984

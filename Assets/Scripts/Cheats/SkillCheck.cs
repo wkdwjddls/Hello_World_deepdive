@@ -3,9 +3,12 @@ using UnityEngine;
 using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
-/// <summary>스킬 체크. 계속 도는 바늘이 초록 칸에 들어왔을 때 Press()가 불리면 성공하고, 칸 밖에서 불리면 실수다. 칸을 그냥 지나치거나 실수해도 성공할 때까지 바늘은 계속 돈다. 높은 단계에서는 바늘이 가끔 거꾸로 돈다.</summary>
+/// <summary>스킬 체크. 계속 도는 바늘이 붉은 칸에 들어왔을 때 Press()가 불리면 성공하고, 칸 밖에서 불리면 실수다. 칸을 그냥 지나치거나 실수해도 성공할 때까지 바늘은 계속 돈다. 높은 단계에서는 바늘이 가끔 거꾸로 돈다.</summary>
 public class SkillCheck : MonoBehaviour
 {
+    private static readonly int ZoneId = Shader.PropertyToID("_Zone");
+    private static readonly int ZoneColorId = Shader.PropertyToID("_ZoneColor");
+
     // 칸이 커졌다 작아지는 빠르기와, 바늘의 빠르기가 바뀌는 빠르기
     private const float PulseSpeed = 5f;
     private const float SwingSpeed = 2.3f;
@@ -23,9 +26,9 @@ public class SkillCheck : MonoBehaviour
     [Serializable]
     private class Rule
     {
-        [Tooltip("초록 칸의 크기 (각도: 최소, 최대). 칸이 나올 때마다 이 사이에서 정해진다. 한 바퀴의 45%는 162도이다")]
+        [Tooltip("붉은 칸의 크기 (각도: 최소, 최대). 칸이 나올 때마다 이 사이에서 정해진다. 한 바퀴의 45%는 162도이다")]
         public Vector2 zoneSize = new Vector2(55f, 55f);
-        [Tooltip("초록 칸이 시작되는 위치 (바늘부터 시계 방향 각도: 최소, 최대)")]
+        [Tooltip("붉은 칸이 시작되는 위치 (바늘부터 시계 방향 각도: 최소, 최대)")]
         public Vector2 zoneStart = new Vector2(150f, 280f);
         [Tooltip("칸이 커졌다 작아졌다 하는 정도 (0이면 그대로)")]
         [Range(0f, 0.9f)] public float unevenness;
@@ -46,15 +49,16 @@ public class SkillCheck : MonoBehaviour
 
     [Header("UI")]
     [SerializeField] private RectTransform needle;
-    [Tooltip("원형으로 채워지는 그림 (Filled, Radial 360, Top, Clockwise)")]
-    [SerializeField] private Image zone;
-    [Tooltip("바늘이 초록 칸 안에 있을 때의 칸 색")]
+    [Tooltip("지구본을 두른 고리. UI/GlobeRing 셰이더로 붉은 칸을 칠한다")]
+    [SerializeField] private Image ring;
+    [SerializeField] private Color zoneColor = Color.red;
+    [Tooltip("바늘이 붉은 칸 안에 있을 때의 칸 색")]
     [SerializeField] private Color hotColor = Color.white;
 
     private Rule rule;
-    private Color zoneColor;
+    private Material material;
     private float angle;
-    // 초록 칸의 가운데와, 커지거나 작아지기 전의 크기
+    // 붉은 칸의 가운데와, 커지거나 작아지기 전의 크기
     private float center;
     private float baseSize;
     private float size;
@@ -67,19 +71,16 @@ public class SkillCheck : MonoBehaviour
 
     public bool IsRunning { get; private set; }
 
-    /// <summary>초록 칸에서 눌러 성공했을 때 호출된다.</summary>
+    /// <summary>붉은 칸에서 눌러 성공했을 때 호출된다.</summary>
     public event Action Passed;
 
-    /// <summary>초록 칸 밖에서 눌렀을 때 호출된다. 스킬 체크는 그대로 이어진다.</summary>
+    /// <summary>붉은 칸 밖에서 눌렀을 때 호출된다. 스킬 체크는 그대로 이어진다.</summary>
     public event Action Missed;
 
-    /// <summary>바늘이 초록 칸 안에 있는지 여부.</summary>
+    /// <summary>바늘이 붉은 칸 안에 있는지 여부.</summary>
     public bool IsInZone => Mathf.Abs(Mathf.DeltaAngle(angle, center)) <= size * 0.5f;
 
-    private void Awake()
-    {
-        zoneColor = zone.color;
-    }
+    private void OnDestroy() => Destroy(material);
 
     /// <summary>바늘이 위쪽에서 출발한다.</summary>
     /// <param name="stage">단계 (1부터).</param>
@@ -92,7 +93,7 @@ public class SkillCheck : MonoBehaviour
         ShowZone();
     }
 
-    /// <summary>바늘이 멈추지 않고 돌던 자리에서 이어서, 다음 초록 칸을 바로 낸다.</summary>
+    /// <summary>바늘이 멈추지 않고 돌던 자리에서 이어서, 다음 붉은 칸을 바로 낸다.</summary>
     public void Continue()
     {
         angle = Mathf.Repeat(angle, 360f);
@@ -106,7 +107,6 @@ public class SkillCheck : MonoBehaviour
         shownTime = 0f;
         IsRunning = true;
         SageAudio.Play("skill_check_idle", 0.65f);
-        // 켜지는 순간 Awake()가 원래 색을 기억하므로, 색을 바꾸는 Refresh()보다 먼저 켠다.
         gameObject.SetActive(true);
         Refresh();
     }
@@ -135,6 +135,7 @@ public class SkillCheck : MonoBehaviour
     public void Cancel()
     {
         IsRunning = false;
+        Paint(0f, zoneColor);
         gameObject.SetActive(false);
     }
 
@@ -173,8 +174,6 @@ public class SkillCheck : MonoBehaviour
     private void Refresh()
     {
         size = baseSize * (1f + rule.unevenness * Mathf.Sin(shownTime * PulseSpeed));
-        zone.fillAmount = size / 360f;
-        zone.rectTransform.localRotation = Quaternion.Euler(0f, 0f, size * 0.5f - center);
         needle.localRotation = Quaternion.Euler(0f, 0f, -angle);
         bool isHidden = rule.visibleTime > 0f;
         Color color = IsInZone && !isHidden ? hotColor : zoneColor;
@@ -182,6 +181,19 @@ public class SkillCheck : MonoBehaviour
         {
             color.a *= 1f - Mathf.Clamp01((shownTime - rule.visibleTime) / FadeDuration);
         }
-        zone.color = color;
+        Paint(size * 0.5f, color);
+    }
+
+    // 고리는 바늘과 칸이 없을 때도 보인다.
+    private void Paint(float halfSize, Color color)
+    {
+        if (material == null)
+        {
+            // 원본 머티리얼 파일이 바뀌지 않도록 복사해서 쓴다.
+            material = new Material(ring.material);
+            ring.material = material;
+        }
+        material.SetVector(ZoneId, new Vector4(Mathf.Repeat(center, 360f), halfSize));
+        material.SetColor(ZoneColorId, color);
     }
 }
