@@ -11,7 +11,7 @@ using Random = UnityEngine.Random;
 /// <summary>
 /// 망원경 컨닝. 창문 밖 밤하늘의 별자리를 한붓그리기로 이으면, 별들이 흩어졌다 모여 단어 모양의 별자리가 된다.
 /// 손을 떼거나 더 이을 선이 없으면 처음부터 다시 그린다.
-/// 1단계는 삼각형, 2단계는 작은 별자리, 3단계는 아주 큰 별자리, 4단계는 두 줄로 이어져 두 번 지나가야 하는 별이 있는 별자리, 5단계는 별이 움직이는 아주 큰 별자리이다.
+/// 1단계는 작은 별자리, 2단계는 아주 큰 별자리, 3단계는 두 줄로 이어져 두 번 지나가야 하는 별이 있는 별자리, 4단계는 별이 움직이는 아주 큰 별자리이고, 5단계는 거기에 구름까지 지나가며 별을 가린다.
 /// </summary>
 public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPointerUpHandler
 {
@@ -28,7 +28,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     // 두 별을 잇는 선이 여러 줄일 때 선 사이의 간격
     private const float LineGap = 16f;
 
-    private const int MovingStage = 5;
+    private const int MovingStage = 4;
+    private const int CloudStage = 5;
 
     // 이웃한 별까지의 거리 가운데 한 별이 차지하는 비율
     private const float NeighborRatio = 0.45f;
@@ -59,16 +60,16 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         public Vector2Int[] lines;
     }
 
-    [Tooltip("1단계에서 나오는 삼각형")]
-    [SerializeField] private Constellation[] triangles;
-    [Tooltip("2단계에서 나오는 별자리")]
+    [Tooltip("1단계에서 나오는 별자리")]
     [SerializeField] private Constellation[] constellations;
-    [Tooltip("3단계와 5단계에서 나오는 아주 큰 별자리")]
+    [Tooltip("2단계와 4, 5단계에서 나오는 아주 큰 별자리")]
     [SerializeField] private Constellation[] largeConstellations;
-    [Tooltip("4단계에서 나오는 별자리. 같은 선을 두 번 넣으면 두 줄로 보이고, 두 번 지나가야 한다")]
+    [Tooltip("3단계에서 나오는 별자리. 같은 선을 두 번 넣으면 두 줄로 보이고, 두 번 지나가야 한다")]
     [SerializeField] private Constellation[] doubleConstellations;
-    [Tooltip("5단계에서 별이 제자리에서 벗어나는 거리")]
+    [Tooltip("4단계부터 별이 제자리에서 벗어나는 거리")]
     [SerializeField, Min(0f)] private float driftDistance = 22f;
+    [Tooltip("5단계에서 별을 가리며 지나가는 구름")]
+    [SerializeField] private DriftingClouds clouds;
     [Tooltip("별자리가 놓이는 영역")]
     [SerializeField] private RectTransform sky;
     [Tooltip("별에 닿은 것으로 보는 거리")]
@@ -179,9 +180,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
         Constellation[] choices = Stage switch
         {
-            1 => triangles,
-            2 => constellations,
-            4 => doubleConstellations,
+            1 => constellations,
+            3 => doubleConstellations,
             _ => largeConstellations,
         };
         constellation = choices[Random.Range(0, choices.Length)];
@@ -200,6 +200,14 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         {
             Spawn(haloTemplate, halos);
             Spawn(starTemplate, stars);
+        }
+        if (Stage >= CloudStage)
+        {
+            clouds.Gather();
+        }
+        else
+        {
+            clouds.Hide();
         }
         Place();
         ResetDrawing();
@@ -337,6 +345,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         {
             current = -1;
             isSolved = true;
+            clouds.Clear();
             SageAudio.Play("star_draw_clear");
             cursorLine.gameObject.SetActive(false);
             for (int i = 0; i < lines.Count; i++)
@@ -626,7 +635,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     {
         float time = Time.time * DriftSpeed;
         var drift = new Vector2(Mathf.Sin(time + star * 2.4f), Mathf.Cos(time * 0.8f + star * 1.7f));
-        return ToSky(constellation.stars[star]) + drift * (Stage == MovingStage ? driftDistance : 0f);
+        return ToSky(constellation.stars[star]) + drift * (Stage >= MovingStage ? driftDistance : 0f);
     }
 
     private Vector2 ToSky(Vector2 normalized) => Vector2.Scale(normalized, sky.rect.size * 0.5f);

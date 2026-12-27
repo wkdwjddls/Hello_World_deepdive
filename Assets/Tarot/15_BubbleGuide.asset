@@ -16,9 +16,10 @@ MonoBehaviour:
   amount: 1
   amountNote: "\uC4F0\uC9C0 \uC54A\uC74C"
   numeral: 0
-  cardName: "\uAE38\uC7A1\uC774 \uBC29\uC6B8"
+  cardName: "\uC55E\uC7A5\uC11C\uB294 \uBC29\uC6B8"
   art: {fileID: 21300000, guid: cbd596a923519314aa34576afff63508, type: 3}
   sign: {fileID: 21300000, guid: c5d45f03ef52bbb4c8347789df3aee6a, type: 3}
   signName: "\uCC9C\uC655\uC131"
-  title: "\uAD11\uB300"
-  description: "\uB2E4\uC74C\uC5D0 \uB20C\uB7EC\uC57C \uD560\n\uB300\uB2F5 \uBC29\uC6B8\uC774 \uBE5B\uB09C\uB2E4"
+  title: "\uAE38\uC7A1\uC774 \uAD11\uB300"
+  description: "\uB2E4\uC74C\uC5D0 \uB20C\uB7EC\uC57C \uD560\n\uB300\uB2F5 \uBC29\uC6B8\uC774
+    \uBE5B\uB09C\uB2E4"

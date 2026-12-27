@@ -154,7 +154,30 @@ public class SuspicionBar : MonoBehaviour
         }
         else if (fullTime >= graceDuration)
         {
-            judge.Caught();
+            if (Blessings.TryUse(BlessingKind.SecondLife))
+            {
+                Forgive();
+            }
+            else
+            {
+                judge.Caught();
+            }
+        }
+    }
+
+    // 축복 덕분에 들키지 않고 넘어간다. 물건을 내려놓고, 손님은 눈을 돌린다.
+    private void Forgive()
+    {
+        Value = Blessings.Amount(BlessingKind.SecondLife, EscapedValue);
+        fullTime = 0f;
+        if (!desk.IsRevealing)
+        {
+            desk.PutDown();
+        }
+        SageAudio.Play("finale_comment_formed");
+        if (gaze.Current == GuestGaze.State.Looking && !talk.IsBusy)
+        {
+            gaze.LookElsewhere();
         }
     }
 

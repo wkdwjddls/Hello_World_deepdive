@@ -100,7 +100,11 @@ public class CatVisit : MonoBehaviour
 
     private IEnumerator Visit()
     {
-        yield return new WaitForSeconds(waitDuration);
+        // 축복을 받은 고양이는 기다리지 않고 바로 달려온다.
+        if (!Blessings.Has(BlessingKind.LoyalCat))
+        {
+            yield return new WaitForSeconds(waitDuration);
+        }
 
         // 기다리는 사이에 손님이 바뀌었으면 새 손님이 질문할 때 나타난다.
         yield return new WaitUntil(() => IsGuestReady);

@@ -86,6 +86,13 @@ public class GuestGaze : MonoBehaviour
         StartCoroutine(HasDistraction ? Distract() : LookAround(Random.Range(lookDuration.x, lookDuration.y)));
     }
 
+    /// <summary>바로 눈을 돌린 뒤, 다시 스스로 앞뒤를 본다.</summary>
+    public void LookElsewhere()
+    {
+        StopAllCoroutines();
+        StartCoroutine(LookAround(0f));
+    }
+
     /// <summary>수면초에 취해 졸거나 잠든다. TakeOver()로 시선을 멈춘 뒤에 부른다.</summary>
     /// <param name="state">Sleepy 또는 Sleeping.</param>
     public void Doze(State state) => Current = state;

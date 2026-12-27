@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 33a6201fa2ce706499c696d0eccdefa4
+guid: 47ac595685eb45e6a02fce70bb730e36
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2674684032464696623
-    second: ui_timer_bar_0
+      213: -7015734256931033805
+    second: impatient_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -46,9 +46,9 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 2
+  spriteMode: 1
   spriteExtrude: 1
-  spriteMeshType: 1
+  spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 100
@@ -75,7 +75,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 2
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: ui_timer_bar_0
+      name: impatient_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 69
-        height: 119
+        width: 512
+        height: 512
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: f25b779d4f26e1520800000000000000
-      internalID: 2674684032464696623
+      spriteID: 33d26114dda13ae90800000000000000
+      internalID: -7015734256931033805
       vertices: []
       indices: 
       edges: []
@@ -125,7 +125,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 5e97eb03825dee720800000000000000
     internalID: 0
     vertices: []
     indices: 
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      ui_timer_bar_0: 2674684032464696623
+      impatient_0: -7015734256931033805
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

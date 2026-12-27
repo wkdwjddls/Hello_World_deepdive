@@ -19,4 +19,9 @@ public enum BlessingKind
     Patient,
     FewerEmbers,
     LongTouch,
+    WiseQuestion,
+    ClearBall,
+    SecondLife,
+    CalmPiece,
+    FreePiece,
 }

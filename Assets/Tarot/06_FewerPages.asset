@@ -20,5 +20,6 @@ MonoBehaviour:
   art: {fileID: 21300000, guid: 8ae01055890205a4985e848d019604b6, type: 3}
   sign: {fileID: 21300000, guid: af0b45a163154394784d6fe5c54eff78, type: 3}
   signName: "\uD669\uC18C\uC790\uB9AC"
-  title: "\uCC45\uBC8C\uB808"
-  description: "\uACE0\uC11C\uC758 \uCABD\uC218\uAC00\n10\uCABD \uC904\uC5B4\uB4E0\uB2E4"
+  title: "\uCC45\uBC8C\uB808 \uAD50\uD669"
+  description: "\uACE0\uC11C\uAC00 10\uCABD \uC587\uC544\uC838\n\uAE00\uADC0\uB97C
+    \uBE68\uB9AC \uCC3E\uB294\uB2E4"

@@ -16,9 +16,10 @@ MonoBehaviour:
   amount: 1.5
   amountNote: "\uD310\uC815 \uC2DC\uAC04\uC758 \uBC30\uC728"
   numeral: I
-  cardName: "\uC9C4\uC9DC\uB97C \uAC00\uB9AC\uB294 \uB208"
+  cardName: "\uAE38\uC5B4\uC9C4 \uCC30\uB098"
   art: {fileID: 21300000, guid: aba5c5f66379b788d3700fa77acae7b0, type: 3}
   sign: {fileID: 21300000, guid: 6ef8f1c128f6400a4a3700c1e1e1312d, type: 3}
   signName: "\uC218\uC131"
-  title: "\uB9C8\uBC95\uC0AC"
-  description: "\uBD88\uC528\uB97C \uBC1B\uC744 \uC218 \uC788\uB294\n\uC21C\uAC04\uC774 1.5\uBC30 \uAE38\uC5B4\uC9C4\uB2E4"
+  title: "\uBD88\uAF43\uC758 \uB9C8\uBC95\uC0AC"
+  description: "\uBD88\uC528\uB97C \uBC1B\uC744 \uC218 \uC788\uB294\n\uC21C\uAC04\uC774
+    1.5\uBC30 \uAE38\uC5B4\uC9C4\uB2E4"
