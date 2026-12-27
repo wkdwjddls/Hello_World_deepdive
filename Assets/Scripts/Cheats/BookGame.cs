@@ -10,14 +10,11 @@ using Random = UnityEngine.Random;
 /// <summary>
 /// 고서. 페이지를 누르거나 마우스 휠을 굴려 책장을 넘기며 빛나는 글귀를 찾아 클릭한다. 글귀가 여럿이어도 하나만 찾으면 된다.
 /// 글귀에 가까운 장일수록 종이 가장자리가 밝게 빛난다. 휠을 계속 굴리면 책장이 점점 빨리 넘어가서, 멈춰도 한두 장은 더 넘어간다.
-/// 1단계에서는 책장이 비어 있고 빛나는 글귀만 보이지만, 2단계부터는 책장의 글자가 모두 보여 그 사이에서 찾아야 한다.
+/// 튜토리얼인 1단계부터 책장의 글자가 모두 보여, 그 사이에서 찾아야 한다.
 /// </summary>
 public class BookGame : CheatGame, IScrollHandler
 {
     private const int PagesPerSpread = 2;
-
-    // 이 단계부터 책장의 글자가 보인다.
-    private const int WrittenStage = 2;
 
     // 넘기는 종이가 세워졌을 때 커지는 비율
     private const float SheetLift = 0.06f;
@@ -155,9 +152,7 @@ public class BookGame : CheatGame, IScrollHandler
         {
             // 책을 처음 펼치기 전에도 쓰이므로 Awake()에서 기억하지 않는다.
             writtenInk ??= pages[0].color;
-            Color ink = writtenInk.Value;
-            ink.a = Stage >= WrittenStage ? ink.a : 0f;
-            return ink;
+            return writtenInk.Value;
         }
     }
 
