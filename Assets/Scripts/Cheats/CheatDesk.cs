@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 책상 위 컨닝 도구들을 관리한다. 도구를 누르면 화면 아래에 크게 나타나고, 빈 곳을 누르거나 화면 어디서든 우클릭하거나, 스페이스바를 누르면 내려놓는다. 질문이 바뀌면 대답 조각을 섞어 컨닝마다 숨기고,
-/// 찾은 조각은 문장 조합(SentencePuzzle)으로 넘긴다. 도구마다 조각을 하나씩 숨기며, 고서의 글귀를 늘리면 어느 조각이 어디서 나올지는 찾는 순서에 따라 달라진다.
+/// 찾은 조각은 문장 조합(SentencePuzzle)으로 넘긴다. 도구마다 조각을 하나씩 숨긴다.
 /// </summary>
 public class CheatDesk : MonoBehaviour
 {
@@ -58,8 +58,8 @@ public class CheatDesk : MonoBehaviour
     private bool isUsable;
     private bool isGuestSleepy;
 
-    /// <summary>손님에게 들킬 수 있는 상태인지 여부. 조각을 찾은 뒤 내려놓기를 기다리는 동안과 고서를 읽는 동안, 튜토리얼 동안은 제외한다.</summary>
-    public bool IsCheating => openGame != null && openGame.IsPlaying && !openGame.IsHarmless && !IsLearning;
+    /// <summary>손님에게 들킬 수 있는 상태인지 여부. 조각을 찾은 뒤 내려놓기를 기다리는 동안과 튜토리얼 동안은 제외한다.</summary>
+    public bool IsCheating => openGame != null && openGame.IsPlaying && !IsLearning;
 
     private bool IsLearning => OpenGame != null && OpenGame.IsLearning;
 
@@ -150,11 +150,6 @@ public class CheatDesk : MonoBehaviour
     {
         PutDown();
         openGame = cheat.game;
-        // 숨겨 둔 조각을 그사이 다른 곳에서 얻었으면 남은 것으로 바꾼다.
-        if (!remaining.Contains(openGame.Piece))
-        {
-            openGame.SetPiece(PickRemaining());
-        }
         window.SetActive(true);
         SetHidden(true);
         openGame.gameObject.SetActive(true);
@@ -226,26 +221,8 @@ public class CheatDesk : MonoBehaviour
             ReleasePieces();
         }
         remaining.Remove(game.Piece);
-        if (game.IsHarmless)
-        {
-            suspicion.SlipIfSeen();
-        }
-
-        bool isAllFound = remaining.Count == 0;
-        if (!game.IsFound)
-        {
-            game.SetPiece(PickRemaining());
-        }
         RefreshButtons();
-        if (game.IsFound || isAllFound)
-        {
-            StartCoroutine(FinishCheat(game));
-        }
-    }
-
-    private string PickRemaining()
-    {
-        return remaining.Count > 0 ? remaining[UnityEngine.Random.Range(0, remaining.Count)] : null;
+        StartCoroutine(FinishCheat(game));
     }
 
     private IEnumerator FinishCheat(CheatGame game)

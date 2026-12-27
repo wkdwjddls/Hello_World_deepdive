@@ -8,12 +8,15 @@ using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// 고서. 페이지를 누르거나 마우스 휠을 굴려 책장을 넘기며 빛나는 글귀를 찾아 클릭한다. 글귀마다 조각을 하나씩 얻는다.
-/// 손님이 보고 있어도 읽을 수 있지만, 그때 글귀를 클릭하면 의심을 산다. (CheatDesk)
+/// 고서. 페이지를 누르거나 마우스 휠을 굴려 책장을 넘기며 빛나는 글귀를 찾아 클릭한다. 글귀가 여럿이어도 하나만 찾으면 된다.
+/// 1단계에서는 책장이 비어 있고 빛나는 글귀만 보이지만, 2단계부터는 책장의 글자가 모두 보여 그 사이에서 찾아야 한다.
 /// </summary>
 public class BookGame : CheatGame, IScrollHandler
 {
     private const int PagesPerSpread = 2;
+
+    // 이 단계부터 책장의 글자가 보인다.
+    private const int WrittenStage = 2;
 
     // 넘기는 종이가 세워졌을 때 커지는 비율
     private const float SheetLift = 0.06f;
@@ -31,7 +34,6 @@ public class BookGame : CheatGame, IScrollHandler
     {
         public int page;
         public Rect area;
-        public bool isTaken;
     }
 
     [Header("책 설정")]
@@ -84,24 +86,22 @@ public class BookGame : CheatGame, IScrollHandler
     [SerializeField, Min(0f)] private float searchReminder = 2f;
 
     private Phrase[] phrases = Array.Empty<Phrase>();
-    private Color plainInk;
+    // 책장에 쓰인 글자의 원래 색
+    private Color? writtenInk;
     private int spread;
     private bool isFlipping;
     private bool hasFlipped;
-
-    // 책을 읽는 것만으로는 의심받지 않는다.
-    public override bool IsHarmless => true;
 
     public override TutorialStep? Step
     {
         get
         {
-            Phrase phrase = Array.Find(phrases, each => !each.isTaken);
-            if (phrase == null || isFlipping)
+            if (IsFound || isFlipping)
             {
                 return null;
             }
 
+            Phrase phrase = phrases[0];
             int way = phrase.page / PagesPerSpread - spread;
             if (way == 0)
             {
@@ -112,13 +112,24 @@ public class BookGame : CheatGame, IScrollHandler
         }
     }
 
+    private Color PlainInk
+    {
+        get
+        {
+            // 책을 처음 펼치기 전에도 쓰이므로 Awake()에서 기억하지 않는다.
+            writtenInk ??= pages[0].color;
+            Color ink = writtenInk.Value;
+            ink.a = Stage >= WrittenStage ? ink.a : 0f;
+            return ink;
+        }
+    }
+
     private int PageCount => pageCount - Mathf.RoundToInt(Blessings.Amount(BlessingKind.FewerPages, 0f));
     private int LastSpread => PageCount / PagesPerSpread - 1;
     private int PhraseCount => phraseCount + Mathf.RoundToInt(Blessings.Amount(BlessingKind.ExtraPhrase, 0f));
 
     private void Awake()
     {
-        plainInk = pages[0].color;
         previousButton.onClick.AddListener(() => Flip(-1));
         nextButton.onClick.AddListener(() => Flip(1));
         foreach (BookPhrase view in phraseViews)
@@ -139,7 +150,7 @@ public class BookGame : CheatGame, IScrollHandler
     {
         spread = 0;
         hasFlipped = false;
-        SetInk(plainInk);
+        SetInk(PlainInk);
         completeGlow.SetActive(false);
         // 책을 펼치자마자 보이지 않도록 첫 두 쪽은 피한다.
         phrases = Enumerable.Range(PagesPerSpread, PageCount - PagesPerSpread)
@@ -231,7 +242,7 @@ public class BookGame : CheatGame, IScrollHandler
         pageNumbers[side].text = (page + 1).ToString();
 
         Phrase phrase = FindPhrase(side);
-        if (phrase != null && !phrase.isTaken)
+        if (phrase != null && !IsFound)
         {
             phraseViews[side].Show(pages[side].sprite, phrase.area);
         }
@@ -244,6 +255,7 @@ public class BookGame : CheatGame, IScrollHandler
     // 책장의 글자가 서서히 금빛으로 물든다.
     private IEnumerator Gild()
     {
+        Color plainInk = PlainInk;
         for (float t = 0f; t < gildDuration; t += Time.deltaTime)
         {
             SetInk(Color.Lerp(plainInk, gildedInk, Mathf.SmoothStep(0f, 1f, t / gildDuration)));
@@ -268,26 +280,20 @@ public class BookGame : CheatGame, IScrollHandler
 
     private void OnPhraseClicked(BookPhrase view)
     {
-        Phrase phrase = FindPhrase(Array.IndexOf(phraseViews, view));
-        if (phrase == null || phrase.isTaken || !HasPiece)
+        if (IsFound)
         {
             return;
         }
 
-        phrase.isTaken = true;
-        view.FadeOut();
+        // 옆 쪽에 다른 글귀가 있으면 함께 사라진다.
+        foreach (BookPhrase each in phraseViews)
+        {
+            each.FadeOut();
+        }
         particles.Emit(view.transform.position, phraseBurst);
         PlaySound(phraseSound);
-        if (phrases.All(each => each.isTaken))
-        {
-            completeGlow.SetActive(true);
-            StartCoroutine(Gild());
-            Complete();
-        }
-        else
-        {
-            spring.Punch(1f);
-            Collect();
-        }
+        completeGlow.SetActive(true);
+        StartCoroutine(Gild());
+        Complete();
     }
 }

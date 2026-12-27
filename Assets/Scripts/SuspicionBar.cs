@@ -70,21 +70,8 @@ public class SuspicionBar : MonoBehaviour
     /// <summary>의심도 (0 ~ 1).</summary>
     public float Value { get; private set; }
 
-    /// <summary>결정적인 행동을 하는 모습을 손님이 봤을 때 호출된다.</summary>
-    public event Action Witnessed;
-
     /// <summary>실수해서 의심을 산다.</summary>
     public void Slip() => Add(slipPenalty * Blessings.Amount(BlessingKind.SoftSlip, 1f));
-
-    /// <summary>손님이 보고 있을 때만 의심을 산다.</summary>
-    public void SlipIfSeen()
-    {
-        if (gaze.Current == GuestGaze.State.Looking && !display.IsTutorial)
-        {
-            Slip();
-            Witnessed?.Invoke();
-        }
-    }
 
     /// <summary>의심도가 amount보다 낮으면 그만큼까지 올린다.</summary>
     public void RaiseTo(float amount) => Add(Mathf.Max(0f, amount - Value));

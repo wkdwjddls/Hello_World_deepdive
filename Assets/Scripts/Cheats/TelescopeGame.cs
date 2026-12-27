@@ -30,6 +30,9 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
     private const int MovingStage = 5;
 
+    // 이웃한 별까지의 거리 가운데 한 별이 차지하는 비율
+    private const float NeighborRatio = 0.45f;
+
     // 별빛의 진하기: 가만히 있을 때, 이어진 별, 지금 별에서 이을 수 있는 별
     private const float RestingHalo = 0.16f;
     private const float LitHalo = 0.42f;
@@ -285,12 +288,26 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     {
         for (int i = 0; i < stars.Count; i++)
         {
-            if (Vector2.Distance(StarPosition(i), pointer) <= touchRadius)
+            if (Vector2.Distance(StarPosition(i), pointer) <= ReachOf(i))
             {
                 return i;
             }
         }
         return -1;
+    }
+
+    // 별에 닿은 것으로 보는 거리. 가까이 붙은 두 별에 한꺼번에 닿지 않도록 이웃한 별과의 거리의 절반보다 짧게 한다.
+    private float ReachOf(int star)
+    {
+        float reach = touchRadius;
+        for (int i = 0; i < stars.Count; i++)
+        {
+            if (i != star)
+            {
+                reach = Mathf.Min(reach, Vector2.Distance(StarPosition(i), StarPosition(star)) * NeighborRatio);
+            }
+        }
+        return reach;
     }
 
     // 지금 별과 아직 잇지 않은 선으로 이어진 별 가운데 손끝이 지나간 것의 선 번호. 없으면 -1.
@@ -299,7 +316,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         for (int i = 0; i < constellation.lines.Length; i++)
         {
             if (!isDrawn[i] && TryGetOtherEnd(i, current, out int star)
-                && DistanceToSegment(StarPosition(star), from, to) <= touchRadius)
+                && DistanceToSegment(StarPosition(star), from, to) <= ReachOf(star))
             {
                 return i;
             }

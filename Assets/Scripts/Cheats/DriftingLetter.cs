@@ -17,6 +17,8 @@ public class DriftingLetter : MonoBehaviour
     private const float VanishScale = 2f;
     // 모여든 글자는 이만큼 작아지며 단어에 녹아든다.
     private const float GatheredScale = 0.7f;
+    // 글자 하나의 폭. 이보다 긴 글은 가로로 긴 덩어리로 다룬다.
+    private const float LetterWidth = 30f;
 
     [SerializeField] private TMP_Text label;
     [Tooltip("떠다니는 속도 (최소, 최대)")]
@@ -39,6 +41,9 @@ public class DriftingLetter : MonoBehaviour
     public char Letter { get; private set; }
     public Vector2 Position => rect.anchoredPosition;
 
+    /// <summary>글자 하나보다 길게 뻗은 길이의 절반. 한 글자면 0이다.</summary>
+    public float HalfLength { get; private set; }
+
     /// <summary>아무 방향으로 떠다니기 시작한다.</summary>
     /// <param name="area">부모의 가운데에서 글자가 벗어날 수 없는 거리.</param>
     /// <param name="shown">letter 대신 보여줄 글. 비워 두면 letter를 그대로 보여준다.</param>
@@ -48,12 +53,16 @@ public class DriftingLetter : MonoBehaviour
         Letter = letter;
         label.text = shown ?? letter.ToString();
         color = label.color;
-        radius = area;
+        HalfLength = shown == null ? 0f : Mathf.Max(0f, label.GetPreferredValues().x - LetterWidth) * 0.5f;
+        radius = area - HalfLength;
         phase = Random.value * 10f;
         rect.anchoredPosition = position;
         float angle = Random.value * 2f * Mathf.PI;
         velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(speedRange.x, speedRange.y);
     }
+
+    /// <summary>글자의 색을 바꾼다.</summary>
+    public void Tint(Color tint) => label.color = color = tint;
 
     /// <summary>스스로 떠다니지 않고, MoveTo()로 정해 주는 자리에 머문다.</summary>
     public void Hold() => velocity = Vector2.zero;

@@ -1,20 +1,24 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
 /// 튜토리얼 손님을 맞는 동안 할 일을 짚어 준다. 컨닝하는 동안에는 시간이 아주 느리게 흐르다가, 플레이어가 행동해야 할 때 완전히 멈춘다.
 /// 멈춘 동안에는 행동할 자리만 남기고 화면이 어두워지고, 그 가까이에 할 일이 글로 나타난다. 행동하면 다시 느리게 흐른다.
+/// 손님이 들어오면 먼저 손님의 말을 짚어 주고, 플레이어가 읽고 화면을 클릭할 때까지 기다린다.
 /// 손님이 현자를 보고 있으면 아무것도 만지지 말라고 알리고, 물건을 들고 있으면 내려놓을 때까지 시간을 멈춘다.
 /// 손님이 눈을 돌리면 시간을 늦추고, 물건을 고르라고 알린다.
 /// 첫 조각을 찾은 뒤 손님이 보면 말 걸기를 알려 주고, 조각을 다 모으면 방울을 순서대로 눌러 합치도록 하나씩 짚어 준다.
 /// </summary>
-public class CheatTutorial : MonoBehaviour
+public class CheatTutorial : MonoBehaviour, IPointerClickHandler
 {
     /// <summary>지금 알려 줄 것.</summary>
     private enum Lesson
     {
         None,
+        /// <summary>손님의 말 읽기</summary>
+        Speech,
         /// <summary>물건을 들고 답을 찾는 방법</summary>
         Cheat,
         /// <summary>손님이 보고 있으니 만지지 않기</summary>
@@ -43,6 +47,7 @@ public class CheatTutorial : MonoBehaviour
     private const int ConfessionId = -12;
     private const int TalkId = -13;
     private const int AskId = -14;
+    private const int SpeechId = -15;
     // 방울마다 하나씩 작은 번호를 쓴다.
     private const int MergeId = -20;
 
@@ -103,6 +108,9 @@ public class CheatTutorial : MonoBehaviour
     [Tooltip("밝은 자리가 다음 행동으로 옮겨 가는 빠르기")]
     [SerializeField, Min(1f)] private float moveSharpness = 14f;
 
+    [Header("손님이 들어왔을 때")]
+    [SerializeField, TextArea] private string speechGuide = "손님이 고민을 이야기합니다\n다 읽었으면 화면을 클릭하세요";
+
     [Header("손님이 보고 있을 때")]
     [SerializeField, TextArea] private string watchedGuide = "손님이 보고 있습니다\n아무것도 만지지 마세요";
     [Tooltip("물건을 들고 있을 때")]
@@ -144,6 +152,7 @@ public class CheatTutorial : MonoBehaviour
     // 함께 밝히는 말풍선의 가운데(xy)와 절반 크기(zw), 밝은 정도
     private Vector4 speechArea;
     private float speechShown;
+    private bool isSpeechRead;
     private bool isTalkLearned;
     private bool hasAskedWrong;
 
@@ -165,6 +174,15 @@ public class CheatTutorial : MonoBehaviour
     }
 
     private void OnDisable() => GameClock.SetSpeed(1f);
+
+    // 손님의 말을 짚어 주는 동안에는 어둠이 화면 전체의 클릭을 받아 여기로 넘긴다.
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (hasStep && stepId == SpeechId && !display.IsTyping)
+        {
+            isSpeechRead = true;
+        }
+    }
 
     private void OnAsked(bool isRight)
     {
@@ -190,6 +208,7 @@ public class CheatTutorial : MonoBehaviour
         TutorialStep? step = lesson switch
         {
             Lesson.Cheat => game.Step,
+            Lesson.Speech => TutorialStep.Box(SpeechId, speechGuide, display.SpeechBubble, SpeechMargin, watchedDelay),
             Lesson.Watched => WatchedStep(watchedGuide),
             Lesson.Caught => WatchedStep(caughtGuide),
             Lesson.Pick => PickStep(),
@@ -209,10 +228,11 @@ public class CheatTutorial : MonoBehaviour
         }
 
         // 보고 있는 손님이 다시 눈을 돌리거나 물건을 고르기를 기다리는 동안에는 시간이 흐르게 둔다.
-        bool isFrozen = isShown && lesson != Lesson.Watched && lesson != Lesson.Pick;
+        // 손님의 말은 다 나타난 뒤에 멈춘다.
+        bool isFrozen = isShown && lesson != Lesson.Watched && lesson != Lesson.Pick && !(lesson == Lesson.Speech && display.IsTyping);
         GameClock.SetSpeed(isFrozen ? 0f : lesson == Lesson.Pick ? pickSpeed : game != null && game.NeedsSlowTime ? game.TutorialSpeed : 1f);
-        // 내려놓으라고 하는 동안에는 물건을 만질 수 없다.
-        shade.raycastTarget = isFrozen && lesson == Lesson.Caught;
+        // 말을 읽거나 물건을 내려놓으라고 하는 동안에는 물건을 만질 수 없다.
+        shade.raycastTarget = lesson == Lesson.Speech || isFrozen && lesson == Lesson.Caught;
 
         // 다음 안내를 기다리는 짧은 동안에는 밝기가 출렁이지 않도록 그대로 둔다.
         float goal = isShown ? 1f : step.HasValue ? shown : 0f;
@@ -253,6 +273,10 @@ public class CheatTutorial : MonoBehaviour
         if (!display.IsTutorial || display.Current == null || judge.IsReacting)
         {
             return Lesson.None;
+        }
+        if (!isSpeechRead && display.SpeechBubble.gameObject.activeSelf)
+        {
+            return Lesson.Speech;
         }
         if (talk.IsChoosing)
         {

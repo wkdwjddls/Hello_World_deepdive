@@ -84,7 +84,6 @@ public class GuestMood : MonoBehaviour
         judge.Judged += OnJudged;
         talk.Asked += OnAsked;
         talk.Startled += OnStartled;
-        suspicion.Witnessed += StaySuspicious;
     }
 
     private void OnDestroy()
@@ -93,7 +92,6 @@ public class GuestMood : MonoBehaviour
         judge.Judged -= OnJudged;
         talk.Asked -= OnAsked;
         talk.Startled -= OnStartled;
-        suspicion.Witnessed -= StaySuspicious;
     }
 
     private void OnTargetChanged(Target target)
