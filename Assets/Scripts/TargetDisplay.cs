@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Linq;
-using TMPro;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -26,10 +25,11 @@ public class TargetDisplay : MonoBehaviour
 
     [Header("말풍선")]
     [SerializeField] private GameObject speechBubble;
-    [SerializeField] private TMP_Text speechText;
+    [SerializeField] private TypedText speechText;
 
     private Target[] roster;
     private int nextIndex;
+    private string spokenLine;
 
     /// <summary>이번 판에 등장하는 손님의 수.</summary>
     public int GuestCount => roster.Length;
@@ -105,14 +105,15 @@ public class TargetDisplay : MonoBehaviour
         }
     }
 
-    /// <summary>말풍선에 대사를 표시한다. 내용이 없으면 말풍선을 숨긴다.</summary>
+    /// <summary>말풍선에 대사를 한 글자씩 표시한다. 이미 하고 있는 말이면 그대로 두고, 내용이 없으면 말풍선을 숨긴다.</summary>
     public void Say(string line)
     {
         bool hasLine = !string.IsNullOrWhiteSpace(line);
         speechBubble.SetActive(hasLine);
-        if (hasLine)
+        if (hasLine && line != spokenLine)
         {
-            speechText.text = line;
+            speechText.Show(line);
         }
+        spokenLine = hasLine ? line : null;
     }
 }

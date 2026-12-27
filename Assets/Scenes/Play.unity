@@ -22115,6 +22115,7 @@ GameObject:
   - component: {fileID: 1535530717}
   - component: {fileID: 1535530716}
   - component: {fileID: 1535530715}
+  - component: {fileID: 1535530718}
   m_Layer: 5
   m_Name: SpeechText
   m_TagString: Untagged
@@ -22241,6 +22242,20 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1535530718
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1535530714}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b04df537e66369a4835c19260a9acbc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TypedText
+  interval: 0.04
+  maxDuration: 1.5
 --- !u!1 &1539979234
 GameObject:
   m_ObjectHideFlags: 0
@@ -24403,7 +24418,7 @@ MonoBehaviour:
   appearDuration: 2
   leaveDuration: 1.8
   speechBubble: {fileID: 137972589}
-  speechText: {fileID: 1535530715}
+  speechText: {fileID: 1535530718}
 --- !u!4 &1669422714
 Transform:
   m_ObjectHideFlags: 0
