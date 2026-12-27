@@ -1,8 +1,9 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
-/// 먹이를 보고 찾아온 고양이. 탁자 뒤에서 머리를 내밀어 손님의 시선을 끌다가 다시 탁자 아래로 사라진다.
+/// 먹이를 보고 찾아온 고양이. 탁자 뒤에서 머리를 내밀고 앞발을 탁자에 얹어 손님의 시선을 끌다가 다시 탁자 아래로 사라진다.
 /// 잠든 손님은 고양이를 보지 못하고, 고양이가 남아 있을 때 깨어나면 그때부터 본다.
 /// </summary>
 public class CatVisit : MonoBehaviour
@@ -14,6 +15,15 @@ public class CatVisit : MonoBehaviour
     private const float TiltAngle = 3.5f;
     private const float TiltSpeed = 5f;
     private static readonly Vector2 TiltInterval = new Vector2(0.9f, 2.2f);
+
+    // 꼬리를 살랑거리는 각도와 빠르기
+    private const float TailAngle = 6f;
+    private const float TailSpeed = 2.1f;
+
+    // 앞발은 탁자 뒤에서 이만큼(전체 움직임에 대한 비율) 올라온 뒤 탁자 위로 내려놓는다.
+    private const float PawRiseRatio = 0.6f;
+    private const float PawClearance = 6f;
+    private const float PawArc = 12f;
 
     // 올라올 때 살짝 지나쳤다가 돌아오는 정도
     private const float Overshoot = 0.7f;
@@ -29,6 +39,14 @@ public class CatVisit : MonoBehaviour
     [Header("모습")]
     [Tooltip("머리를 내민 자리에 두면, 시작할 때 탁자 아래로 숨는다")]
     [SerializeField] private RectTransform cat;
+    [Tooltip("고개를 갸웃하는 부분. Pivot은 아래쪽 가운데에 둔다")]
+    [SerializeField] private RectTransform body;
+    [Tooltip("살랑거리는 꼬리. Pivot은 꼬리가 시작되는 곳에 둔다")]
+    [SerializeField] private RectTransform tail;
+    [Tooltip("탁자에 얹는 앞발. 얹은 자리에 두고, Pivot은 아래쪽 가운데에 둔다")]
+    [SerializeField] private RectTransform[] paws;
+    [Tooltip("앞발이 탁자 위로 올라오기 전까지 탁자 아래를 가린다. 아래쪽 변이 탁자의 끝이다")]
+    [SerializeField] private RectMask2D pawMask;
     [Tooltip("탁자 아래로 숨을 때 내려가는 거리")]
     [SerializeField, Min(0f)] private float hideDistance = 290f;
 
@@ -39,6 +57,8 @@ public class CatVisit : MonoBehaviour
     [SerializeField] private GuestTalk talk;
 
     private Vector2 peekPosition;
+    private Vector2 bodyPosition;
+    private Vector2[] pawPositions;
     private float height;
     private bool isRising;
     private float tilt;
@@ -59,6 +79,8 @@ public class CatVisit : MonoBehaviour
     private void Awake()
     {
         peekPosition = cat.anchoredPosition;
+        bodyPosition = body.anchoredPosition;
+        pawPositions = System.Array.ConvertAll(paws, paw => paw.anchoredPosition);
         SetHeight(0f);
         judge.Judged += OnJudged;
         talk.Startled += Leave;
@@ -99,7 +121,7 @@ public class CatVisit : MonoBehaviour
         }
     }
 
-    // 숨 쉬며 오르내리고, 이따금 고개를 갸웃한다.
+    // 숨 쉬며 오르내리고, 이따금 고개를 갸웃하고, 꼬리를 살랑거린다.
     private void Update()
     {
         if (!IsHere)
@@ -114,7 +136,8 @@ public class CatVisit : MonoBehaviour
             tiltGoal = Random.Range(-1, 2) * TiltAngle;
         }
         tilt = Mathf.Lerp(tilt, tiltGoal, 1f - Mathf.Exp(-TiltSpeed * Time.deltaTime));
-        cat.localRotation = Quaternion.Euler(0f, 0f, tilt * height);
+        body.localRotation = Quaternion.Euler(0f, 0f, tilt * height);
+        tail.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * TailSpeed) * TailAngle);
         Place();
     }
 
@@ -172,8 +195,34 @@ public class CatVisit : MonoBehaviour
     {
         float bob = Mathf.Sin(Time.time * BreathSpeed) * BobHeight * height;
         // 기울인 만큼 내려서, 들린 쪽 모서리가 탁자 위로 드러나지 않게 한다.
-        float raised = Mathf.Abs(Mathf.Sin(cat.localEulerAngles.z * Mathf.Deg2Rad)) * cat.rect.width * 0.5f;
-        cat.anchoredPosition = peekPosition + new Vector2(0f, bob - raised - hideDistance * (1f - Ease(height)));
+        float raised = Mathf.Abs(Mathf.Sin(body.localEulerAngles.z * Mathf.Deg2Rad)) * body.rect.width * 0.5f;
+        cat.anchoredPosition = peekPosition + new Vector2(0f, bob - hideDistance * (1f - Ease(height)));
+        body.anchoredPosition = bodyPosition + Vector2.down * raised;
+        PlacePaws();
+    }
+
+    // 탁자 뒤에서 올라온 앞발을 탁자 위에 얹는다. 얹은 뒤에는 몸이 움직여도 그 자리에 있다.
+    private void PlacePaws()
+    {
+        bool isBehind = height < PawRiseRatio;
+        pawMask.enabled = isBehind;
+        float edge = ((RectTransform)pawMask.transform).rect.yMin;
+        for (int i = 0; i < paws.Length; i++)
+        {
+            paws[i].gameObject.SetActive(height > 0f);
+            float lifted = edge + PawClearance;
+            float y;
+            if (isBehind)
+            {
+                y = Mathf.SmoothStep(edge - paws[i].rect.height, lifted, height / PawRiseRatio);
+            }
+            else
+            {
+                float landing = (height - PawRiseRatio) / (1f - PawRiseRatio);
+                y = Mathf.Lerp(lifted, pawPositions[i].y, landing * landing) + Mathf.Sin(landing * Mathf.PI) * PawArc;
+            }
+            paws[i].anchoredPosition = new Vector2(pawPositions[i].x, y);
+        }
     }
 
     // 올라올 때는 쏙 튀어나와 살짝 지나쳤다 돌아오고, 내려갈 때는 천천히 움직이기 시작한다.

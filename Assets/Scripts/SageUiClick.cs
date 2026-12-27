@@ -52,8 +52,7 @@ public sealed class SageUiClick : MonoBehaviour
         // Only menu panels own automatic UI sounds. Desk tools have their own audio.
         if (widget.GetComponentInParent<PauseMenu>(true) ||
             widget.GetComponentInParent<SettingsWindow>(true) ||
-            widget.GetComponentInParent<HowToPlay>(true) ||
-            widget.GetComponentInParent<GuestAlbum>(true))
+            widget.GetComponentInParent<HowToPlay>(true))
             return true;
 
         // Main menu launchers and result buttons sit outside their target panels.
@@ -63,7 +62,7 @@ public sealed class SageUiClick : MonoBehaviour
         {
             var target = actions.GetPersistentTarget(i);
             if (target is StartButton || target is QuitButton ||
-                target is SettingsWindow || target is GuestAlbum || target is HowToPlay)
+                target is SettingsWindow || target is HowToPlay)
                 return true;
         }
         return false;
