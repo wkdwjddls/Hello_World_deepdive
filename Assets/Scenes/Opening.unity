@@ -260,7 +260,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 50750b3aeeee5584dbdff4356b4d252b, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 312a023db6c240b283c206f7cba083af, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1276,7 +1276,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "[TEST - \uC624\uD504\uB2DD \uC774\uBBF8\uC9C0 1 \uBA58\uD2B8]"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 35d838a3d6a4f644b9e3e1c78cc7ab72, type: 2}
   m_sharedMaterial: {fileID: -4016461314047819197, guid: 35d838a3d6a4f644b9e3e1c78cc7ab72, type: 2}
@@ -1448,24 +1448,29 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OpeningSequence
   slides:
-  - image: {fileID: 21300000, guid: 50750b3aeeee5584dbdff4356b4d252b, type: 3}
-    caption: "[TEST - \uC624\uD504\uB2DD \uC774\uBBF8\uC9C0 1 \uBA58\uD2B8]"
-    duration: 3.5
-  - image: {fileID: 21300000, guid: 0fc33e34bb47d7148b2168aa04a08934, type: 3}
-    caption: "[TEST - \uC624\uD504\uB2DD \uC774\uBBF8\uC9C0 2 \uBA58\uD2B8]"
-    duration: 3.5
-  - image: {fileID: 21300000, guid: 233c816aa0203874a8f1fc5e742517a4, type: 3}
-    caption: "[TEST - \uC624\uD504\uB2DD \uC774\uBBF8\uC9C0 3 \uBA58\uD2B8]"
-    duration: 3.5
-  - image: {fileID: 21300000, guid: 5d5f03c1e2d7c0041848ab269dafb1db, type: 3}
-    caption: "[TEST - \uC624\uD504\uB2DD \uC774\uBBF8\uC9C0 4 \uBA58\uD2B8]"
-    duration: 3.5
-  fadeDuration: 0.7
+  - image: {fileID: 21300000, guid: 312a023db6c240b283c206f7cba083af, type: 3}
+    caption: "\uc138\uc0c1 \ubaa8\ub4e0 \uc9c0\uc2dd\uc744 \ud1b5\ub2ec\ud588\ub2e4\ub294 \ud604\uc790\uac00 \uc788\uc5c8\ub2e4.\n\uadf8\ub7ec\ub358 \uc5b4\ub290 \ub0a0, \ud604\uc790\ub294 \ud640\uc5f0\ud788 \ud734\uac00\ub97c \ub5a0\ub098 \ubc84\ub838\ub2e4."
+    duration: 6.5
+  - image: {fileID: 21300000, guid: 4d55600036404a73a0ef3f258efd17bc, type: 3}
+    caption: "\uadf8 \uc0ac\uc2e4\uc744 \uc54c \ub9ac \uc5c6\ub294 \uc0ac\ub78c\ub4e4\uc740\n\uc624\ub298\ub3c4 \ud604\uc790\uc758 \uc9c0\ud61c\ub97c \uad6c\ud558\ub7ec \ubb38 \uc55e\uc5d0 \uc904\uc744 \uc130\ub2e4."
+    duration: 6.5
+  - image: {fileID: 21300000, guid: c46e9f6ee36642e28852383175ce84ce, type: 3}
+    caption: "\uc774\ub300\ub85c\ub77c\uba74 \uc2a4\uc2b9\ub2d8\uc758 \ud3c9\ud310\uc740 \ubc14\ub2e5\uc744 \uce58\uace0 \ub9d0 \ud130.\n\ub204\uad70\uac00\ub294 \uadf8 \ube48\uc790\ub9ac\ub97c \uba54\uc6cc\uc57c \ud588\ub2e4."
+    duration: 6.5
+  - image: {fileID: 21300000, guid: 19e940a3317a4809864840e153df5cfa, type: 3}
+    caption: "\uadf8\ub9ac\ud558\uc5ec \uc81c\uc790\uc778 \ub2f9\uc2e0\uc740 \ub5a8\ub9ac\ub294 \uc190\uc73c\ub85c\n\uc2a4\uc2b9\uc758 \ub85c\ube0c\ub97c \uac78\uce58\uace0, \ud131\uc5d0 \uac00\uc9dc \uc218\uc5fc\uc744 \ub2ec\uc558\ub2e4."
+    duration: 6.5
+  - image: {fileID: 0}
+    caption: "\uadf8\ub807\uac8c \uc624\ub298\ub3c4, \uc624\ub79c \ub9dd\uc124\uc784 \ub05d\uc5d0 \ud604\uc790\ub294 \ub9d0\ud588\ub2e4."
+    duration: 4
+  - image: {fileID: 0}
+    caption: "\u201c\ub2e4\uc74c \ubd84.\u201d"
+    duration: 2.5
+  fadeDuration: 0.5
   nextSceneName: Loading
-  startZoom: 1.05
-  endZoom: 1.14
-  panDistance: 40
-  typeInterval: 0.06
+  startZoom: 1.006
+  endZoom: 1.03
+  silence: 1.5
   slideImage: {fileID: 298925291}
   captionBox: {fileID: 1343718167}
   captionText: {fileID: 1433146353}
@@ -1664,3 +1669,4 @@ SceneRoots:
   - {fileID: 914724870}
   - {fileID: 2037153058}
   - {fileID: 2115992612}
+
