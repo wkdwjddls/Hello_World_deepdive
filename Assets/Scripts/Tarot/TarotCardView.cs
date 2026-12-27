@@ -6,11 +6,10 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
-/// <summary>화면에 펼쳐진 타로카드 한 장. 뒤집힌 채 날아와 앞면으로 뒤집히고, 마우스를 올리면 떠오르며 금박이 반짝인다.</summary>
+/// <summary>화면에 펼쳐진 타로카드 한 장. 앞면이 보이는 채로 날아오고, 마우스를 올리면 떠오르며 금박이 반짝인다.</summary>
 public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
 {
     private const float DealDuration = 0.5f;
-    private const float FlipDuration = 0.45f;
     private const float LeaveDuration = 0.45f;
     private const float DealTilt = 25f;
     private const float HoverSpeed = 7f;
@@ -58,7 +57,7 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
 
     public TarotCard Card { get; private set; }
 
-    /// <summary>날아와서 앞면으로 다 뒤집히기 전인지 여부.</summary>
+    /// <summary>아직 날아오는 중인지 여부.</summary>
     public bool IsMoving { get; private set; }
 
     public bool IsSelectable { get; set; }
@@ -96,7 +95,7 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
         body.gameObject.SetActive(false);
     }
 
-    /// <summary>카드를 받아 앞면으로 뒤집는다.</summary>
+    /// <summary>카드를 받아 앞면이 보이는 채로 제자리에 날아온다.</summary>
     public void Deal(TarotCard card)
     {
         Card = card;
@@ -142,19 +141,11 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
     private IEnumerator DealRoutine()
     {
         IsMoving = true;
-        ShowSide(false);
+        front.SetActive(true);
+        back.SetActive(false);
         bodyGroup.alpha = 1f;
         body.gameObject.SetActive(true);
         yield return Move(deckPosition - Home, Vector2.zero, 1f, 1f, Random.Range(-DealTilt, DealTilt), DealDuration);
-
-        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / FlipDuration)
-        {
-            ShowSide(t >= 0.5f);
-            body.localScale = new Vector3(Mathf.Abs(Mathf.Cos(t * Mathf.PI)), 1f, 1f);
-            yield return null;
-        }
-        ShowSide(true);
-        body.localScale = Vector3.one;
         sweepTime = 0f;
         IsMoving = false;
     }
@@ -214,11 +205,5 @@ public class TarotCardView : MonoBehaviour, IPointerClickHandler, IPointerEnterH
             sweepTime = 0f;
         }
         foil.SetFloat(Sweep, Mathf.Clamp01(sweepTime / SweepDuration));
-    }
-
-    private void ShowSide(bool isFront)
-    {
-        front.SetActive(isFront);
-        back.SetActive(!isFront);
     }
 }

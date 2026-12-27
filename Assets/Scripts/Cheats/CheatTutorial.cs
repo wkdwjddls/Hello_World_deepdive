@@ -470,8 +470,14 @@ public class CheatTutorial : MonoBehaviour, IPointerClickHandler
             : lesson != Lesson.Talk && center.y + offset + size.y * 0.5f <= screen.yMax - ScreenMargin;
         float limit = Mathf.Max(0f, screen.width * 0.5f - ScreenMargin - size.x * 0.5f);
         float right = (isGuest || lesson == Lesson.Pick) && isAbove ? Mathf.Min(limit, BubbleLeft - size.x * 0.5f) : limit;
-        guideText.rectTransform.anchoredPosition = new Vector2(
-            Mathf.Clamp(center.x, -limit, right), center.y + (isAbove ? offset : -offset));
+        float y = center.y + (isAbove ? offset : -offset);
+        if (lesson == Lesson.Speech && !isAbove)
+        {
+            // 말풍선 아래에는 말 걸기 버튼이 있으므로 버튼보다 더 아래에 둔다.
+            float buttonBottom = transform.InverseTransformPoint(talkButton.TransformPoint(talkButton.rect.min)).y;
+            y = Mathf.Min(y, buttonBottom - textGap - size.y * 0.5f);
+        }
+        guideText.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(center.x, -limit, right), y);
     }
 
     // 위에는 손님의 말이, 아래에는 이미 합친 방울이 있으므로 화면 가운데 쪽 옆에 둔다.

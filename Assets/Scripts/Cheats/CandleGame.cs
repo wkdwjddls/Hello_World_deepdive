@@ -235,6 +235,7 @@ public class CandleGame : CheatGame
 
     protected override void OnPrepare()
     {
+        pressGuide = SageTutorialLines.Read("CandleGame", "pressGuide", pressGuide);
         isSolved = false;
         hits = new int[candles.Length];
         hitCount = 0;
