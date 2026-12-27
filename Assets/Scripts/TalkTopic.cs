@@ -22,7 +22,13 @@ public class TalkTopic
     [Tooltip("올바른 질문을 들은 손님이 털어놓는 말. 한숨, 생각, 평소 모습을 돌아가며 한 줄씩 말한다")]
     [SerializeField, TextArea(1, 3)] private string[] confession;
 
+    public static TalkTopic FromCsv(string right, Mistake[] wrong, string[] lines)
+    {
+        return new TalkTopic { rightQuestion = right, mistakes = wrong, confession = lines };
+    }
+
     public string RightQuestion => rightQuestion;
     public IReadOnlyList<Mistake> Mistakes => mistakes;
     public IReadOnlyList<string> Confession => confession;
 }
+

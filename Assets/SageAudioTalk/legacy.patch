@@ -1,0 +1,12 @@
+diff --git a/Assets/Scripts/DeskFoley.cs b/Assets/Scripts/DeskFoley.cs
+index da27d1e..1ee7735 100644
+--- a/Assets/Scripts/DeskFoley.cs
++++ b/Assets/Scripts/DeskFoley.cs
+@@ -101,6 +101,7 @@ public sealed class DeskFoley : MonoBehaviour
+             bool visible = pair.game.gameObject.activeInHierarchy;
+             if (visible == pair.visible) continue;
+             pair.visible = visible;
++            if (visible ? (pair.game is CrystalBallGame || pair.game.GetType().Name == "CandleGame") : (pair.game is BookGame || pair.game is GlobeGame)) continue;
+             Play(visible ? pair.up : pair.down, visible ? 0.76f : 0.68f);
+         }
+         if (cat)

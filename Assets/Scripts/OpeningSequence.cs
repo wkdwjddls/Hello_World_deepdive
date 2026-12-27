@@ -44,12 +44,15 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
     [SerializeField] private Image blackScreen;
 
     private bool skipRequested;
+    private bool acceptingSkip;
     private float slideTime;
     private float slideLength = 1f;
     private float panDirection = 1f;
 
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (!skipRequested && captionBox.activeSelf && acceptingSkip)
+            SageUiClick.Play();
         skipRequested = true;
     }
 
@@ -67,6 +70,7 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
             captionBox.SetActive(!string.IsNullOrWhiteSpace(slide.caption));
 
             yield return Fade(1f, 0f);
+            acceptingSkip = true;
             yield return TypeCaption();
 
             skipRequested = false;
@@ -74,6 +78,7 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
             {
                 yield return null;
             }
+            acceptingSkip = false;
             yield return Fade(0f, 1f);
         }
         SceneFader.Load(nextSceneName);

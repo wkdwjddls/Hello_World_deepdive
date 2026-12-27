@@ -163,7 +163,7 @@ public class BookGame : CheatGame, IScrollHandler
         RefreshButtons();
         spring.Punch(0.5f);
         particles.Emit(flippingSheet.position, pageDust);
-        PlaySound(flipSound, Random.Range(0.92f, 1.08f));
+        PlaySound(SageAudio.Clip("book_turning_paper_slowly", flipSound), Random.Range(0.92f, 1.08f));
         var sheetImage = flippingSheet.GetComponent<Image>();
         flippingSheet.gameObject.SetActive(true);
         for (float t = 0f; t < flipDuration; t += Time.deltaTime)

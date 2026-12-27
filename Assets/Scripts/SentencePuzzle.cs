@@ -87,9 +87,11 @@ public class SentencePuzzle : MonoBehaviour
         float x = row.xMin + row.width * (nextIndex + 0.5f) / answer.Count;
         particles.Emit(piece.transform.position, settleBurst);
         piece.Settle(answerRow.TransformPoint(new Vector3(x, row.center.y)));
+        SageUiClick.Play();
         nextIndex++;
         if (nextIndex == answer.Count)
         {
+            SageAudio.Play("finale_comment_formed");
             Cheer();
             Completed?.Invoke();
         }

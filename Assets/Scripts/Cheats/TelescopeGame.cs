@@ -234,6 +234,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         {
             current = -1;
             isSolved = true;
+            SageAudio.Play("star_draw_clear");
             cursorLine.gameObject.SetActive(false);
             for (int i = 0; i < lines.Count; i++)
             {

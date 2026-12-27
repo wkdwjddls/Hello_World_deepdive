@@ -61,6 +61,7 @@ public class SkillCheck : MonoBehaviour
         zone.fillAmount = size / 360f;
         zone.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -start);
         IsRunning = true;
+        SageAudio.Play("skill_check_idle", 0.65f);
         // 켜지는 순간 Awake()가 원래 색을 기억하므로, 색을 바꾸는 Refresh()보다 먼저 켠다.
         gameObject.SetActive(true);
         Refresh();

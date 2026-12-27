@@ -1,0 +1,50 @@
+diff --git a/Assets/Scripts/DeskFoley.cs b/Assets/Scripts/DeskFoley.cs
+index 1ee7735..269678d 100644
+--- a/Assets/Scripts/DeskFoley.cs
++++ b/Assets/Scripts/DeskFoley.cs
+@@ -16,9 +16,8 @@ public sealed class DeskFoley : MonoBehaviour
+     private readonly List<Pair> tools = new List<Pair>();
+     private CatVisit cat;
+     private SleepFlower flower;
+-    private GuestTalk talk;
+     private AudioSource source;
+-    private AudioClip feedClip, flowerClip, choiceClip;
++    private AudioClip feedClip, flowerClip;
+     private bool waiting, blooming;
+ 
+     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+@@ -49,10 +48,8 @@ public sealed class DeskFoley : MonoBehaviour
+         source.spatialBlend = 0f;
+         feedClip = Clip("feed");
+         flowerClip = Clip("flower");
+-        choiceClip = Clip("choice");
+         foreach (var root in roots)
+         {
+-            if (!talk) talk = root.GetComponentInChildren<GuestTalk>(true);
+             if (!cat) cat = root.GetComponentInChildren<CatVisit>(true);
+             if (!flower) flower = root.GetComponentInChildren<SleepFlower>(true);
+             foreach (var game in root.GetComponentsInChildren<CheatGame>(true))
+@@ -68,15 +65,10 @@ public sealed class DeskFoley : MonoBehaviour
+                     down = Clip(id + "_down"), visible = game.gameObject.activeInHierarchy });
+             }
+         }
+-        if (talk) talk.Asked += OnAsked;
+         waiting = cat && cat.IsWaiting;
+         blooming = flower && flower.Current == SleepFlower.State.Bloom;
+     }
+ 
+-    private void OnDestroy()
+-    {
+-        if (talk) talk.Asked -= OnAsked;
+-    }
+ 
+     private static AudioClip Clip(string id)
+     {
+@@ -91,7 +83,6 @@ public sealed class DeskFoley : MonoBehaviour
+             source.PlayOneShot(clip, gain);
+     }
+ 
+-    private void OnAsked(bool correct) => Play(choiceClip, 0.85f);
+ 
+     private void LateUpdate()
+     {
