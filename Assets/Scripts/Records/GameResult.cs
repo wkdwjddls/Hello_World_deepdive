@@ -20,10 +20,15 @@ public static class GameResult
     public static int Score { get; private set; }
     public static bool IsNewBest { get; private set; }
 
+    /// <summary>실패한 이유와 그때의 손님. 모든 손님에게 답했으면 null.</summary>
+    public static FailureReport Failure { get; private set; }
+
     /// <summary>한 판의 결과를 남기고, 최고 기록이면 저장한다.</summary>
     /// <param name="timeRatio">답한 손님들의 남은 시간 비율을 더한 값. 손님마다 0 ~ 1이다.</param>
-    public static void Record(int guestCount, int answeredCount, float timeLeft, float timeRatio, float peakSuspicion)
+    /// <param name="failure">실패한 이유. 모든 손님에게 답했으면 null.</param>
+    public static void Record(int guestCount, int answeredCount, float timeLeft, float timeRatio, float peakSuspicion, FailureReport failure)
     {
+        Failure = failure;
         GuestCount = guestCount;
         AnsweredCount = answeredCount;
         TimeLeft = timeLeft;

@@ -8,9 +8,11 @@ public class PlayRecorder : MonoBehaviour
     [SerializeField] private TimeBar timeBar;
     [SerializeField] private SuspicionBar suspicion;
     [SerializeField] private GuestTalk talk;
+    [SerializeField] private SentencePuzzle puzzle;
 
     private GuestExpression expression;
     private string guest;
+    private Sprite face;
     private Mood lastMood;
     private int answeredCount;
     private float timeLeft;
@@ -46,11 +48,12 @@ public class PlayRecorder : MonoBehaviour
         if (target == null)
         {
             expression = null;
-            Finish();
+            Finish(null);
             return;
         }
 
         guest = target.TargetName;
+        face = target.GetComponent<SpriteRenderer>().sprite;
         GuestRecords.Meet(guest);
         expression = target.GetComponent<GuestExpression>();
         if (expression != null)
@@ -72,7 +75,7 @@ public class PlayRecorder : MonoBehaviour
         peakSuspicion = Mathf.Max(peakSuspicion, suspicion.Value);
         if (!isSuccess)
         {
-            Finish();
+            Finish(new FailureReport(judge.WasCaught, display.Current, FailedFace(), puzzle.FoundCount));
             return;
         }
 
@@ -82,8 +85,14 @@ public class PlayRecorder : MonoBehaviour
         GuestRecords.Answer(guest);
     }
 
-    private void Finish()
+    // 표정 그림이 없는 손님은 처음 나타났을 때의 앞모습을 쓴다.
+    private Sprite FailedFace()
     {
-        GameResult.Record(display.GuestCount, answeredCount, timeLeft, timeRatio, peakSuspicion);
+        return expression != null ? expression.PictureOf(judge.WasCaught ? Mood.Suspicious : Mood.Sigh) : face;
+    }
+
+    private void Finish(FailureReport failure)
+    {
+        GameResult.Record(display.GuestCount, answeredCount, timeLeft, timeRatio, peakSuspicion, failure);
     }
 }

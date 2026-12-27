@@ -33,6 +33,9 @@ public class SentencePuzzle : MonoBehaviour
     /// <summary>찾은 조각의 비율 (0 ~ 1).</summary>
     public float Progress => answer.Count > 0 ? (float)pieces.Count / answer.Count : 0f;
 
+    /// <summary>지금 손님에게서 찾은 조각의 수. 실패해 조각이 터진 뒤에도 남아 있다.</summary>
+    public int FoundCount { get; private set; }
+
     private bool IsReady => pieces.Count == answer.Count;
 
     private void Awake()
@@ -58,6 +61,7 @@ public class SentencePuzzle : MonoBehaviour
         piece.Launch(text, from);
         piece.Clicked += OnPieceClicked;
         pieces.Add(piece);
+        FoundCount++;
 
         // 다 모으기 전에는 뒤에 있는 책상 위 물건을 누를 수 있도록 조각이 클릭을 막지 않는다.
         foreach (FloatingPiece each in pieces)
@@ -115,6 +119,7 @@ public class SentencePuzzle : MonoBehaviour
     private void OnTargetChanged(Target target)
     {
         Clear();
+        FoundCount = 0;
         answer = target != null ? target.AnswerPieces : Array.Empty<string>();
     }
 

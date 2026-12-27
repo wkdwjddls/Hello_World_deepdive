@@ -572,7 +572,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4291617254
   m_fontColor: {r: 0.9019608, g: 0.88235295, b: 0.8, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -585,7 +585,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -771,7 +771,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1200, y: 100}
+  m_SizeDelta: {x: 1200, y: 0}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &1975038085
 MonoBehaviour:
@@ -807,8 +807,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<size=96><b>HELLO WORLD!</b></size>\n\n\n\n\n\n<size=30><color=#A9B0A0>\uAE30\uD68D</color></size>\n\uC724\uC601\uC9C4\n\n<size=30><color=#A9B0A0>\uD504\uB85C\uADF8\uB798\uBC0D</color></size>\n\uC7A5\uC815\uC778\n\n<size=30><color=#A9B0A0>\uC544\uD2B8</color></size>\n\uAE40\uC5F0\uC624
-    \uD669\uC720\uC9C4 \uC815\uC9C0\uC740 \uCD5C\uBCF4\uBBF8\n\n<size=30><color=#A9B0A0>\uC0AC\uC6B4\uB4DC</color></size>\n\n\n\nDEEP
+  m_text: "<size=96><b>\uD604\uC790\uB0E5\uC774</b></size>\n\n\n\n\n\n<size=30><color=#A9B0A0>\uAE30\uD68D</color></size>\n\uC724\uC601\uC9C4\n\n<size=30><color=#A9B0A0>\uD504\uB85C\uADF8\uB798\uBC0D</color></size>\n\uC7A5\uC815\uC778\n\n<size=30><color=#A9B0A0>\uC544\uD2B8</color></size>\n\uAE40\uC5F0\uC624\n\uD669\uC720\uC9C4\n\uC815\uC9C0\uC740\n\uCD5C\uBCF4\uBBF8\n\n<size=30><color=#A9B0A0>\uC0AC\uC6B4\uB4DC</color></size>\n\n\n\nDEEP
     DIVE 2026\n\uD50C\uB808\uC774\uD574 \uC8FC\uC154\uC11C \uAC10\uC0AC\uD569\uB2C8\uB2E4."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 35d838a3d6a4f644b9e3e1c78cc7ab72, type: 2}
@@ -818,7 +817,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4291617254
   m_fontColor: {r: 0.9019608, g: 0.88235295, b: 0.8, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -831,7 +830,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2

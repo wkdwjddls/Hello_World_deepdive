@@ -863,6 +863,7 @@ MonoBehaviour:
   timeText: {fileID: 1861022731}
   suspicionText: {fileID: 495505341}
   newBestMark: {fileID: 1613624061}
+  bestText: {fileID: 0}
 --- !u!114 &23993671
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24666,6 +24667,7 @@ MonoBehaviour:
   timeBar: {fileID: 968277477}
   suspicion: {fileID: 24635331}
   talk: {fileID: 1669422718}
+  puzzle: {fileID: 601292748}
 --- !u!114 &1669422722
 MonoBehaviour:
   m_ObjectHideFlags: 0
