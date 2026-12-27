@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 71635601ea01c384d865c0ec7e9e0e46
+guid: 6509206b8da8cfc4da856cb53a0d00b9
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 6870091774630906684
-    second: noble_idle_0
+      213: 2595996412838070911
+    second: lady_Suspicious_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -51,7 +51,7 @@ TextureImporter:
   spriteMeshType: 0
   alignment: 9
   spritePivot: {x: 0.46, y: 0.526}
-  spritePixelsToUnits: 853
+  spritePixelsToUnits: 4000
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -88,7 +88,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 2
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: noble_idle_0
+      name: lady_Suspicious_0
       rect:
         serializedVersion: 2
-        x: 312
+        x: 1478
         y: 0
-        width: 451
-        height: 728
+        width: 2084
+        height: 3396
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: c3b4539d118775f50800000000000000
-      internalID: 6870091774630906684
+      spriteID: f7ac669bbf4d60420800000000000000
+      internalID: 2595996412838070911
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      noble_idle_0: 6870091774630906684
+      lady_Suspicious_0: 2595996412838070911
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

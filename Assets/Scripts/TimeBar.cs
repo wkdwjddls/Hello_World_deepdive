@@ -1,17 +1,16 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.UI;
 
 /// <summary>
-/// 질문 하나에 답해야 하는 제한 시간을 바로 보여준다. 방문객이 바뀌면 처음부터 다시 흐른다.
+/// 질문 하나에 답해야 하는 제한 시간을 손님 머리 위의 계기판으로 보여준다. 바늘이 파란 쪽에서 빨간 쪽으로 넘어가면 시간이 다 된 것이다.
+/// 손님이 질문할 때 나타나고, 방문객이 바뀌면 처음부터 다시 흐른다.
 /// </summary>
 public class TimeBar : MonoBehaviour
 {
     [Header("시간 설정")]
     [Tooltip("질문 하나당 제한 시간(초)")]
     [SerializeField, Min(1f)] private float timeLimit = 120f;
-    [Tooltip("남은 시간이 이 비율 이하이면 경고 색으로 바뀐다")]
+    [Tooltip("남은 시간이 이 비율 이하이면 바늘이 떨린다")]
     [SerializeField, Range(0f, 1f)] private float warningRatio = 0.3f;
     [Tooltip("시간이 다 됐을 때 실행할 동작")]
     [SerializeField] private UnityEvent onTimeUp;
@@ -19,16 +18,21 @@ public class TimeBar : MonoBehaviour
     [Header("UI")]
     [SerializeField] private TargetDisplay display;
     [SerializeField] private AnswerJudge judge;
-    [SerializeField] private Image fill;
-    [SerializeField] private TMP_Text timeText;
-    [SerializeField] private Color normalColor = Color.white;
-    [SerializeField] private Color warningColor = Color.red;
+    [SerializeField] private CanvasGroup group;
+    [SerializeField] private RectTransform needle;
+    [Tooltip("바늘이 가운데에서 양쪽으로 기우는 가장 큰 각도")]
+    [SerializeField, Range(0f, 90f)] private float sweepAngle = 62f;
+    [Tooltip("시간이 얼마 없을 때 바늘이 떨리는 각도")]
+    [SerializeField, Min(0f)] private float trembleAngle = 1.8f;
 
     // 저주까지 셈한, 이번 손님의 제한 시간
     private float limit;
 
     // 튜토리얼 손님은 이만큼 남으면 더 줄어들지 않는다.
     private const float TutorialFloor = 1f;
+
+    // 손님이 오갈 때 나타나고 사라지는 시간(초)
+    private const float FadeDuration = 0.3f;
 
     /// <summary>남은 시간(초).</summary>
     public float Remaining { get; private set; }
@@ -43,6 +47,7 @@ public class TimeBar : MonoBehaviour
     {
         display.TargetChanged += OnTargetChanged;
         Remaining = limit = timeLimit;
+        group.alpha = 0f;
         Refresh();
     }
 
@@ -53,6 +58,7 @@ public class TimeBar : MonoBehaviour
 
     private void Update()
     {
+        group.alpha = Mathf.MoveTowards(group.alpha, display.Current != null ? 1f : 0f, Time.deltaTime / FadeDuration);
         if (Remaining <= 0f || judge.IsReacting || display.Current == null)
         {
             return;
@@ -76,8 +82,11 @@ public class TimeBar : MonoBehaviour
 
     private void Refresh()
     {
-        fill.rectTransform.anchorMax = new Vector2(Ratio, 1f);
-        fill.color = Ratio <= warningRatio ? warningColor : normalColor;
-        timeText.text = $"{Mathf.CeilToInt(Remaining)}초";
+        float angle = Mathf.Lerp(-sweepAngle, sweepAngle, Ratio);
+        if (IsWarning && Remaining > 0f)
+        {
+            angle += Mathf.Sin(Time.time * 40f) * trembleAngle;
+        }
+        needle.localRotation = Quaternion.Euler(0f, 0f, angle);
     }
 }

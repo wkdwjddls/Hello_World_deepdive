@@ -1,11 +1,13 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>일시정지 메뉴. 플레이 중에 Esc를 누르면 게임이 멈추고 나타나며, 다시 누르면 이어서 한다.</summary>
+/// <summary>일시정지 메뉴. 플레이 중에 Esc나 화면 구석의 톱니바퀴를 누르면 게임이 멈추고 나타나며, Esc를 다시 누르면 이어서 한다.</summary>
 public class PauseMenu : MonoBehaviour
 {
     [Tooltip("열고 닫을 창 (배경 가림막 포함)")]
     [SerializeField] private GameObject window;
+    [Tooltip("플레이 화면 구석의 톱니바퀴")]
+    [SerializeField] private Button openButton;
     [SerializeField] private Button resumeButton;
     [SerializeField] private Button restartButton;
     [SerializeField] private Button settingsButton;
@@ -23,6 +25,7 @@ public class PauseMenu : MonoBehaviour
     private void Awake()
     {
         window.SetActive(false);
+        openButton.onClick.AddListener(Open);
         resumeButton.onClick.AddListener(Close);
         restartButton.onClick.AddListener(() => Leave(restartSceneName));
         settingsButton.onClick.AddListener(settings.Open);
@@ -46,8 +49,18 @@ public class PauseMenu : MonoBehaviour
                 Close();
             }
         }
-        // 첫 플레이 안내가 떠 있을 때는 이미 멈춰 있다.
-        else if (!GameClock.IsPaused && !resultWindow.activeSelf && EscapeKey.TryUse())
+        else if (CanOpen && EscapeKey.TryUse())
+        {
+            Open();
+        }
+    }
+
+    // 첫 플레이 안내가 떠 있을 때는 이미 멈춰 있다.
+    private bool CanOpen => !isLeaving && !GameClock.IsPaused && !resultWindow.activeSelf;
+
+    private void Open()
+    {
+        if (CanOpen)
         {
             GameClock.Pause();
             window.SetActive(true);

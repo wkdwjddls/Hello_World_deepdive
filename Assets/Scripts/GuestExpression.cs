@@ -95,6 +95,10 @@ public class GuestExpression : MonoBehaviour
     [Tooltip("답을 들었을 때, 고양이를 볼 때")]
     [SerializeField] private Sprite happy;
 
+    [Header("들어오고 나갈 때")]
+    [Tooltip("서서히 나타나고 사라지는 동안의 그림. 비워 두면 나타날 때는 시선을 돌린 그림을, 사라질 때는 짓고 있던 표정을 쓴다")]
+    [SerializeField] private Sprite passing;
+
     [Header("시선을 돌렸을 때")]
     [Tooltip("현자를 보고 있지 않을 때. 비워 두면 잠든 그림을 쓴다")]
     [SerializeField] private Sprite away;
@@ -129,6 +133,7 @@ public class GuestExpression : MonoBehaviour
     [Tooltip("나타날 때 이만큼 아래에서 걸어 올라온다")]
     [SerializeField, Min(0f)] private float approachDepth = 0.45f;
 
+    private float presence = 1f;
     private SpriteRenderer body;
     private Vector3 baseScale;
     private Sprite front;
@@ -170,7 +175,19 @@ public class GuestExpression : MonoBehaviour
     public bool IsNoticing { get; set; }
 
     /// <summary>나타난 정도 (0이면 아직 멀리 있고, 1이면 앞에 다 왔다).</summary>
-    public float Presence { get; set; } = 1f;
+    public float Presence
+    {
+        get => presence;
+        set
+        {
+            if (value < presence && passing != null && front != passing)
+            {
+                KeepPrevious();
+                SetFront(passing);
+            }
+            presence = value;
+        }
+    }
 
     /// <summary>돌아설 때 좌우로 납작해진 정도 (1이면 정면).</summary>
     public float Width { get; set; } = 1f;
@@ -195,7 +212,7 @@ public class GuestExpression : MonoBehaviour
         breathTime = Random.value;
         swayTime = Random.value * 100f;
         Current = Mood.Away;
-        SetFront(AwaySprite);
+        SetFront(passing != null ? passing : AwaySprite);
     }
 
     // 표정이 바뀔 때 앞의 그림을 위에 겹쳐 옅어지게 한다.
@@ -225,10 +242,16 @@ public class GuestExpression : MonoBehaviour
         }
         Current = mood;
         moodTime = 0f;
-        previous.sprite = body.sprite;
-        previousLeft = 1f;
+        KeepPrevious();
         SetFront(PictureOf(mood));
         squashVelocity += ChangePunch;
+    }
+
+    // 지금 그림을 위에 남겨 옅어지게 한다.
+    private void KeepPrevious()
+    {
+        previous.sprite = body.sprite;
+        previousLeft = 1f;
     }
 
     /// <summary>표정은 그대로 두고 눈만 잠깐 감는다.</summary>

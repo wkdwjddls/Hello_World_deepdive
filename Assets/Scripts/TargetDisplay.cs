@@ -87,7 +87,9 @@ public class TargetDisplay : MonoBehaviour
         }
 
         IsTutorial = startsWithTutorial && nextIndex == 0;
-        Target next = Instantiate(roster[nextIndex], spawnPoint.position, Quaternion.identity);
+        // 프리팹의 위치는 손님마다 등장 지점에서 비켜서는 거리이다.
+        Target prefab = roster[nextIndex];
+        Target next = Instantiate(prefab, spawnPoint.position + prefab.transform.position, Quaternion.identity);
         nextIndex++;
         yield return Fade(next, 0f, 1f, appearDuration);
         Current = next;

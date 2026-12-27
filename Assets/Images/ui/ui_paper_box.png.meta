@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 75154e106dddfd341bd924fca980bb74
+guid: 7ededa707ec563644b6660af261506a1
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5343538956277024864
-    second: noble_sigh_0
+      213: 4193976305725125985
+    second: ui_paper_box_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -46,13 +46,13 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
-  spriteMeshType: 0
-  alignment: 9
-  spritePivot: {x: 0.46, y: 0.526}
-  spritePixelsToUnits: 853
-  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 64, y: 0, z: 64, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
@@ -75,7 +75,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 2
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -100,23 +100,23 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: noble_sigh_0
+      name: ui_paper_box_0
       rect:
         serializedVersion: 2
-        x: 312
+        x: 0
         y: 0
-        width: 451
-        height: 728
+        width: 913
+        height: 120
       alignment: 0
       pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
+      border: {x: 64, y: 0, z: 64, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 0a775ab61afe7d5b0800000000000000
-      internalID: -5343538956277024864
+      spriteID: 165b62bba3ff33a30800000000000000
+      internalID: 4193976305725125985
       vertices: []
       indices: 
       edges: []
@@ -125,7 +125,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: 
     internalID: 0
     vertices: []
     indices: 
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      noble_sigh_0: -5343538956277024864
+      ui_paper_box_0: 4193976305725125985
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

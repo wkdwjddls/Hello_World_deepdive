@@ -174,7 +174,8 @@ MonoBehaviour:
   sleepy: {fileID: 21300000, guid: a93649859b44b424b8ade1df8a93d176, type: 3}
   sleep: {fileID: 21300000, guid: 5950fc44876792445975f0cfab108b44, type: 3}
   happy: {fileID: 21300000, guid: 312125edd2ecbca4291e447bdc5f2c15, type: 3}
-  away: {fileID: 21300000, guid: 5de193bcde0901146830f03f5be04956, type: 3}
+  passing: {fileID: 21300000, guid: 5de193bcde0901146830f03f5be04956, type: 3}
+  away: {fileID: 21300000, guid: b22e2e842b1f7ab4ab6ee82d2c2e715f, type: 3}
   blink: {fileID: 0}
   canBlink: 0
   markPoint: {x: 0.2, y: 0.33}

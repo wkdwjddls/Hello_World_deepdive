@@ -66,7 +66,7 @@ public class CheatTutorial : MonoBehaviour
     private const float LowestText = -90f;
 
     // 손님 근처에 쓴 글이 오른쪽의 말풍선과 말 걸기 버튼을 가리지 않는 끝
-    private const float BubbleLeft = 185f;
+    private const float BubbleLeft = 226f;
 
     // 글이 화면 가장자리에서 떨어지는 거리
     private const float ScreenMargin = 40f;

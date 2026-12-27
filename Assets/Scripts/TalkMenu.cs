@@ -28,9 +28,9 @@ public class TalkMenu : MonoBehaviour
     [SerializeField] private GameObject choices;
     [Tooltip("선택지 뒤의 빈 곳. 스스로 말을 걸었을 때만, 누르면 선택지를 닫는다")]
     [SerializeField] private Button background;
+    [Tooltip("침묵이 길어 어쩔 수 없이 말을 걸 때만 두루마리 위에 나타난다")]
     [SerializeField] private TMP_Text title;
     [SerializeField] private Button[] choiceButtons;
-    [SerializeField] private string chooseTitle = "무엇을 물어볼까?";
     [SerializeField] private string silenceTitle = "침묵이 너무 길었다! 얼른 말을 걸자";
     [SerializeField, Range(0f, 1f)] private float dim = 0.3f;
     [SerializeField, Range(0f, 1f)] private float forcedDim = 0.6f;
@@ -72,12 +72,9 @@ public class TalkMenu : MonoBehaviour
     public void Show(IReadOnlyList<string> questions, TalkReason reason)
     {
         isForced = reason != TalkReason.Clicked;
-        title.text = reason switch
-        {
-            TalkReason.Silence => silenceTitle,
-            _ => chooseTitle,
-        };
-        title.color = isForced ? silenceColor : talkColor;
+        title.gameObject.SetActive(isForced);
+        title.text = silenceTitle;
+        title.color = silenceColor;
         background.image.color = new Color(0f, 0f, 0f, isForced ? forcedDim : dim);
         for (int i = 0; i < choiceButtons.Length; i++)
         {

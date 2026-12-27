@@ -83,7 +83,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 71635601ea01c384d865c0ec7e9e0e46, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 0220cde67dce02441bd5af60212961a9, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -168,14 +168,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f34ad967de4e223be7896e0d5b8d720d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuestExpression
-  idle: {fileID: 21300000, guid: 71635601ea01c384d865c0ec7e9e0e46, type: 3}
-  suspicious: {fileID: 21300000, guid: 73c6706ea79e0274e8d373cc68c8c13a, type: 3}
-  sigh: {fileID: 21300000, guid: 75154e106dddfd341bd924fca980bb74, type: 3}
-  thinking: {fileID: 21300000, guid: 89e3080a302103d42903958964309150, type: 3}
-  sleepy: {fileID: 21300000, guid: 40520a56a0f413c46bc2716288acef9d, type: 3}
-  sleep: {fileID: 21300000, guid: 4e235f8e291b7814088571f87a3fd9e4, type: 3}
-  happy: {fileID: 21300000, guid: 7bea26d9cd215a247bdead0a48e9624f, type: 3}
-  away: {fileID: 21300000, guid: 89e3080a302103d42903958964309150, type: 3}
+  idle: {fileID: 21300000, guid: 0220cde67dce02441bd5af60212961a9, type: 3}
+  suspicious: {fileID: 21300000, guid: 6509206b8da8cfc4da856cb53a0d00b9, type: 3}
+  sigh: {fileID: 21300000, guid: 398674d185b80a34487797ac82f42830, type: 3}
+  thinking: {fileID: 21300000, guid: d64b49445f7227445ba70cd7fdbadc30, type: 3}
+  sleepy: {fileID: 21300000, guid: 0136982e88686e94c980e73be680e5d8, type: 3}
+  sleep: {fileID: 21300000, guid: 1dd7107616ac86243a3dcc022a712080, type: 3}
+  happy: {fileID: 21300000, guid: 241bf91692bb13a46a1a72ccef00c942, type: 3}
+  away: {fileID: 21300000, guid: d64b49445f7227445ba70cd7fdbadc30, type: 3}
   blink: {fileID: 0}
   canBlink: 0
   markPoint: {x: 0.1479484, y: 0.33332002}
