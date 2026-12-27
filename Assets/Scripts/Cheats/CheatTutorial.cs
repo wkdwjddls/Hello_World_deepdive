@@ -153,11 +153,24 @@ public class CheatTutorial : MonoBehaviour, IPointerClickHandler
     private Vector4 speechArea;
     private float speechShown;
     private bool isSpeechRead;
+    private int thoughtIndex;
+    private string[] thoughts;
+    private string nextPrompt;
     private bool isTalkLearned;
     private bool hasAskedWrong;
 
     private void Awake()
     {
+        speechGuide = SageTutorialLines.Read("CheatTutorial", "speechGuide", speechGuide);
+        watchedGuide = SageTutorialLines.Read("CheatTutorial", "watchedGuide", watchedGuide);
+        caughtGuide = SageTutorialLines.Read("CheatTutorial", "caughtGuide", caughtGuide);
+        pickGuide = SageTutorialLines.Read("CheatTutorial", "pickGuide", pickGuide);
+        talkGuide = SageTutorialLines.Read("CheatTutorial", "talkGuide", talkGuide);
+        askGuide = SageTutorialLines.Read("CheatTutorial", "askGuide", askGuide);
+        retryGuide = SageTutorialLines.Read("CheatTutorial", "retryGuide", retryGuide);
+        confessionGuide = SageTutorialLines.Read("CheatTutorial", "confessionGuide", confessionGuide);
+        mergeGuide = SageTutorialLines.Read("CheatTutorial", "mergeGuide", mergeGuide);
+        nextPrompt = SageTutorialLines.Read("CheatTutorial", "next", "[클릭]");
         // 원본 머티리얼 파일이 바뀌지 않도록 복사해서 쓴다.
         material = new Material(shade.material);
         shade.material = material;
@@ -180,8 +193,25 @@ public class CheatTutorial : MonoBehaviour, IPointerClickHandler
     {
         if (hasStep && stepId == SpeechId && !display.IsTyping)
         {
-            isSpeechRead = true;
+            if (eventData.button != PointerEventData.InputButton.Left || GameClock.IsPaused || thoughts == null) return;
+            if (thoughtIndex + 1 < thoughts.Length) thoughtIndex++;
+            else isSpeechRead = true;
         }
+    }
+
+    private string Thought()
+    {
+        if (thoughts == null)
+        {
+            var visit = DialogueTable.GetVisit(display.Current);
+            bool wheat = display.Current.Question.Contains("밀밭") && display.Current.Question.Contains("첫서리");
+            string first = wheat ? speechGuide : SageTutorialLines.Read("CheatTutorial", "generic", "이걸 내가 어떻게 알지?");
+            string study = SageTutorialLines.Read("CheatTutorial", "library", "스승님의 서재라면 답이 있을 거야.");
+            string clue = wheat ? SageTutorialLines.Read("CheatTutorial", "clue", "고서와 망원경을 살피자.")
+                : SageTutorialLines.Read("CheatTutorial", "genericClue", "색이 다른 두 말을 잘 보자.");
+            thoughts = visit == null ? new[] { first, study } : new[] { first, study, clue };
+        }
+        return thoughts[thoughtIndex] + "\n<size=70%>" + nextPrompt + "</size>";
     }
 
     private void OnAsked(bool isRight)
@@ -208,7 +238,7 @@ public class CheatTutorial : MonoBehaviour, IPointerClickHandler
         TutorialStep? step = lesson switch
         {
             Lesson.Cheat => game.Step,
-            Lesson.Speech => TutorialStep.Box(SpeechId, speechGuide, display.SpeechBubble, SpeechMargin, watchedDelay),
+            Lesson.Speech => TutorialStep.Box(SpeechId, Thought(), display.SpeechBubble, SpeechMargin, watchedDelay),
             Lesson.Watched => WatchedStep(watchedGuide),
             Lesson.Caught => WatchedStep(caughtGuide),
             Lesson.Pick => PickStep(),
@@ -413,6 +443,7 @@ public class CheatTutorial : MonoBehaviour, IPointerClickHandler
         angle += turn * ratio;
         corner = Mathf.Lerp(corner, step.Corner, ratio);
 
+        guideText.richText = true;
         guideText.text = step.Text;
         guideText.rectTransform.sizeDelta = guideText.GetPreferredValues();
         if (lesson == Lesson.Merge)
@@ -466,5 +497,51 @@ public class CheatTutorial : MonoBehaviour, IPointerClickHandler
         material.SetFloat(AngleId, angle);
         material.SetVector(SideId, speechArea);
         material.SetFloat(SideStrengthId, speechShown);
+    }
+}
+
+// 씬을 덮어쓰지 않고 에디터와 빌드에서 같은 문구를 사용한다.
+internal static class SageTutorialLines
+{
+    private static readonly System.Collections.Generic.Dictionary<string,string> Lines =
+        new System.Collections.Generic.Dictionary<string,string>();
+    private static bool loaded;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Reset()
+    {
+        Lines.Clear();
+        loaded = false;
+    }
+
+    public static string Read(string group, string id, string fallback)
+    {
+        if (!loaded) Load();
+        return Lines.TryGetValue(group + "." + id, out var value) ? value : fallback;
+    }
+
+    private static void Load()
+    {
+        loaded = true;
+        var data = Resources.Load<TextAsset>("SageTutorial");
+        if (data == null) return;
+        try
+        {
+            var rows = DialogueTable.Parse(data.text.TrimStart('\uFEFF'));
+            for (int i = 1; i < rows.Count; i++)
+            {
+                var row = rows[i];
+                if (row.Length != 4 || string.IsNullOrWhiteSpace(row[3])) continue;
+                string value = row[3].Replace("\\n", "\n");
+                try
+                {
+                    if (row[1] == "mergeGuide") string.Format(value, "A", 1, 5);
+                    else string.Format(value, "A");
+                }
+                catch (System.FormatException) { Debug.LogWarning("SageTutorial.csv 형식 오류 " + row[1]); continue; }
+                Lines[row[0].Trim() + "." + row[1].Trim()] = value;
+            }
+        }
+        catch (System.IO.InvalidDataException e) { Debug.LogWarning("SageTutorial.csv " + e.Message); }
     }
 }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// 수면초로 손님을 재운다. 잠깐 졸다가 잠들고, 시간이 지나면 깨어나 다시 앞을 본다.
-/// 졸 때는 일부 컨닝을 할 수 없고, 잠들면 무엇을 해도 의심받지 않는다.
+/// 졸 때는 일부 컨닝을 할 수 없고, 실수하면 남은 수면 시간이 즉시 사라진다.
 /// </summary>
 public class GuestSleep : MonoBehaviour
 {
@@ -29,6 +29,7 @@ public class GuestSleep : MonoBehaviour
         display.TargetChanged += OnTargetChanged;
         judge.Judged += OnJudged;
         talk.Startled += Cancel;
+        desk.Mistake += WakeOnMistake;
     }
 
     private void OnDestroy()
@@ -36,6 +37,7 @@ public class GuestSleep : MonoBehaviour
         display.TargetChanged -= OnTargetChanged;
         judge.Judged -= OnJudged;
         talk.Startled -= Cancel;
+        desk.Mistake -= WakeOnMistake;
     }
 
     /// <summary>하던 이야기와 시선을 멈추고 졸기 시작한다.</summary>
@@ -64,6 +66,13 @@ public class GuestSleep : MonoBehaviour
     private void OnTargetChanged(Target target) => Cancel();
 
     private void OnJudged(bool isSuccess) => Cancel();
+
+    private void WakeOnMistake()
+    {
+        if (!isAffected || judge.IsReacting || display.Current == null) return;
+        Cancel();
+        gaze.WakeImmediately();
+    }
 
     private void Cancel()
     {

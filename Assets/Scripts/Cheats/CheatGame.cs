@@ -38,7 +38,17 @@ public abstract class CheatGame : MonoBehaviour
     [SerializeField] private AudioClip foundSound;
 
     public string Title => title;
-    public string Hint => string.Format(stageHints[Mathf.Min(Stage, stageHints.Length) - 1], Goal);
+    public string Hint
+    {
+        get
+        {
+            if (stageHints == null || stageHints.Length == 0) return string.Empty;
+            int stage = Mathf.Clamp(Stage, 1, stageHints.Length);
+            string format = SageTutorialLines.Read(GetType().Name, "stage" + stage, stageHints[stage - 1]);
+            try { return string.Format(format, Goal); }
+            catch (FormatException) { return string.Format(stageHints[stage - 1], Goal); }
+        }
+    }
     public Color BubbleTint => bubbleTint;
 
     /// <summary>숨겨 둔 문장 조각.</summary>
@@ -75,6 +85,10 @@ public abstract class CheatGame : MonoBehaviour
     /// <summary>실수해서 손님의 의심을 살 때 호출된다.</summary>
     public event Action Slipped;
 
+    // 의심도와 별개로 수면을 해제할 실제 오입력이다.
+    public event Action Mistake;
+    protected void ReportMistake() => Mistake?.Invoke();
+
     /// <summary>새 질문에 맞춰 조각을 숨기고 처음 상태로 되돌린다. 지난번에 직접 풀었으면 다음 단계가 된다.</summary>
     public void Prepare(string piece)
     {
@@ -82,6 +96,12 @@ public abstract class CheatGame : MonoBehaviour
         {
             Stage++;
         }
+        PrepareNextPiece(piece);
+    }
+
+    // 같은 손님의 다음 조각은 현재 난이도로 다시 준비한다.
+    public void PrepareNextPiece(string piece)
+    {
         Piece = piece;
         IsFound = isGiven = false;
         OnPrepare();
@@ -139,6 +159,8 @@ public abstract class CheatGame : MonoBehaviour
         {
             Slipped?.Invoke();
         }
+        // 기존 의심 판정은 실수 직전의 시선 상태를 사용한다.
+        ReportMistake();
     }
 
     /// <param name="pitch">1보다 크면 높고 짧은 소리가 난다.</param>

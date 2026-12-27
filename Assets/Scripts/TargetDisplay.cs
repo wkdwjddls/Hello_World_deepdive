@@ -103,6 +103,7 @@ public class TargetDisplay : MonoBehaviour
     /// <summary>지금 손님을 내보내고 다음 손님을 등장시킨다. 남은 손님이 없으면 Current가 null인 채로 끝난다.</summary>
     public IEnumerator ShowNext()
     {
+        bool afterFarmer = Current != null && nextIndex == 1 && Current.DialogueKey == "Target_11_Samuel";
         if (Current != null)
         {
             Say(null);
@@ -122,11 +123,27 @@ public class TargetDisplay : MonoBehaviour
 
         IsTutorial = startsWithTutorial && nextIndex == 0;
         // 프리팹의 위치는 손님마다 등장 지점에서 비켜서는 거리이다.
+        if (nextIndex > 0)
+        {
+            // 앞 손님 퇴장 완료부터 다음 손님의 페이드인 시작까지 초인종 선행 시간 포함.
+            float gap = Random.Range(3f, 5f);
+            if (afterFarmer)
+            {
+                string thought = SageTutorialLines.Read("CheatTutorial", "afterFarmer",
+                    "휴, 앞으로도 이렇게 시선을 돌려놓고 조언에 필요한 자료를 찾으면 되겠어.");
+                // 독백도 손님 사이의 대기 시간에 포함한다.
+                float reading = Mathf.Min(4.8f, 1.15f + thought.Length * (sageInterval + .05f));
+                gap = Mathf.Max(gap, reading + DoorbellLead);
+                float ringAt = Time.time + gap - DoorbellLead;
+                yield return SpeakSage(thought);
+                if (Time.time < ringAt) yield return new WaitForSeconds(ringAt - Time.time);
+            }
+            else yield return new WaitForSeconds(gap - DoorbellLead);
+        }
         Target prefab = roster[nextIndex];
         Target next = Instantiate(prefab, spawnPoint.position + prefab.transform.position, Quaternion.identity);
         nextIndex++;
-        yield return Fade(next, 0f, 1f, appearDuration);
-        SageAudio.Play("new_customer", 0.6f);
+        yield return Fade(next, 0f, 1f, appearDuration, nextIndex == 1);
         var visit = DialogueTable.GetVisit(next);
         if (visit != null)
         {
@@ -272,8 +289,10 @@ public class TargetDisplay : MonoBehaviour
         try { lines = DialogueTable.Parse(asset.text.TrimStart('\uFEFF')); }
         catch (System.IO.InvalidDataException e) { Debug.LogWarning(e.Message); lines = null; }
         if (lines == null || lines.Count < 3 || lines.Any(x => x.Length != 3)) yield break;
+        float returnAt = Time.time + Random.Range(3f, 5f) - DoorbellLead;
         yield return Speak(lines[1][1], lines[1][2]);
         Say(null);
+        if (Time.time < returnAt) yield return new WaitForSeconds(returnAt - Time.time);
         Target prefab = roster[0];
         var farmer = Instantiate(prefab, spawnPoint.position + prefab.transform.position, Quaternion.identity);
         yield return Fade(farmer, 0f, 1f, appearDuration);
@@ -283,12 +302,26 @@ public class TargetDisplay : MonoBehaviour
         Destroy(farmer.gameObject);
     }
 
-    private static IEnumerator Fade(Target target, float from, float to, float duration)
+    private const float DoorbellLead = 0.2f;
+
+    private static IEnumerator Fade(Target target, float from, float to, float duration, bool firstGuest = false)
     {
         SpriteRenderer body = target.GetComponent<SpriteRenderer>();
         var expression = target.GetComponent<GuestExpression>();
         Color color = body.color;
         float fullAlpha = color.a;
+        if (from == 0f && to == 1f)
+        {
+            // 프리팹 초기화와 첫 씬 전환을 먼저 마친다. 초인종이 울릴 때는 손님을 숨긴다.
+            color.a = 0f;
+            body.color = color;
+            if (expression != null) expression.Presence = 0f;
+            yield return null;
+            if (firstGuest) yield return new WaitForSecondsRealtime(0.75f);
+            while (GameClock.IsPaused) yield return null;
+            SageAudio.Play("new_customer", 0.6f);
+            yield return new WaitForSeconds(DoorbellLead);
+        }
         for (float t = 0f; t < duration; t += Time.deltaTime)
         {
             float shown = Mathf.SmoothStep(from, to, t / duration);
@@ -366,4 +399,3 @@ public class TargetDisplay : MonoBehaviour
         spokenLine = hasLine ? line : null;
     }
 }
-

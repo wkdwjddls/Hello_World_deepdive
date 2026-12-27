@@ -46,8 +46,19 @@ public class BookGame : CheatGame, IScrollHandler
     }
 
     [Header("책 설정")]
-    [Tooltip("전체 쪽수 (짝수)")]
-    [SerializeField, Min(4)] private int pageCount = 30;
+    private const int StandardPages = 30;
+    private static readonly string[] Sections = { "마수", "동물", "식물", "역사" };
+    private static readonly Color32[] TabColors = {
+        new Color32(86,52,104,255), new Color32(121,61,35,255),
+        new Color32(47,91,63,255), new Color32(42,66,99,255)
+    };
+    private int sectionPages = StandardPages;
+    private int subject;
+    private int ActiveSection => spread * PagesPerSpread / sectionPages;
+    private readonly Image[] tabs = new Image[Sections.Length];
+    private readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[Sections.Length];
+    private TMP_FontAsset tabFont;
+    private string bookmarkGuide;
     [Tooltip("손님마다 나타나는 빛나는 글귀의 수. 한 쪽에 하나까지만 나타난다")]
     [SerializeField, Min(1)] private int phraseCount = 1;
     [Tooltip("한 장을 넘기는 데 걸리는 시간(초)")]
@@ -117,12 +128,17 @@ public class BookGame : CheatGame, IScrollHandler
     {
         get
         {
-            if (IsFound || isFlipping)
+            if (IsFound || isFlipping || phrases.Length == 0)
             {
                 return null;
             }
 
-            Phrase phrase = phrases[0];
+            if (ActiveSection != subject && tabs[subject] != null)
+            {
+                string hint = bookmarkGuide.Replace("{0}", Sections[subject]);
+                return TutorialStep.Box(30 + subject, hint, tabs[subject].rectTransform, 12f, 0.25f);
+            }
+            Phrase phrase = phrases.OrderBy(p => Mathf.Abs(p.page / PagesPerSpread - spread)).First();
             int way = phrase.page / PagesPerSpread - spread;
             if (way == 0)
             {
@@ -145,12 +161,122 @@ public class BookGame : CheatGame, IScrollHandler
         }
     }
 
-    private int PageCount => pageCount - Mathf.RoundToInt(Blessings.Amount(BlessingKind.FewerPages, 0f));
+    private int PageCount => sectionPages * Sections.Length;
     private int LastSpread => PageCount / PagesPerSpread - 1;
     private int PhraseCount => phraseCount + Mathf.RoundToInt(Blessings.Amount(BlessingKind.ExtraPhrase, 0f));
 
+    // 고서에 연결된 키워드는 방문객의 정답 조각과 별도로 받는다.
+    public void SetSubject(string keyword, TMP_FontAsset font)
+    {
+        tabFont = font;
+        subject = 0;
+        var csv = Resources.Load<TextAsset>("BookSections");
+        if (csv != null)
+        {
+            try
+            {
+                foreach (var row in DialogueTable.Parse(csv.text.TrimStart('\uFEFF')).Skip(1))
+                {
+                    if (row.Length < 2 || row[0].Trim() != keyword.Trim()) continue;
+                    int index = Array.IndexOf(Sections, row[1].Trim());
+                    if (index < 0) break;
+                    subject = index;
+                    return;
+                }
+            }
+            catch (System.IO.InvalidDataException ex) { Debug.LogWarning(ex.Message); }
+        }
+        Debug.LogWarning($"BookSections.csv에서 '{keyword}' 분류를 확인하세요. 마수 편을 사용합니다.");
+    }
+
+    private void BuildTabs()
+    {
+        if (tabs[0] != null) return;
+        Transform parent = pageNumbers[0].transform.parent;
+        for (int i = 0; i < Sections.Length; i++)
+        {
+            int index = i;
+            var tab = new GameObject("Bookmark_" + i, typeof(RectTransform), typeof(Image), typeof(Button));
+            tab.layer = parent.gameObject.layer;
+            tab.transform.SetParent(parent, false);
+            var bg = tab.GetComponent<Image>();
+            tabs[i] = bg;
+            var rect = bg.rectTransform;
+            rect.anchorMin = rect.anchorMax = new Vector2(1f, .5f);
+            rect.pivot = new Vector2(0f, .5f);
+            var button = tab.GetComponent<Button>();
+            button.targetGraphic = bg;
+            button.transition = Selectable.Transition.None;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.onClick.AddListener(() => JumpTo(index));
+
+            var trim = new GameObject("GoldEdge", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            trim.gameObject.layer = tab.layer;
+            trim.transform.SetParent(rect, false);
+            trim.raycastTarget = false;
+            trim.color = new Color32(223,184,110,255);
+            trim.rectTransform.anchorMin = new Vector2(1f,0f);
+            trim.rectTransform.anchorMax = Vector2.one;
+            trim.rectTransform.offsetMin = new Vector2(-10f, 4f);
+            trim.rectTransform.offsetMax = new Vector2(-6f, -4f);
+
+            var text = new GameObject("Title", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+            text.gameObject.layer = tab.layer;
+            text.transform.SetParent(rect, false);
+            text.rectTransform.anchorMin = Vector2.zero;
+            text.rectTransform.anchorMax = Vector2.one;
+            text.rectTransform.offsetMin = new Vector2(15f, 3f);
+            text.rectTransform.offsetMax = new Vector2(-14f, -3f);
+            text.raycastTarget = false;
+            text.richText = true;
+            text.fontSize = 26f;
+            text.alignment = TextAlignmentOptions.Center;
+            labels[i] = text;
+        }
+    }
+
+    private void RefreshTabs()
+    {
+        if (tabs[0] == null) return;
+        for (int i = 0; i < Sections.Length; i++)
+        {
+            bool selected = i == ActiveSection;
+            var r = tabs[i].rectTransform;
+            r.anchoredPosition = new Vector2(-16f, 144f - 96f * i);
+            r.sizeDelta = new Vector2(selected ? 162f : 140f, 82f);
+            tabs[i].color = selected ? new Color32(238,211,157,255) : TabColors[i];
+            labels[i].color = selected ? TabColors[i] : new Color32(255,241,207,255);
+            labels[i].font = tabFont != null ? tabFont : pageNumbers[0].font;
+            int first = i * sectionPages + 1;
+            labels[i].text = $"{Sections[i]}\n<size=70%>{first} - {first + sectionPages - 1}</size>";
+        }
+    }
+
+    private void JumpTo(int index)
+    {
+        if (IsFound || isFlipping || GameClock.IsPaused || index == ActiveSection) return;
+        spread = index * sectionPages / PagesPerSpread;
+        queued = 0;
+        ResetTrace();
+        ShowSpread();
+        PlaySound(SageAudio.Clip("book_turning_paper_slowly", flipSound));
+    }
+
+    private void ResetTrace()
+    {
+        trace = 0f;
+        foreach (Image edge in traces)
+        {
+            var color = edge.color;
+            color.a = 0f;
+            edge.color = color;
+        }
+    }
+
     private void Awake()
     {
+        BuildTabs();
+        RefreshTabs();
         previousButton.onClick.AddListener(() => Flip(-1));
         nextButton.onClick.AddListener(() => Flip(1));
         foreach (BookPhrase view in phraseViews)
@@ -170,12 +296,20 @@ public class BookGame : CheatGame, IScrollHandler
 
     protected override void OnPrepare()
     {
+        searchGuide = SageTutorialLines.Read("BookGame", "searchGuide", searchGuide);
+        phraseGuide = SageTutorialLines.Read("BookGame", "phraseGuide", phraseGuide);
+        bookmarkGuide = SageTutorialLines.Read("BookGame", "bookmarkGuide",
+            "이런, 엉뚱한 데를 펼쳤군.\n오른쪽 ‘{0}’ 책갈피를 눌러 보자.");
+        int reduction = Mathf.RoundToInt(Blessings.Amount(BlessingKind.FewerPages, 0f));
+        sectionPages = Mathf.Clamp(StandardPages - reduction, 4, StandardPages) / PagesPerSpread * PagesPerSpread;
+        ResetTrace();
         spread = 0;
         hasFlipped = false;
         SetInk(PlainInk);
         completeGlow.SetActive(false);
-        // 책을 펼치자마자 보이지 않도록 첫 두 쪽은 피한다.
-        phrases = Enumerable.Range(PagesPerSpread, PageCount - PagesPerSpread)
+        // 책갈피로 진입하는 첫 펼침면은 비워 두고 추가 글귀도 같은 편에만 배치한다.
+        int firstPage = subject * sectionPages;
+        phrases = Enumerable.Range(firstPage + PagesPerSpread, sectionPages - PagesPerSpread)
             .OrderBy(_ => Random.value)
             .Take(PhraseCount)
             .Select(CreatePhrase)
@@ -246,7 +380,9 @@ public class BookGame : CheatGame, IScrollHandler
         int leavingSide = direction > 0 ? 1 : 0;
         int arrivingSide = 1 - leavingSide;
         Sprite front = pages[leavingSide].sprite;
+        int previousSection = ActiveSection;
         spread += direction;
+        if (ActiveSection != previousSection) ResetTrace();
         Sprite back = ScriptOf(PageAt(arrivingSide)).sprite;
 
         ShowPage(leavingSide);
@@ -287,6 +423,7 @@ public class BookGame : CheatGame, IScrollHandler
     // 가장 가까운 글귀까지 남은 장 수에 따라 0(멀다) ~ 1(지금 펼친 장에 있다)
     private float Closeness()
     {
+        if (ActiveSection != subject || phrases.Length == 0) return 0f;
         int distance = phrases.Min(phrase => Mathf.Abs(phrase.page / PagesPerSpread - spread));
         return Mathf.Clamp01(1f - (float)distance / traceRange);
     }
@@ -302,6 +439,7 @@ public class BookGame : CheatGame, IScrollHandler
 
     private void RefreshButtons()
     {
+        RefreshTabs();
         previousButton.interactable = spread > 0;
         nextButton.interactable = spread < LastSpread;
     }
@@ -351,7 +489,8 @@ public class BookGame : CheatGame, IScrollHandler
 
     private void OnPhraseClicked(BookPhrase view)
     {
-        if (IsFound)
+        int side = Array.IndexOf(phraseViews, view);
+        if (IsFound || isFlipping || ActiveSection != subject || side < 0 || FindPhrase(side) == null)
         {
             return;
         }

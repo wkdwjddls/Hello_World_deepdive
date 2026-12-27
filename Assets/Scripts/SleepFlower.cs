@@ -56,6 +56,9 @@ public class SleepFlower : MonoBehaviour
 
     private void Awake()
     {
+        bloom.hint = SageTutorialLines.Read("SleepFlower", "bloom", bloom.hint);
+        withered.hint = SageTutorialLines.Read("SleepFlower", "withered", withered.hint);
+        bud.hint = SageTutorialLines.Read("SleepFlower", "bud", bud.hint);
         button.onClick.AddListener(Use);
         display.TargetChanged += OnTargetChanged;
         Refresh();

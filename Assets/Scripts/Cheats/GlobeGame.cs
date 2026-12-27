@@ -142,6 +142,8 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
 
     protected override void OnPrepare()
     {
+        spinGuide = SageTutorialLines.Read("GlobeGame", "spinGuide", spinGuide);
+        pressGuide = SageTutorialLines.Read("GlobeGame", "pressGuide", pressGuide);
         rotation = 0f;
         Stop();
         passedChecks = 0;

@@ -41,6 +41,10 @@ public class CatFood : MonoBehaviour
 
     private void Awake()
     {
+        readyHint = SageTutorialLines.Read("CatFood", "readyHint", readyHint);
+        waitingHint = SageTutorialLines.Read("CatFood", "waitingHint", waitingHint);
+        emptyHint = SageTutorialLines.Read("CatFood", "emptyHint", emptyHint);
+        lockedLine = SageTutorialLines.Read("CatFood", "locked", "의심도 {0}%부터 쓸 수 있겠어.");
         button.onClick.AddListener(Use);
     }
 
@@ -52,11 +56,13 @@ public class CatFood : MonoBehaviour
         tooltip.Hint = IsReady ? ReadyHint() : visit.IsWaiting ? waitingHint : emptyHint;
     }
 
+    private string lockedLine;
+
     private string ReadyHint()
     {
         if (IsLocked)
         {
-            return $"의심도가 {Mathf.RoundToInt(requiredSuspicion * 100f)}% 이상일 때 쓸 수 있다";
+            return lockedLine.Replace("{0}", Mathf.RoundToInt(requiredSuspicion * 100f).ToString());
         }
         return readyHint;
     }
