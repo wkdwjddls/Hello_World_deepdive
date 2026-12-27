@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 책상 위 컨닝 도구들을 관리한다. 도구를 누르면 화면 아래에 크게 나타나고, 빈 곳을 누르거나 화면 어디서든 우클릭하거나, 스페이스바를 누르면 내려놓는다. 질문이 바뀌면 대답 조각을 섞어 컨닝마다 숨기고,
-/// 찾은 조각은 문장 조합(SentencePuzzle)으로 넘긴다. 도구마다 조각을 하나씩 숨긴다.
+/// 찾은 조각은 문장 조합(SentencePuzzle)으로 넘긴다. 방문 데이터가 있으면 지정한 두 도구에만 조각을 묶어 배분한다.
 /// </summary>
 public class CheatDesk : MonoBehaviour
 {
@@ -54,6 +54,68 @@ public class CheatDesk : MonoBehaviour
     private readonly List<string> remaining = new List<string>();
     // 얻었지만 물건을 내려놓기 전이라 아직 떠오르지 않은 조각
     private readonly List<FloatingPiece> waiting = new List<FloatingPiece>();
+    private readonly Dictionary<CheatGame,List<string>> bundles = new Dictionary<CheatGame,List<string>>();
+    private DialogueTable.Visit visit;
+    private TMPro.TextMeshProUGUI notice;
+    private Coroutine noticeTimer;
+
+    private static string Tool(CheatGame game)
+    {
+        if (game is BookGame) return "고서";
+        if (game is TelescopeGame) return "별자리";
+        if (game is GlobeGame) return "지구본";
+        if (game is CandleGame) return "촛불";
+        if (game is CrystalBallGame) return "수정구슬";
+        return "";
+    }
+
+    private void Notify(string line)
+    {
+        if (notice == null)
+        {
+            var canvas = display.SpeechBubble.GetComponentInParent<Canvas>(true);
+            var sample = display.SpeechBubble.GetComponentInChildren<TMPro.TMP_Text>(true);
+            if (!canvas || !sample) return;
+            var panel = new GameObject("ResearchHint", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            panel.transform.SetParent(canvas.rootCanvas.transform, false);
+            panel.color = new Color(0.13f,0.08f,0.04f,0.94f);
+            panel.raycastTarget = false;
+            var rect = panel.rectTransform;
+            rect.anchorMin = new Vector2(.21f,.87f);
+            rect.anchorMax = new Vector2(.79f,.97f);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            notice = new GameObject("HintText", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI)).GetComponent<TMPro.TextMeshProUGUI>();
+            notice.transform.SetParent(rect, false);
+            notice.rectTransform.anchorMin = Vector2.zero;
+            notice.rectTransform.anchorMax = Vector2.one;
+            notice.rectTransform.offsetMin = new Vector2(12,4);
+            notice.rectTransform.offsetMax = new Vector2(-12,-4);
+            notice.font = sample.font;
+            notice.alignment = TMPro.TextAlignmentOptions.Center;
+            notice.enableAutoSizing = true;
+            notice.fontSizeMin = 10;
+            notice.fontSizeMax = 30;
+            notice.raycastTarget = false;
+        }
+        if (noticeTimer != null) StopCoroutine(noticeTimer);
+        notice.transform.parent.gameObject.SetActive(true);
+        notice.text = line;
+        noticeTimer = StartCoroutine(HideNotice());
+    }
+
+    private IEnumerator HideNotice()
+    {
+        yield return new WaitForSeconds(3.5f);
+        notice.transform.parent.gameObject.SetActive(false);
+        noticeTimer = null;
+    }
+
+    private void ResetNotice()
+    {
+        if (notice != null) notice.transform.parent.gameObject.SetActive(false);
+        noticeTimer = null;
+    }
+
     private Target target;
     private CheatGame openGame;
     private bool isUsable;
@@ -93,6 +155,7 @@ public class CheatDesk : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (notice != null) Destroy(notice.transform.parent.gameObject);
         display.TargetChanged -= OnTargetChanged;
         judge.Judged -= OnJudged;
     }
@@ -110,6 +173,9 @@ public class CheatDesk : MonoBehaviour
     private void OnTargetChanged(Target newTarget)
     {
         target = newTarget;
+        ResetNotice();
+        bundles.Clear();
+        visit = DialogueTable.GetVisit(target);
         StopAllCoroutines();
         PutDown();
 
@@ -121,6 +187,20 @@ public class CheatDesk : MonoBehaviour
         remaining.AddRange(pieces);
         for (int i = 0; i < cheats.Length; i++)
         {
+            if (visit != null)
+            {
+                var game = cheats[i].game;
+                cheats[i].button.gameObject.SetActive(true);
+                int src = Array.IndexOf(visit.Tools, Tool(game));
+                if (src >= 0)
+                {
+                    var group = target.AnswerPieces.Where((x,j) => visit.Sources[j] == src)
+                        .OrderBy(x => UnityEngine.Random.value).ToList();
+                    bundles.Add(game,group);
+                    game.Prepare(group[0]);
+                }
+                continue;
+            }
             bool isUsed = i < pieces.Length;
             cheats[i].button.gameObject.SetActive(isUsed);
             if (isUsed)
@@ -141,13 +221,22 @@ public class CheatDesk : MonoBehaviour
     {
         yield return new WaitForSeconds(giftDelay);
         CheatGame gift = cheats
+            .Where(cheat => visit == null || bundles.ContainsKey(cheat.game))
             .Where(cheat => cheat.button.gameObject.activeSelf && !cheat.game.IsFound && cheat.game != openGame)
             .OrderBy(_ => UnityEngine.Random.value)
             .Select(cheat => cheat.game)
             .FirstOrDefault();
         if (gift != null)
         {
-            gift.Give();
+            if (visit == null) gift.Give();
+            else
+            {
+                var group = bundles[gift];
+                string extra = group[group.Count-1];
+                group.RemoveAt(group.Count-1);
+                remaining.Remove(extra);
+                puzzle.Add(extra, FindCheat(gift).button.transform.position, gift.BubbleTint).Rise();
+            }
         }
     }
 
@@ -155,6 +244,7 @@ public class CheatDesk : MonoBehaviour
     {
         StopAllCoroutines();
         PutDown();
+        ResetNotice();
         isUsable = false;
         RefreshButtons();
     }
@@ -169,6 +259,11 @@ public class CheatDesk : MonoBehaviour
     private void Open(Cheat cheat)
     {
         PutDown();
+        if (visit != null && !bundles.ContainsKey(cheat.game))
+        {
+            Notify(Tool(cheat.game) + "에는 이 질문에 필요한 단서가 없다.");
+            return;
+        }
         openGame = cheat.game;
         window.SetActive(true);
         SetHidden(true);
@@ -235,13 +330,28 @@ public class CheatDesk : MonoBehaviour
 
     private void OnFound(CheatGame game)
     {
-        waiting.Add(puzzle.Add(game.Piece, FindCheat(game).button.transform.position, game.BubbleTint));
+        if (visit != null)
+        {
+            if (!bundles.TryGetValue(game, out var group) || group.Count == 0) return;
+            int src = Array.IndexOf(visit.Tools, Tool(game));
+            Notify(visit.Keywords[src] + "  ·  " + visit.Hints[src]);
+            foreach (string part in group)
+            {
+                waiting.Add(puzzle.Add(part, FindCheat(game).button.transform.position, game.BubbleTint));
+                remaining.Remove(part);
+            }
+            group.Clear();
+        }
+        else
+        {
+            waiting.Add(puzzle.Add(game.Piece, FindCheat(game).button.transform.position, game.BubbleTint));
+            remaining.Remove(game.Piece);
+        }
         if (openGame != game)
         {
             ReleasePieces();
         }
         suspicion.Add(-Blessings.Amount(BlessingKind.CalmPiece, 0f));
-        remaining.Remove(game.Piece);
         RefreshButtons();
         StartCoroutine(FinishCheat(game));
     }
@@ -266,10 +376,12 @@ public class CheatDesk : MonoBehaviour
     {
         foreach (Cheat cheat in cheats)
         {
-            bool isFound = cheat.game.IsFound || remaining.Count == 0;
+            bool unrelated = visit != null && !bundles.ContainsKey(cheat.game);
+            bool isFound = remaining.Count == 0 || (unrelated ? display.IsTutorial : cheat.game.IsFound);
             bool isBlocked = isGuestSleepy && cheat.blockedWhileSleepy;
             cheat.button.image.color = isFound ? foundColor : isBlocked ? blockedColor : Color.white;
             cheat.button.interactable = isUsable && !isFound && !isBlocked;
         }
     }
 }
+

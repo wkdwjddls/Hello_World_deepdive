@@ -177,6 +177,7 @@ public class GuestTalk : MonoBehaviour
 
     private void StopTalking()
     {
+        display.HideSage();
         warningLeft = 0f;
         StopAllCoroutines();
         menu.Hide();
@@ -308,4 +309,5 @@ public class GuestTalk : MonoBehaviour
         gaze.Resume();
     }
 }
+
 
