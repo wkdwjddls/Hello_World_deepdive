@@ -19,12 +19,47 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     private const float CheerDuration = 0.45f;
     private const float CheerHeight = 45f;
 
+    // 부딪히거나 내려앉아 눌렸다가 출렁이며 돌아온다.
+    private const float SquashStiffness = 260f;
+    private const float SquashDamping = 9f;
+    private const float BouncePunch = 2.4f;
+    private const float LandPunch = 3f;
+    private const float LandDistance = 12f;
+
+    private const float GlowSharpness = 7f;
+    private const float GoldSharpness = 6f;
+    // 문장으로 날아가는 동안 빛 가루를 흘리는 간격(초)
+    private const float FlightTrailInterval = 0.025f;
+
+    private static readonly int PhaseId = Shader.PropertyToID("_Phase");
+    private static readonly int GlowId = Shader.PropertyToID("_Glow");
+    private static readonly int GlowColorId = Shader.PropertyToID("_GlowColor");
+    private static readonly int GoldId = Shader.PropertyToID("_Gold");
+
     [Tooltip("떠다니는 속도 (최소, 최대)")]
     [SerializeField] private Vector2 speedRange = new Vector2(110f, 190f);
+    [Tooltip("방울의 막. Bubble 셰이더를 쓰는 머티리얼이 필요하다")]
     [SerializeField] private Image frame;
     [SerializeField] private TMP_Text label;
     [Tooltip("순서가 틀렸을 때 잠시 바뀌는 색")]
     [SerializeField] private Color wrongColor = Color.red;
+
+    [Header("효과")]
+    [SerializeField] private UiParticles particles;
+    [Tooltip("생겨날 때, 누를 수 있게 될 때, 문장에 내려앉을 때 퍼지는 고리")]
+    [SerializeField] private UiRipple ripple;
+    [Tooltip("떠다니는 동안 흘리는 잔방울")]
+    [SerializeField] private ParticleStyle trail;
+    [Tooltip("잔방울을 흘리는 간격 (초: 최소, 최대)")]
+    [SerializeField] private Vector2 trailInterval = new Vector2(0.25f, 0.6f);
+    [Tooltip("벽에 부딪힌 곳에서 튀는 물방울")]
+    [SerializeField] private ParticleStyle splash;
+    [Tooltip("생겨날 때와 터질 때 사방으로 튀는 물방울")]
+    [SerializeField] private ParticleStyle droplets;
+    [Tooltip("문장으로 날아가며 흘리는 빛 가루")]
+    [SerializeField] private ParticleStyle flightTrail;
+    [Tooltip("문장에 내려앉을 때와 문장이 완성되어 뛰어오를 때 터지는 빛")]
+    [SerializeField] private ParticleStyle sparkle;
 
     private RectTransform rect;
     private Vector2 velocity;
@@ -36,6 +71,16 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     private float scale;
     private bool isHovered;
     private float cheerTime = float.PositiveInfinity;
+    private bool hasCheered = true;
+    private bool hasLanded;
+    private Material film;
+    private Color glowColor;
+    private float glow;
+    private float gold;
+    // 양수면 가로로 눌려 세로로 길어진 상태
+    private float squash;
+    private float squashVelocity;
+    private float trailLeft;
 
     public string Text { get; private set; }
 
@@ -50,6 +95,12 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
         Text = text;
         label.text = text;
 
+        // 방울마다 다르게 일렁이고 빛나도록 머티리얼을 따로 쓴다.
+        film = new Material(frame.material);
+        frame.material = film;
+        glowColor = film.GetColor(GlowColorId);
+        glow = 1.6f;
+
         phase = Random.value * 10f;
         scale = 0f;
         rect.localScale = Vector3.zero;
@@ -59,11 +110,31 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
         float angle = (Random.Range(0, 4) * 90f + Random.Range(25f, 65f)) * Mathf.Deg2Rad;
         velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(speedRange.x, speedRange.y)
             * Debuffs.Amount(DebuffKind.FastBubbles, 1f);
+        film.SetFloat(PhaseId, phase);
+        particles.Emit(rect.position, droplets);
+        ripple.Play(rect.position);
+    }
+
+    private void OnDestroy()
+    {
+        Destroy(film);
     }
 
     public void SetClickable(bool isClickable)
     {
+        if (isClickable && !frame.raycastTarget)
+        {
+            glow = 2f;
+            ripple.Play(rect.position);
+        }
         frame.raycastTarget = isClickable;
+    }
+
+    /// <summary>터지면서 사라진다.</summary>
+    public void Pop()
+    {
+        particles.Emit(rect.position, droplets);
+        Destroy(gameObject);
     }
 
     /// <summary>떠다니기를 멈추고 문장 속 자기 자리로 날아간다.</summary>
@@ -71,6 +142,8 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     {
         isSettled = true;
         settledPosition = position;
+        glow = 2f;
+        trailLeft = 0f;
         SetClickable(false);
     }
 
@@ -78,12 +151,15 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     public void Cheer(float delay)
     {
         cheerTime = -delay;
+        hasCheered = false;
     }
 
     /// <summary>순서가 틀렸음을 흔들림과 색으로 알린다.</summary>
     public void Refuse()
     {
         shakeLeft = ShakeDuration;
+        squashVelocity += BouncePunch;
+        particles.Emit(rect.position, droplets, wrongColor);
     }
 
     // 움직이는 조각을 놓치지 않도록 떼는 순간이 아니라 누르는 순간에 반응한다.
@@ -107,15 +183,18 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
             float cheer = Mathf.Sin(Mathf.Clamp01(cheerTime / CheerDuration) * Mathf.PI) * CheerHeight;
             Vector3 goal = settledPosition + rect.parent.TransformVector(new Vector3(0f, cheer));
             rect.position = Vector3.Lerp(rect.position, goal, 1f - Mathf.Exp(-SettleSharpness * Time.deltaTime));
+            UpdateLanding();
         }
         else
         {
             Drift();
+            LeaveTrail(trail, Random.Range(trailInterval.x, trailInterval.y));
         }
 
         shakeLeft = Mathf.Max(0f, shakeLeft - Time.deltaTime);
         float strength = shakeLeft / ShakeDuration;
         frame.color = Color.Lerp(normalColor, wrongColor, strength);
+        UpdateFilm(strength);
         float sway = isSettled ? 0f : Mathf.Sin(Time.time * 1.6f + phase) * SwayAngle;
         rect.localRotation = Quaternion.Euler(0f, 0f, sway + Mathf.Sin(shakeLeft * 50f) * ShakeAngle * strength);
 
@@ -128,16 +207,97 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
         // 물방울처럼 가로세로로 번갈아 늘어난다.
         float wobble = Mathf.Sin(Time.time * 3.2f + phase) * WobbleAmount;
         float size = scale * (1f + pulse);
-        rect.localScale = new Vector3(size * (1f + wobble), size * (1f - wobble), 1f);
+        float stretch = wobble - UpdateSquash();
+        rect.localScale = new Vector3(size * (1f + stretch), size * (1f - stretch), 1f);
+    }
+
+    private void UpdateLanding()
+    {
+        if (!hasLanded)
+        {
+            LeaveTrail(flightTrail, FlightTrailInterval);
+            if (rect.parent.InverseTransformVector(settledPosition - rect.position).magnitude < LandDistance)
+            {
+                hasLanded = true;
+                squashVelocity -= LandPunch;
+                ripple.Play(settledPosition);
+                particles.Emit(settledPosition, sparkle);
+            }
+        }
+
+        if (!hasCheered && cheerTime >= 0f)
+        {
+            hasCheered = true;
+            glow = 2f;
+            particles.Emit(settledPosition, sparkle);
+        }
+    }
+
+    private void LeaveTrail(ParticleStyle style, float interval)
+    {
+        trailLeft -= Time.deltaTime;
+        if (trailLeft <= 0f)
+        {
+            trailLeft = interval;
+            // 방울의 아래쪽 여기저기에서 떨어져 나온다.
+            Vector2 offset = Random.insideUnitCircle * rect.rect.width * 0.35f;
+            particles.Emit(rect.TransformPoint(offset), style);
+        }
+    }
+
+    // 누를 수 있으면 둘레가 빛나고, 문장에 들어맞으면 금빛으로 물든다.
+    private void UpdateFilm(float wrongness)
+    {
+        bool isReady = frame.raycastTarget;
+        float goal = 0.12f;
+        if (isSettled)
+        {
+            goal = 0.45f;
+        }
+        else if (isReady)
+        {
+            goal = isHovered ? 1.4f : 0.7f + 0.2f * Mathf.Sin(Time.time * 5f + phase);
+        }
+        glow = Mathf.Lerp(glow, goal, 1f - Mathf.Exp(-GlowSharpness * Time.deltaTime));
+        gold = Mathf.Lerp(gold, isSettled ? 1f : 0f, 1f - Mathf.Exp(-GoldSharpness * Time.deltaTime));
+        film.SetFloat(GlowId, Mathf.Max(glow, wrongness * 1.5f));
+        film.SetColor(GlowColorId, Color.Lerp(glowColor, wrongColor, wrongness));
+        film.SetFloat(GoldId, gold);
+    }
+
+    private float UpdateSquash()
+    {
+        float step = Mathf.Min(Time.deltaTime, 1f / 30f);
+        squashVelocity -= (squash * SquashStiffness + squashVelocity * SquashDamping) * step;
+        squash += squashVelocity * step;
+        return squash;
     }
 
     private void Drift()
     {
         Vector2 limit = Limit();
         Vector2 position = rect.anchoredPosition + velocity * Time.deltaTime;
+        Vector2 before = velocity;
         velocity.x = Bounce(position.x, velocity.x, limit.x);
         velocity.y = Bounce(position.y, velocity.y, limit.y);
         rect.anchoredPosition = Clamp(position, limit);
+
+        if (velocity.x != before.x)
+        {
+            Hit(new Vector2(before.x, 0f), BouncePunch);
+        }
+        if (velocity.y != before.y)
+        {
+            Hit(new Vector2(0f, before.y), -BouncePunch);
+        }
+    }
+
+    // 부딪힌 쪽이 눌리며 물방울이 튄다.
+    private void Hit(Vector2 direction, float punch)
+    {
+        squashVelocity += punch;
+        Vector2 contact = rect.anchoredPosition + direction.normalized * rect.rect.width * 0.47f;
+        particles.Emit(rect.position + rect.parent.TransformVector(contact - rect.anchoredPosition), splash);
     }
 
     // 조각이 부모 영역을 벗어나지 않는 중심 위치의 한계

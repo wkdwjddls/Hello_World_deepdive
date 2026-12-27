@@ -64,14 +64,21 @@ public class BookGame : CheatGame, IScrollHandler
 
     [Header("글귀를 얻었을 때")]
     [SerializeField] private ParticleStyle phraseBurst;
-    [Tooltip("모든 글귀를 얻으면 나타나는 표시")]
-    [SerializeField] private GameObject completeMark;
+
+    [Header("모든 글귀를 얻었을 때")]
+    [Tooltip("책장의 글자가 물드는 색")]
+    [SerializeField] private Color gildedInk = Color.yellow;
+    [Tooltip("글자가 다 물들 때까지 걸리는 시간(초)")]
+    [SerializeField, Min(0.01f)] private float gildDuration = 0.7f;
+    [Tooltip("책 둘레의 빛과 떠오르는 금빛 가루")]
+    [SerializeField] private GameObject completeGlow;
 
     [Header("고서의 소리")]
     [SerializeField] private AudioClip flipSound;
     [SerializeField] private AudioClip phraseSound;
 
     private Phrase[] phrases = Array.Empty<Phrase>();
+    private Color plainInk;
     private int spread;
     private bool isFlipping;
 
@@ -86,6 +93,7 @@ public class BookGame : CheatGame, IScrollHandler
 
     private void Awake()
     {
+        plainInk = pages[0].color;
         previousButton.onClick.AddListener(() => Flip(-1));
         nextButton.onClick.AddListener(() => Flip(1));
         foreach (BookPhrase view in phraseViews)
@@ -105,7 +113,8 @@ public class BookGame : CheatGame, IScrollHandler
     protected override void OnPrepare()
     {
         spread = 0;
-        completeMark.SetActive(false);
+        SetInk(plainInk);
+        completeGlow.SetActive(false);
         // 책을 펼치자마자 보이지 않도록 첫 두 쪽은 피한다.
         phrases = Enumerable.Range(PagesPerSpread, PageCount - PagesPerSpread)
             .OrderBy(_ => Random.value)
@@ -207,6 +216,26 @@ public class BookGame : CheatGame, IScrollHandler
         }
     }
 
+    // 책장의 글자가 서서히 금빛으로 물든다.
+    private IEnumerator Gild()
+    {
+        for (float t = 0f; t < gildDuration; t += Time.deltaTime)
+        {
+            SetInk(Color.Lerp(plainInk, gildedInk, Mathf.SmoothStep(0f, 1f, t / gildDuration)));
+            yield return null;
+        }
+        SetInk(gildedInk);
+    }
+
+    private void SetInk(Color ink)
+    {
+        foreach (Image script in pages.Append(sheetScript))
+        {
+            script.color = ink;
+            SetClarity(script);
+        }
+    }
+
     private static void SetClarity(Image script)
     {
         Color color = script.color;
@@ -234,7 +263,8 @@ public class BookGame : CheatGame, IScrollHandler
         PlaySound(phraseSound);
         if (phrases.All(each => each.isTaken))
         {
-            completeMark.SetActive(true);
+            completeGlow.SetActive(true);
+            StartCoroutine(Gild());
             Complete();
         }
         else

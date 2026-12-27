@@ -131,7 +131,7 @@ public class SentencePuzzle : MonoBehaviour
     {
         foreach (FloatingPiece piece in pieces)
         {
-            Destroy(piece.gameObject);
+            piece.Pop();
         }
         pieces.Clear();
         nextIndex = 0;
