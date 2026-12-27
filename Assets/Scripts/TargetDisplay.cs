@@ -80,9 +80,69 @@ public class TargetDisplay : MonoBehaviour
     /// <summary>말풍선에 아직 글자가 나타나는 중인지 여부.</summary>
     public bool IsTyping => typingSage || (speechBubble.activeInHierarchy && speechText.IsTyping);
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // 씬을 다시 불러오는 한 프레임 동안만 목적지를 유지한다.
+    private static int pendingJump;
+    private bool reloading;
+    private bool skipGuestGap;
+    private CheatDesk debugDesk;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetJump() => pendingJump = 0;
+
+    private void Update()
+    {
+        if (reloading || GameClock.IsPaused) return;
+        var keyboard = UnityEngine.InputSystem.Keyboard.current;
+        if (keyboard == null || keyboard.ctrlKey.isPressed || keyboard.altKey.isPressed ||
+            keyboard.shiftKey.isPressed) return;
+        // 수정구슬은 자판 위 숫자와 숫자패드를 모두 사용한다.
+        if (debugDesk != null && debugDesk.OpenGame is CrystalBallGame) return;
+        var events = UnityEngine.EventSystems.EventSystem.current;
+        var selected = events == null ? null : events.currentSelectedGameObject;
+        if (selected != null && (selected.GetComponentInParent<TMP_InputField>() != null ||
+            selected.GetComponentInParent<InputField>() != null)) return;
+        for (int i = 0; i < 9; i++)
+        {
+            var digit = (UnityEngine.InputSystem.Key)((int)UnityEngine.InputSystem.Key.Digit1 + i);
+            var pad = (UnityEngine.InputSystem.Key)((int)UnityEngine.InputSystem.Key.Numpad1 + i);
+            if (!keyboard[digit].wasPressedThisFrame && !keyboard[pad].wasPressedThisFrame) continue;
+            var scene = gameObject.scene;
+            if (scene.buildIndex < 0)
+            {
+                Debug.LogWarning("라운드 이동은 빌드 목록에 등록된 Play 씬에서 사용할 수 있습니다.");
+                return;
+            }
+            reloading = true;
+            pendingJump = i + 1;
+            GameClock.SetSpeed(1f);
+            UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex);
+            return;
+        }
+    }
+
+    private IEnumerator PreviewEnding()
+    {
+        yield return null;
+        yield return Epilogue();
+        if (!reloading) UnityEngine.SceneManagement.SceneManager.LoadScene("Ending");
+    }
+#endif
+
     private IEnumerator Start()
     {
         Say(null);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        debugDesk = UnityEngine.Object.FindFirstObjectByType<CheatDesk>(FindObjectsInactive.Include);
+        int jump = pendingJump;
+        pendingJump = 0;
+        if (jump != 0)
+        {
+            // 테스트 시작 메뉴의 임의 손님 설정보다 명시적인 숫자 이동을 우선한다.
+            firstTarget = null;
+            onlyTargets = Array.Empty<Target>();
+        }
+#endif
         storyMode = firstTarget == null && Guests.Count == 8 &&
             Guests.Select(t => DialogueTable.GetVisit(t)?.Order ?? 0).OrderBy(x => x).SequenceEqual(Enumerable.Range(1,8));
         roster = storyMode ? Guests.OrderBy(t => DialogueTable.GetVisit(t).Order).ToArray() : isShuffled ? Guests.OrderBy(_ => Random.value).ToArray() : Guests.ToArray();
@@ -90,6 +150,20 @@ public class TargetDisplay : MonoBehaviour
         {
             roster = roster.Where(each => each != firstTarget).Prepend(firstTarget).ToArray();
         }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (jump == 9) return PreviewEnding();
+        if (jump >= 1 && jump <= 8)
+        {
+            if (storyMode)
+            {
+                nextIndex = jump - 1;
+                startsWithTutorial = jump == 1;
+                skipGuestGap = true;
+                Debug.Log($"[Debug] {jump}번째 방문객: {roster[nextIndex].TargetName}");
+            }
+            else Debug.LogWarning("방문객 8명의 CSV 방문 순서를 확인하세요. 기본 순서로 시작합니다.");
+        }
+#endif
         return ShowNext();
     }
 
@@ -123,7 +197,13 @@ public class TargetDisplay : MonoBehaviour
 
         IsTutorial = startsWithTutorial && nextIndex == 0;
         // 프리팹의 위치는 손님마다 등장 지점에서 비켜서는 거리이다.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        bool waitBetweenVisits = nextIndex > 0 && !skipGuestGap;
+        skipGuestGap = false;
+        if (waitBetweenVisits)
+#else
         if (nextIndex > 0)
+#endif
         {
             // 앞 손님 퇴장 완료부터 다음 손님의 페이드인 시작까지 초인종 선행 시간 포함.
             float gap = Random.Range(3f, 5f);
@@ -281,7 +361,149 @@ public class TargetDisplay : MonoBehaviour
         if (sagePanel != null) Destroy(sagePanel.gameObject);
     }
 
+    private static bool PageClick()
+    {
+        var mouse = UnityEngine.InputSystem.Mouse.current;
+        var keyboard = UnityEngine.InputSystem.Keyboard.current;
+        return (mouse != null && mouse.leftButton.wasPressedThisFrame) ||
+            (keyboard != null && keyboard.spaceKey.wasPressedThisFrame);
+    }
+
+    private static IEnumerator FadePage(CanvasGroup page, float start, float end)
+    {
+        float t = 0f;
+        while (t < .44f)
+        {
+            if (!GameClock.IsPaused) t += Time.unscaledDeltaTime;
+            page.alpha = Mathf.SmoothStep(start, end, t / .44f);
+            yield return null;
+        }
+        page.alpha = end;
+    }
+
     private IEnumerator Epilogue()
+    {
+        var asset = Resources.Load<TextAsset>("SageEnding/Captions");
+        List<string[]> rows = null;
+        if (asset != null)
+        {
+            try { rows = DialogueTable.Parse(asset.text.TrimStart('\uFEFF')).Skip(1).ToList(); }
+            catch (System.IO.InvalidDataException error) { Debug.LogWarning(error.Message); }
+        }
+        // CSV에서 실제로 사용하는 그림만 한 번씩 로드한다.
+        var pages = new Dictionary<int, Texture2D>();
+        bool valid = rows != null && rows.Count > 0;
+        if (valid)
+        {
+            foreach (var entry in rows)
+            {
+                if (entry.Length != 2 || !int.TryParse(entry[0], out int pageId) || pageId < 1)
+                {
+                    valid = false;
+                    break;
+                }
+                if (pages.ContainsKey(pageId)) continue;
+                var texture = Resources.Load<Texture2D>("SageEnding/Page" + pageId);
+                if (texture == null)
+                {
+                    Debug.LogWarning($"SageEnding/Page{pageId} 그림 누락");
+                    valid = false;
+                    break;
+                }
+                pages.Add(pageId, texture);
+            }
+        }
+        if (!valid)
+        {
+            Debug.LogWarning("SageEnding 리소스를 확인하세요. 기존 에필로그를 표시합니다.");
+            yield return FarmerEpilogue();
+            yield break;
+        }
+        Say(null);
+        HideSage();
+        var root = new GameObject("SageEnding", typeof(RectTransform), typeof(Canvas),
+            typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(CanvasGroup));
+        var canvas = root.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 500;
+        var scaler = root.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920,1080);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        var overlay = root.GetComponent<CanvasGroup>();
+        overlay.alpha = 0f;
+        var black = new GameObject("Matte",typeof(RectTransform),typeof(Image)).GetComponent<Image>();
+        black.rectTransform.SetParent(root.transform,false);
+        black.rectTransform.anchorMin = Vector2.zero;
+        black.rectTransform.anchorMax = Vector2.one;
+        black.rectTransform.offsetMin = black.rectTransform.offsetMax = Vector2.zero;
+        black.color = Color.black;
+        var image = new GameObject("Page",typeof(RectTransform),typeof(RawImage),typeof(CanvasGroup))
+            .GetComponent<RawImage>();
+        image.rectTransform.SetParent(root.transform,false);
+        image.rectTransform.sizeDelta = new Vector2(1920,1080);
+        var opacity = image.GetComponent<CanvasGroup>();
+        opacity.alpha = 0f;
+        var text = new GameObject("Caption",typeof(RectTransform),typeof(TextMeshProUGUI))
+            .GetComponent<TextMeshProUGUI>();
+        text.rectTransform.SetParent(image.transform,false);
+        // OpeningSequence.Fit과 같은 1920 x 1080 기준. CaptionText 안쪽 여백도 동일하게 적용.
+        var caption = text.rectTransform;
+        caption.anchorMin = caption.anchorMax = caption.pivot = new Vector2(.5f, .5f);
+        caption.sizeDelta = new Vector2(1650f, 176f);
+        caption.anchoredPosition = new Vector2(0f, -1080f * .36667f - 24f);
+        text.margin = new Vector4(36f, 14f, 36f, 14f);
+        var sample = speechBubble.GetComponentInChildren<TMP_Text>(true);
+        if (sample && sample.font) text.font = sample.font;
+        text.color = new Color32(42, 22, 15, 255);
+        text.alignment = TextAlignmentOptions.Top;
+        text.richText = false;
+        text.enableAutoSizing = false;
+        text.fontSize = 40f;
+        text.maxVisibleLines = int.MaxValue;
+        text.raycastTarget = false;
+        try
+        {
+            yield return FadePage(overlay,0f,1f);
+            foreach (var row in rows)
+            {
+                var next = pages[int.Parse(row[0])];
+                if (image.texture != next)
+                {
+                    if (image.texture != null) yield return FadePage(opacity,1f,0f);
+                    text.text = "";
+                    image.texture = next;
+                    yield return FadePage(opacity,0f,1f);
+                }
+                text.text = row[1].Replace("\\n","\n");
+                text.maxVisibleCharacters = int.MaxValue;
+                text.ForceMeshUpdate();
+                int count = text.textInfo.characterCount;
+                text.maxVisibleCharacters = 0;
+                float elapsed = 0f;
+                float duration = row == rows[rows.Count-1] ? 4.5f : Mathf.Max(3f,1.4f + count*.081f);
+                while (elapsed < duration)
+                {
+                    yield return null;
+                    if (GameClock.IsPaused) continue;
+                    if (PageClick())
+                    {
+                        if (text.maxVisibleCharacters >= count) break;
+                        elapsed = count * .035f;
+                        text.maxVisibleCharacters = count;
+                        continue;
+                    }
+                    elapsed += Time.unscaledDeltaTime;
+                    text.maxVisibleCharacters = Mathf.Min(count,1 + Mathf.FloorToInt(elapsed / .035f));
+                }
+            }
+            yield return FadePage(opacity,1f,0f);
+            yield return FadePage(overlay,1f,0f);
+        }
+        finally { Destroy(root); }
+    }
+
+    private IEnumerator FarmerEpilogue()
     {
         var asset = Resources.Load<TextAsset>("SageEpilogue");
         if (asset == null) yield break;

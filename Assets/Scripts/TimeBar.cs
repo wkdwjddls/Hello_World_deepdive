@@ -8,8 +8,9 @@ using UnityEngine.Events;
 public class TimeBar : MonoBehaviour
 {
     [Header("시간 설정")]
-    [Tooltip("질문 하나당 제한 시간(초)")]
+    [Tooltip("질문 하나당 기본 시간(초). 실제 제한 시간은 이 값의 1.5배에 축복을 적용합니다.")]
     [SerializeField, Min(1f)] private float timeLimit = 100f;
+    private float RoundSeconds => timeLimit * 1.5f;
     [Tooltip("남은 시간이 이 비율 이하이면 바늘이 떨린다")]
     [SerializeField, Range(0f, 1f)] private float warningRatio = 0.3f;
     [Tooltip("시간이 다 됐을 때 실행할 동작")]
@@ -48,7 +49,7 @@ public class TimeBar : MonoBehaviour
     {
         display.TargetChanged += OnTargetChanged;
         talk.Asked += OnAsked;
-        Remaining = limit = timeLimit;
+        Remaining = limit = RoundSeconds;
         group.alpha = 0f;
         Refresh();
     }
@@ -78,7 +79,7 @@ public class TimeBar : MonoBehaviour
     private void OnTargetChanged(Target target)
     {
         gameObject.SetActive(target != null);
-        limit = timeLimit * Blessings.Amount(BlessingKind.LongTime, 1f);
+        limit = RoundSeconds * Blessings.Amount(BlessingKind.LongTime, 1f);
         Remaining = target != null ? limit : 0f;
         Refresh();
     }
