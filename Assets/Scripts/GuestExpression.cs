@@ -82,7 +82,7 @@ public class GuestExpression : MonoBehaviour
     [Header("표정 그림")]
     [Tooltip("평소")]
     [SerializeField] private Sprite idle;
-    [Tooltip("의심도가 있거나 알아챘을 때")]
+    [Tooltip("현자를 보는데 의심도가 높거나(50% 초과) 수상한 짓을 봤을 때")]
     [SerializeField] private Sprite suspicious;
     [Tooltip("한숨 쉴 때, 답을 듣지 못했을 때")]
     [SerializeField] private Sprite sigh;

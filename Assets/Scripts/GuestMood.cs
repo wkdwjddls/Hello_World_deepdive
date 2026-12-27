@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// 상황에 맞춰 손님의 표정과 효과를 정한다. GuestExpression이 붙어 있는 손님에게만 적용된다.
-/// 안 볼 때는 시선을 돌리고(가끔 한숨), 의심도가 있으면 의심하고, 시간이 얼마 없으면 생각에 잠기고, 답을 들으면 웃는다.
+/// 안 볼 때는 시선을 돌리고(가끔 한숨), 의심도가 높거나 수상한 짓을 봤으면 의심하고, 시간이 얼마 없으면 생각에 잠기고, 답을 들으면 웃는다.
 /// 말을 걸어 털어놓는 동안에는 한숨과 생각에 잠긴 표정을 짓는다.
 /// 수면초에 취하면 꾸벅꾸벅 졸다가 잠들고, 고양이가 오면 웃으며 바라본다.
 /// </summary>
@@ -38,6 +38,12 @@ public class GuestMood : MonoBehaviour
     [Tooltip("고양이를 보는 동안 하트가 떠오르는 간격")]
     [SerializeField, Min(0.1f)] private float fondInterval = 1.1f;
 
+    [Header("의심하는 표정")]
+    [Tooltip("의심도가 이보다 높으면 현자를 보는 동안 의심하는 표정을 짓는다 (0.5 = 50%)")]
+    [SerializeField, Range(0f, 1f)] private float suspiciousLevel = 0.5f;
+    [Tooltip("수상한 짓을 본 뒤, 그만둬도 의심하는 표정이 남는 시간 (초: 최소, 최대)")]
+    [SerializeField] private Vector2 suspiciousLinger = new Vector2(1f, 3f);
+
     [Header("머리 옆 표시")]
     [SerializeField] private MoodMark mark;
     [SerializeField] private Sprite questionMark;
@@ -70,6 +76,7 @@ public class GuestMood : MonoBehaviour
     private float nextPuff;
     private float sighTime;
     private bool isCheatSeen;
+    private float suspiciousUntil;
 
     private void Awake()
     {
@@ -77,6 +84,7 @@ public class GuestMood : MonoBehaviour
         judge.Judged += OnJudged;
         talk.Asked += OnAsked;
         talk.Startled += OnStartled;
+        suspicion.Witnessed += StaySuspicious;
     }
 
     private void OnDestroy()
@@ -85,6 +93,7 @@ public class GuestMood : MonoBehaviour
         judge.Judged -= OnJudged;
         talk.Asked -= OnAsked;
         talk.Startled -= OnStartled;
+        suspicion.Witnessed -= StaySuspicious;
     }
 
     private void OnTargetChanged(Target target)
@@ -95,6 +104,7 @@ public class GuestMood : MonoBehaviour
         lastPhase = GuestTalk.Phase.None;
         nextSweat = 0f;
         isCheatSeen = false;
+        suspiciousUntil = 0f;
         sighTime = float.PositiveInfinity;
         nextBlink = Random.Range(blinkInterval.x, blinkInterval.y);
         if (guest != null)
@@ -211,6 +221,7 @@ public class GuestMood : MonoBehaviour
     {
         if (guest != null)
         {
+            StaySuspicious();
             guest.Shake(0.5f);
             ShowMark(alertMark, 1.2f);
         }
@@ -232,12 +243,13 @@ public class GuestMood : MonoBehaviour
                 Emit(guest.MarkPosition, steam);
             }
         }
-        else
+        else if (isCheatSeen)
         {
             isCheatSeen = false;
+            StaySuspicious();
         }
 
-        if (desk.IsCheating || suspicion.Value > 0f)
+        if (isCheatSeen || Time.time < suspiciousUntil || suspicion.Value > suspiciousLevel)
         {
             guest.Show(Mood.Suspicious);
         }
@@ -256,6 +268,12 @@ public class GuestMood : MonoBehaviour
             guest.Show(Mood.Idle);
         }
         Blink();
+    }
+
+    // 손님이 본 행동을 그만둬도, 의심하는 표정은 잠시 남는다.
+    private void StaySuspicious()
+    {
+        suspiciousUntil = Time.time + Random.Range(suspiciousLinger.x, suspiciousLinger.y);
     }
 
     private void UpdateAway()

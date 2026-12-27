@@ -40,7 +40,7 @@ public class GuestTalk : MonoBehaviour
     [Header("털어놓는 동안의 시간 (초)")]
     [SerializeField, Min(0f)] private float sighDuration = 3f;
     [SerializeField, Min(0f)] private float thinkDuration = 3f;
-    [Tooltip("평소 모습(의심하고 있으면 의심하는 모습)으로 현자를 보는 시간")]
+    [Tooltip("평소 모습(의심도가 높으면 의심하는 모습)으로 현자를 보는 시간")]
     [SerializeField, Min(0f)] private float idleDuration = 1.5f;
     [Tooltip("엉뚱한 질문에 반응하는 시간")]
     [SerializeField, Min(0f)] private float reactionDuration = 2f;
