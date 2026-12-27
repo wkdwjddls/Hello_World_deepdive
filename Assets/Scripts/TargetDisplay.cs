@@ -109,6 +109,7 @@ public class TargetDisplay : MonoBehaviour
         nextIndex++;
         yield return Fade(next, 0f, 1f, appearDuration);
         Current = next;
+        SageAudio.Play("new_customer", 0.6f);
         Say(Current.Question);
         TargetChanged?.Invoke(Current);
     }
