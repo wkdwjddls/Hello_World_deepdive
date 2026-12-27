@@ -50,6 +50,8 @@ public sealed class DialogueTable
         public readonly int[] Sources = new int[5];
     }
     public Visit Story { get; }
+    public string[] Reactions { get; }
+    public string CatReaction { get; }
     public static Visit GetVisit(Target t) =>
         t == null ? null : ForGuest(t.DialogueKey, t.TargetName)?.Story;
 
@@ -67,6 +69,8 @@ public sealed class DialogueTable
     private DialogueTable(Data data)
     {
         Story = data.Story;
+        Reactions = data.Reactions;
+        CatReaction = data.CatReaction;
         Question = data.Base[0];
         Pieces = data.Base.Skip(1).Take(5).ToArray();
         Success = data.Base[6];
@@ -93,19 +97,81 @@ public sealed class DialogueTable
     class Data
     {
         public Visit Story;
+        public string[] Reactions;
+        public string CatReaction;
         public string Silence;
         public readonly string[] Base = new string[9];
         public readonly List<Topic> Topics = new List<Topic>();
+    }
+
+    // 대사 ID로 연결하므로 시트 정렬과 무관하다. 기존 CSV는 그대로 읽는다.
+    static void ExpandDialogue(List<string[]> rows, string guest, Data result)
+    {
+        var header = rows[0];
+        if (header.Contains("오답 반응")) return;
+        foreach (var field in new[]{"대사 ID","방문객","대사","구분","방문 순서","출처 번호"})
+            Require(header.Count(x => x == field) == 1, "통합 대사 열 확인: " + field);
+        int idCol = Array.IndexOf(header,"대사 ID"), nameCol = Array.IndexOf(header,"방문객");
+        int lineCol = Array.IndexOf(header,"대사"), kindCol = Array.IndexOf(header,"구분");
+        var lines = new Dictionary<string,string>();
+        var ids = new HashSet<string>();
+        var normal = new List<string[]>();
+        string stem = null;
+        foreach (var row in rows.Skip(1))
+        {
+            Require(row.Length == header.Length, "통합 대사 열 개수 오류");
+            string id = row[idCol].Trim();
+            Require(row[nameCol] == guest && ids.Add(id) && !string.IsNullOrWhiteSpace(row[lineCol]),
+                id + " 방문객, 중복 ID 또는 빈 대사 확인");
+            if (id.EndsWith("-B01")) stem = id.Substring(0,id.Length-4);
+            if (Regex.IsMatch(id, @"-(I[123]|H[12]|X[1-5]|R[23])$"))
+                lines.Add(id,row[lineCol]);
+            else normal.Add(row);
+        }
+        Require(!string.IsNullOrEmpty(stem), "최초 질문 B01 누락");
+        string Take(string id)
+        {
+            Require(lines.TryGetValue(id, out var value), id + " 대사 누락");
+            lines.Remove(id);
+            return value;
+        }
+        result.Reactions = new[]{Take(stem+"-X1"), Take(stem+"-X2"), Take(stem+"-X3"), Take(stem+"-X4")};
+        // X5가 없는 기존 통합 대사 파일도 읽는다.
+        if (lines.ContainsKey(stem+"-X5")) result.CatReaction = Take(stem+"-X5");
+        rows.Clear();
+        rows.Add(header.Concat(new[]{"오답 반응","방문객 인사","현자 인사","도입","단서 1","단서 2"}).ToArray());
+        foreach (var row in normal)
+        {
+            string id = row[idCol].Trim();
+            var extra = new[]{"","","","","",""};
+            if (row[kindCol].Trim() == "오답")
+            {
+                Require(Regex.IsMatch(id, @"-Q[23]$"), id + " 오답 ID 확인");
+                extra[0] = Take(id.Substring(0,id.Length-2) + "R" + id[id.Length-1]);
+            }
+            if (id == stem+"-B01")
+            {
+                extra[1] = Take(stem+"-I1");
+                extra[2] = Take(stem+"-I2");
+                extra[3] = Take(stem+"-I3");
+                extra[4] = Take(stem+"-H1");
+                extra[5] = Take(stem+"-H2");
+            }
+            rows.Add(row.Concat(extra).ToArray());
+        }
+        Require(lines.Count == 0, "연결되지 않은 대사 " + string.Join(", ",lines.Keys));
     }
 
     static Data Read(string source, string guest)
     {
         var rows = Parse(source.TrimStart('\uFEFF'));
         Require(rows.Count > 1, "빈 CSV입니다.");
+        var result = new Data();
+        ExpandDialogue(rows, guest, result);
         var h = rows[0];
         foreach (var key in new[]{"대사 ID","방문객","구분","대사","오답 반응"})
             Require(h.Count(v => v == key) == 1, "열이 없거나 중복됨 " + key);
-        var result = new Data();
+
         var fields = "방문 순서|방문객 인사|현자 인사|도입|핵심 키워드 1|도구 1|단서 1|핵심 키워드 2|도구 2|단서 2|출처 번호".Split('|');
         if (fields.Any(key => h.Contains(key)))
         {
@@ -239,4 +305,3 @@ public sealed class DialogueTable
         return rows;
     }
 }
-

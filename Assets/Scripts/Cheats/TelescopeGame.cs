@@ -170,6 +170,9 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
     protected override void OnPrepare()
     {
+        startGuide = SageTutorialLines.Read("TelescopeGame", "startGuide", startGuide);
+        drawGuide = SageTutorialLines.Read("TelescopeGame", "drawGuide", drawGuide);
+        lostGuide = SageTutorialLines.Read("TelescopeGame", "lostGuide", lostGuide);
         Clear(stars);
         Clear(lines);
         Clear(dusts);
@@ -404,6 +407,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         wrongLeft = WrongDuration;
         spring.Punch(-1.2f);
         PlaySound(wrongSound);
+        ReportMistake();
     }
 
     private void ResetDrawing()

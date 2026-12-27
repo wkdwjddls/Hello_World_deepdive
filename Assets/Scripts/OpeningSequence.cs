@@ -38,6 +38,8 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
     [SerializeField] private Image slideImage;
     [SerializeField] private GameObject captionBox;
     [SerializeField] private TMP_Text captionText;
+    [Tooltip("자막 상자를 아래로 옮길 거리 (1080p 기준)")]
+    [SerializeField, Range(0f, 48f)] private float captionDrop = 24f;
     [SerializeField] private Image blackScreen;
 
     [Tooltip("화면에 맞춘 그림 크기. 1은 최대 크기, 0.9는 90%입니다.")]
@@ -66,7 +68,8 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
         image.sizeDelta = new Vector2(h * ratio, h);
         float scale = Mathf.Min(h / 1080f, h * ratio / 1920f);
         box.localScale = Vector3.one * scale;
-        box.anchoredPosition = centered ? Vector2.zero : new Vector2(0f, -h * 0.36667f);
+        float y = centered ? 0f : -h * 0.36667f;
+        box.anchoredPosition = new Vector2(0f, y - captionDrop * scale);
     }
 
     private void OnRectTransformDimensionsChange()
@@ -145,7 +148,7 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
         box = (RectTransform)captionBox.transform;
         var backing = captionBox.GetComponent<Image>();
         if (backing) backing.enabled = false;
-        captionText.alignment = TextAlignmentOptions.Center;
+        captionText.alignment = TextAlignmentOptions.Top;
         captionText.maxVisibleLines = int.MaxValue;
         captionText.enableAutoSizing = false;
         captionBox.SetActive(true);
@@ -228,5 +231,3 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
         SceneFader.Load(nextSceneName);
     }
 }
-
-

@@ -29,6 +29,7 @@ public class SentencePuzzle : MonoBehaviour
 
     /// <summary>문장을 완성했을 때 호출된다.</summary>
     public event Action Completed;
+    public event Action Mistake;
 
     /// <summary>지금 손님에게서 찾은 조각의 수. 실패해 조각이 터진 뒤에도 남아 있다.</summary>
     public int FoundCount { get; private set; }
@@ -103,6 +104,7 @@ public class SentencePuzzle : MonoBehaviour
         {
             piece.Refuse();
             suspicion.Slip();
+            Mistake?.Invoke();
             return;
         }
 

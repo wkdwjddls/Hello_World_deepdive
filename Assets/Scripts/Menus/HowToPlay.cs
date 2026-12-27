@@ -53,6 +53,17 @@ public class HowToPlay : MonoBehaviour
 
     private void Awake()
     {
+        lastLabelText = SageTutorialLines.Read("HowToPlay", "finish", lastLabelText);
+        for (int p = 0; p < pages.Length; p++)
+        {
+            Page page = pages[p];
+            page.title = SageTutorialLines.Read("HowToPlay", "page" + (p + 1), page.title);
+            for (int i = 0; i < page.entries.Length; i++)
+            {
+                Entry entry = page.entries[i];
+                entry.text = SageTutorialLines.Read("HowToPlay", "entry" + (p + 1) + (i + 1), entry.text);
+            }
+        }
         window.SetActive(false);
         previousButton.onClick.AddListener(() => Show(current - 1));
         nextButton.onClick.AddListener(OnNextClicked);

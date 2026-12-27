@@ -103,6 +103,14 @@ public class GuestGaze : MonoBehaviour
         StartCoroutine(HasDistraction ? Distract() : WakeUp());
     }
 
+    // 실수로 깨면 경고 대기 없이 고양이 또는 플레이어를 본다.
+    public void WakeImmediately()
+    {
+        TakeOver();
+        if (IsDrowsy) Current = State.Looking;
+        Resume();
+    }
+
     private IEnumerator Distract()
     {
         Current = State.Distracted;

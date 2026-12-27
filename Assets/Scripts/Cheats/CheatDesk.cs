@@ -56,6 +56,19 @@ public class CheatDesk : MonoBehaviour
     private readonly List<FloatingPiece> waiting = new List<FloatingPiece>();
     private readonly Dictionary<CheatGame,List<string>> bundles = new Dictionary<CheatGame,List<string>>();
     private DialogueTable.Visit visit;
+    [Header("미조사 키워드")]
+    [SerializeField] private Vector2 keywordOffset = new Vector2(56f, 178f);
+    [SerializeField, Range(240f, 440f)] private float keywordWidth = 344f;
+    private RectTransform keywordPanel;
+    private readonly TMPro.TextMeshProUGUI[] keywordLabels = new TMPro.TextMeshProUGUI[2];
+    private readonly bool[] researched = new bool[2];
+    private readonly int[] totals = new int[2];
+    private readonly int[] collected = new int[2];
+    private readonly RectTransform[] fillMasks = new RectTransform[2];
+    private readonly TMPro.TextMeshProUGUI[] fillLabels = new TMPro.TextMeshProUGUI[2];
+    [SerializeField] private Color researchedColor = new Color32(15, 100, 83, 255);
+    private int openSerial;
+    private bool questionShown;
     private TMPro.TextMeshProUGUI notice;
     private Coroutine noticeTimer;
 
@@ -67,6 +80,198 @@ public class CheatDesk : MonoBehaviour
         if (game is CandleGame) return "촛불";
         if (game is CrystalBallGame) return "수정구슬";
         return "";
+    }
+
+    // 말풍선과 분리해 대화 중이나 도구를 집은 동안에도 남겨 둔다.
+    private void BuildKeywordPanel()
+    {
+        var canvas = display.SpeechBubble.GetComponentInParent<Canvas>(true);
+        if (!canvas) return;
+        Transform root = canvas.rootCanvas.transform;
+        var sample = display.SpeechBubble.GetComponentInChildren<TMPro.TMP_Text>(true);
+        keywordPanel = new GameObject("ResearchKeywords", typeof(RectTransform), typeof(CanvasGroup))
+            .GetComponent<RectTransform>();
+        keywordPanel.SetParent(root, false);
+        keywordPanel.gameObject.SetActive(false);
+        var overlay = root.Find("Tutorial");
+        if (overlay == null) overlay = root.Find("PauseMenu");
+        if (overlay != null) keywordPanel.SetSiblingIndex(overlay.GetSiblingIndex());
+        keywordPanel.anchorMin = keywordPanel.anchorMax = keywordPanel.pivot = new Vector2(0f, 1f);
+        keywordPanel.anchoredPosition = new Vector2(keywordOffset.x, -keywordOffset.y);
+        var group = keywordPanel.GetComponent<CanvasGroup>();
+        group.blocksRaycasts = false;
+        group.interactable = false;
+        Texture2D paper = Resources.Load<Texture2D>("SageParchment");
+        float height = keywordWidth * (paper ? (float)paper.height / paper.width : 222f / 818f);
+        keywordPanel.sizeDelta = new Vector2(keywordWidth, height * 2f + 4f);
+        for (int i = 0; i < keywordLabels.Length; i++)
+        {
+            var bg = new GameObject("Clue" + (i + 1), typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+            var r = bg.rectTransform;
+            r.SetParent(keywordPanel, false);
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+            r.sizeDelta = new Vector2(keywordWidth, height);
+            r.anchoredPosition = new Vector2(0f, -i * (height + 4f));
+            bg.texture = paper;
+            if (!paper) bg.color = new Color32(207, 208, 190, 255);
+            bg.raycastTarget = false;
+            var label = new GameObject("Keyword", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI))
+                .GetComponent<TMPro.TextMeshProUGUI>();
+            label.transform.SetParent(r, false);
+            label.rectTransform.anchorMin = new Vector2(.08f, .19f);
+            label.rectTransform.anchorMax = new Vector2(.92f, .75f);
+            label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
+            if (sample && sample.font) label.font = sample.font;
+            label.color = new Color32(139, 44, 22, 255);
+            label.alignment = TMPro.TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 12f;
+            label.fontSizeMax = 30f;
+            label.richText = false;
+            label.raycastTarget = false;
+            keywordLabels[i] = label;
+            // 같은 글자를 겹쳐 놓고, 위쪽 글자만 왼쪽부터 보여 준다.
+            var mask = new GameObject("ProgressClip", typeof(RectTransform), typeof(RectMask2D))
+                .GetComponent<RectTransform>();
+            mask.SetParent(label.rectTransform, false);
+            mask.anchorMin = Vector2.zero;
+            mask.anchorMax = Vector2.up;
+            mask.pivot = new Vector2(0f, .5f);
+            mask.anchoredPosition = mask.sizeDelta = Vector2.zero;
+            fillMasks[i] = mask;
+            var fill = new GameObject("ProgressText", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI))
+                .GetComponent<TMPro.TextMeshProUGUI>();
+            fill.rectTransform.SetParent(mask, false);
+            fill.rectTransform.anchorMin = Vector2.zero;
+            fill.rectTransform.anchorMax = Vector2.up;
+            fill.rectTransform.pivot = new Vector2(0f, .5f);
+            fill.rectTransform.anchoredPosition = Vector2.zero;
+            fill.font = label.font;
+            fill.color = researchedColor;
+            fill.alignment = label.alignment;
+            fill.enableAutoSizing = true;
+            fill.fontSizeMin = label.fontSizeMin;
+            fill.fontSizeMax = label.fontSizeMax;
+            fill.richText = fill.raycastTarget = false;
+            fillLabels[i] = fill;
+            mask.gameObject.SetActive(false);
+        }
+    }
+
+    private IEnumerator ShowAfterQuestion(Target guest)
+    {
+        yield return null;
+        while (display.IsTyping && display.SpeechBubble.gameObject.activeInHierarchy)
+            yield return null;
+        if (!isUsable || target != guest || visit == null) yield break;
+        questionShown = true;
+        RefreshKeywords();
+    }
+
+    private void RefreshKeywords()
+    {
+        if (!questionShown || visit == null || !isUsable)
+        {
+            if (keywordPanel) keywordPanel.gameObject.SetActive(false);
+            return;
+        }
+        if (!keywordPanel) BuildKeywordPanel();
+        if (!keywordPanel || keywordPanel.gameObject.activeSelf) return;
+
+        keywordPanel.gameObject.SetActive(true);
+        for (int i = 0; i < keywordLabels.Length; i++)
+        {
+            var label = keywordLabels[i];
+            var card = (RectTransform)label.transform.parent;
+            card.gameObject.SetActive(!researched[i]);
+            if (researched[i]) continue;
+            label.text = visit.Keywords[i];
+            UpdateInk(i);
+            float y = i == 0 || researched[0] ? 0f : -card.sizeDelta.y - 4f;
+            card.anchoredPosition = new Vector2(-keywordOffset.x - card.sizeDelta.x - 16f, y);
+            StartCoroutine(AnimateKeyword(i, card));
+        }
+        HideEmptyKeywordPanel();
+    }
+
+    private void UpdateInk(int index)
+    {
+        if (!keywordPanel || !keywordPanel.gameObject.activeSelf) return;
+        var label = keywordLabels[index];
+        var mask = fillMasks[index];
+        bool partialProgress = collected[index] > 0 && !researched[index];
+        mask.gameObject.SetActive(partialProgress);
+        label.color = researched[index] ? researchedColor : (Color)new Color32(139, 44, 22, 255);
+        if (!partialProgress) return;
+
+        label.ForceMeshUpdate();
+        var fill = fillLabels[index];
+        fill.text = label.text;
+        float width = label.rectTransform.rect.width;
+        fill.rectTransform.sizeDelta = new Vector2(width, 0f);
+        // 양쪽 빈 여백을 제외한 실제 글자 폭 기준으로 분할한다.
+        Bounds bounds = label.textBounds;
+        float left = bounds.min.x - label.rectTransform.rect.xMin;
+        float ratio = (float)collected[index] / totals[index];
+        float edge = bounds.size.x > 0f ? left + bounds.size.x * ratio : width * ratio;
+        mask.sizeDelta = new Vector2(Mathf.Clamp(edge, 0f, width), 0f);
+    }
+
+    private void RecordPiece(CheatGame game, string piece, int left)
+    {
+        int src = Array.IndexOf(visit.Tools, Tool(game));
+        remaining.Remove(piece);
+        collected[src] = totals[src] - left;
+        researched[src] = left == 0;
+        UpdateInk(src);
+        if (researched[src]) Notify(visit.Hints[src]);
+    }
+
+    private void HideEmptyKeywordPanel()
+    {
+        foreach (var label in keywordLabels)
+            if (label.transform.parent.gameObject.activeSelf) return;
+        keywordPanel.gameObject.SetActive(false);
+    }
+
+    // 각 양피지가 자신의 조사 결과를 기다린다. 손님 전환 및 판정 시 StopAllCoroutines로 정리된다.
+    private IEnumerator AnimateKeyword(int index, RectTransform card)
+    {
+        Vector2 from = card.anchoredPosition;
+        Vector2 home = new Vector2(0f, from.y);
+        yield return MoveKeyword(card, home, .34f);
+        while (!researched[index])
+        {
+            // 위쪽 양피지가 화면을 벗어난 뒤에만 빈자리를 채운다.
+            if (index == 1 && card.anchoredPosition.y < 0f &&
+                !keywordLabels[0].transform.parent.gameObject.activeSelf)
+                yield return MoveKeyword(card, Vector2.zero, .16f);
+            else
+                yield return null;
+        }
+
+        card.SetAsLastSibling();
+        yield return MoveKeyword(card, card.anchoredPosition + Vector2.down * 16f, .13f);
+        float above = keywordOffset.y + card.sizeDelta.y + 16f;
+        yield return MoveKeyword(card, new Vector2(0f, above), .31f, true);
+        card.gameObject.SetActive(false);
+        HideEmptyKeywordPanel();
+    }
+
+    private static IEnumerator MoveKeyword(RectTransform card, Vector2 end, float duration, bool accelerate = false)
+    {
+        Vector2 start = card.anchoredPosition;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            yield return null;
+            if (GameClock.IsPaused) continue;
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float eased = accelerate ? t * t : 1f - (1f - t) * (1f - t) * (1f - t);
+            card.anchoredPosition = Vector2.Lerp(start, end, eased);
+        }
+        card.anchoredPosition = end;
     }
 
     private void Notify(string line)
@@ -139,15 +344,22 @@ public class CheatDesk : MonoBehaviour
     /// <summary>다 풀어서 조각이 나타나는 중인지 여부. 이때 내려놓으면 조각을 얻지 못한다.</summary>
     public bool IsRevealing => openGame != null && !openGame.IsPlaying && !openGame.IsFound;
 
+    // 한 책상에 연결된 미니게임과 문장 조합의 실수를 함께 전달한다.
+    public event Action Mistake;
+    public event Action UnrelatedToolSelected;
+    private void OnMistake() => Mistake?.Invoke();
+
     private void Awake()
     {
         display.TargetChanged += OnTargetChanged;
+        puzzle.Mistake += OnMistake;
         judge.Judged += OnJudged;
         closeButton.onClick.AddListener(PutDownByPlayer);
         foreach (Cheat cheat in cheats)
         {
             cheat.button.onClick.AddListener(() => Open(cheat));
             cheat.game.Found += OnFound;
+            cheat.game.Mistake += OnMistake;
         }
         // 첫 손님이 질문하기 전에는 누를 수 없다.
         RefreshButtons();
@@ -155,7 +367,14 @@ public class CheatDesk : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (keywordPanel != null) Destroy(keywordPanel.gameObject);
         if (notice != null) Destroy(notice.transform.parent.gameObject);
+        puzzle.Mistake -= OnMistake;
+        foreach (Cheat cheat in cheats)
+        {
+            cheat.game.Mistake -= OnMistake;
+            cheat.game.Found -= OnFound;
+        }
         display.TargetChanged -= OnTargetChanged;
         judge.Judged -= OnJudged;
     }
@@ -176,6 +395,11 @@ public class CheatDesk : MonoBehaviour
         ResetNotice();
         bundles.Clear();
         visit = DialogueTable.GetVisit(target);
+        Array.Clear(totals, 0, totals.Length);
+        Array.Clear(collected, 0, collected.Length);
+        Array.Clear(researched, 0, researched.Length);
+        questionShown = false;
+        RefreshKeywords();
         StopAllCoroutines();
         PutDown();
 
@@ -197,6 +421,12 @@ public class CheatDesk : MonoBehaviour
                     var group = target.AnswerPieces.Where((x,j) => visit.Sources[j] == src)
                         .OrderBy(x => UnityEngine.Random.value).ToList();
                     bundles.Add(game,group);
+                    totals[src] = group.Count;
+                    if (game is BookGame book)
+                    {
+                        var label = display.SpeechBubble.GetComponentInChildren<TMPro.TMP_Text>(true);
+                        book.SetSubject(visit.Keywords[src], label != null ? label.font : null);
+                    }
                     game.Prepare(group[0]);
                 }
                 continue;
@@ -209,6 +439,7 @@ public class CheatDesk : MonoBehaviour
             }
         }
         isUsable = target != null;
+        if (isUsable && visit != null) StartCoroutine(ShowAfterQuestion(target));
         RefreshButtons();
         if (target != null && !display.IsTutorial && Blessings.Has(BlessingKind.FreePiece))
         {
@@ -228,13 +459,13 @@ public class CheatDesk : MonoBehaviour
             .FirstOrDefault();
         if (gift != null)
         {
-            if (visit == null) gift.Give();
+            if (visit == null || bundles[gift].Count == 1) gift.Give();
             else
             {
                 var group = bundles[gift];
                 string extra = group[group.Count-1];
                 group.RemoveAt(group.Count-1);
-                remaining.Remove(extra);
+                RecordPiece(gift, extra, group.Count);
                 puzzle.Add(extra, FindCheat(gift).button.transform.position, gift.BubbleTint).Rise();
             }
         }
@@ -246,6 +477,8 @@ public class CheatDesk : MonoBehaviour
         PutDown();
         ResetNotice();
         isUsable = false;
+        questionShown = false;
+        RefreshKeywords();
         RefreshButtons();
     }
 
@@ -261,9 +494,12 @@ public class CheatDesk : MonoBehaviour
         PutDown();
         if (visit != null && !bundles.ContainsKey(cheat.game))
         {
-            Notify(Tool(cheat.game) + "에는 이 질문에 필요한 단서가 없다.");
+            if (!isUsable || judge.IsReacting || display.IsTutorial) return;
+            OnMistake(); // 수면초만 해제한다. 고양이의 남은 시간은 유지한다.
+            UnrelatedToolSelected?.Invoke();
             return;
         }
+        openSerial++;
         openGame = cheat.game;
         window.SetActive(true);
         SetHidden(true);
@@ -297,6 +533,12 @@ public class CheatDesk : MonoBehaviour
         {
             SageAudio.Close(openGame);
             openGame.gameObject.SetActive(false);
+            // 성공 연출이 끝나고 내려놓은 뒤에만 다음 조각을 준비한다.
+            if (openGame.IsFound && bundles.TryGetValue(openGame, out var pending) && pending.Count > 0)
+            {
+                openGame.PrepareNextPiece(pending[0]);
+                RefreshButtons();
+            }
             FindCheat(openGame).motion.Hop();
             openGame = null;
         }
@@ -333,14 +575,11 @@ public class CheatDesk : MonoBehaviour
         if (visit != null)
         {
             if (!bundles.TryGetValue(game, out var group) || group.Count == 0) return;
-            int src = Array.IndexOf(visit.Tools, Tool(game));
-            Notify(visit.Keywords[src] + "  ·  " + visit.Hints[src]);
-            foreach (string part in group)
-            {
-                waiting.Add(puzzle.Add(part, FindCheat(game).button.transform.position, game.BubbleTint));
-                remaining.Remove(part);
-            }
-            group.Clear();
+            string part = group[0];
+            group.RemoveAt(0);
+            waiting.Add(puzzle.Add(part, FindCheat(game).button.transform.position, game.BubbleTint));
+            RecordPiece(game, part, group.Count);
+            if (openGame != game && group.Count > 0) game.PrepareNextPiece(group[0]);
         }
         else
         {
@@ -353,15 +592,15 @@ public class CheatDesk : MonoBehaviour
         }
         suspicion.Add(-Blessings.Amount(BlessingKind.CalmPiece, 0f));
         RefreshButtons();
-        StartCoroutine(FinishCheat(game));
+        if (openGame == game) StartCoroutine(FinishCheat(game, openSerial));
     }
 
-    private IEnumerator FinishCheat(CheatGame game)
+    private IEnumerator FinishCheat(CheatGame game, int serial)
     {
         yield return new WaitForSeconds(closeDelay);
 
         // 기다리는 동안 직접 닫고 다른 컨닝을 열었을 수도 있다.
-        if (openGame == game)
+        if (openGame == game && serial == openSerial)
         {
             PutDown();
         }
@@ -384,4 +623,3 @@ public class CheatDesk : MonoBehaviour
         }
     }
 }
-

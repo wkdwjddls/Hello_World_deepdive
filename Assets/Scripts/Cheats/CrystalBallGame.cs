@@ -171,6 +171,12 @@ public class CrystalBallGame : CheatGame, IDragHandler
 
     protected override void OnPrepare()
     {
+        rubGuide = SageTutorialLines.Read("CrystalBallGame", "rubGuide", rubGuide);
+        keyGuide = SageTutorialLines.Read("CrystalBallGame", "keyGuide", keyGuide);
+        letterHint = SageTutorialLines.Read("CrystalBallGame", "letterHint", letterHint);
+        wordHint = SageTutorialLines.Read("CrystalBallGame", "wordHint", wordHint);
+        digitHint = SageTutorialLines.Read("CrystalBallGame", "digitHint", digitHint);
+        sumHint = SageTutorialLines.Read("CrystalBallGame", "sumHint", sumHint);
         rubbed = 0f;
         nextSpark = SparkDistance;
         isClear = false;

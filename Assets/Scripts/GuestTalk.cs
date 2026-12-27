@@ -26,6 +26,9 @@ public class GuestTalk : MonoBehaviour
     [Tooltip("지구본의 초록 칸 밖을 누르거나, 수정구에서 틀린 키를 누르거나, 가짜 불씨를 받았을 때 늘어나는 양")]
     [SerializeField, Range(0f, 1f)] private float missPenalty = 0.2f;
 
+    [Tooltip("같은 질문을 반복하거나 관련 없는 도구를 선택했을 때 더할 의심도")]
+    [SerializeField, Range(0f, 1f)] private float specialPenalty = 0.30f;
+
     [Header("침묵")]
     [Tooltip("이만큼(초) 말을 걸지 않으면 의심도가 오르기 시작한다")]
     [SerializeField, Min(0f)] private float silenceLimit = 20f;
@@ -57,6 +60,9 @@ public class GuestTalk : MonoBehaviour
     [SerializeField] private TalkMenu menu;
 
     private readonly List<string> questions = new List<string>();
+    private readonly HashSet<(int topic, string question)> chosen = new HashSet<(int, string)>();
+    private readonly Dictionary<string,string[]> reactions = new Dictionary<string,string[]>();
+    private int repeatIndex, toolIndex;
     private Target target;
     private int topicIndex;
     private float silence;
@@ -102,6 +108,8 @@ public class GuestTalk : MonoBehaviour
 
     private void Awake()
     {
+        LoadReactions();
+        desk.UnrelatedToolSelected += OnUnrelatedTool;
         display.TargetChanged += OnTargetChanged;
         judge.Judged += OnJudged;
         globe.Slipped += OnSlipped;
@@ -113,6 +121,7 @@ public class GuestTalk : MonoBehaviour
 
     private void OnDestroy()
     {
+        desk.UnrelatedToolSelected -= OnUnrelatedTool;
         display.TargetChanged -= OnTargetChanged;
         judge.Judged -= OnJudged;
         globe.Slipped -= OnSlipped;
@@ -122,8 +131,40 @@ public class GuestTalk : MonoBehaviour
         menu.Chosen -= OnChosen;
     }
 
+    private bool reactedToCat;
+    private bool showingCatLine;
+    private float catLineLeft;
+
+    // 실타래를 누른 순간이 아니라 손님이 실제로 고양이를 보는 동안 한 번만 말한다.
+    private void UpdateCatLine()
+    {
+        if (!gaze.HasDistraction) reactedToCat = false;
+        bool watching = gaze.HasDistraction && gaze.Current == GuestGaze.State.Distracted;
+        if (showingCatLine)
+        {
+            if (!display.IsTyping) catLineLeft -= Time.deltaTime;
+            if (!watching || catLineLeft <= 0f)
+            {
+                showingCatLine = false;
+                if (!judge.IsReacting && !IsBusy) display.Say(null);
+            }
+            return;
+        }
+        if (!watching || reactedToCat || target == null || judge.IsReacting || IsBusy || display.IsTyping)
+            return;
+
+        reactedToCat = true;
+        string line = DialogueTable.ForGuest(target.DialogueKey, target.TargetName)?.CatReaction;
+        if (string.IsNullOrWhiteSpace(line)) line = "어라, 거기 고양이가 있었군요.";
+        warningLeft = 0f;
+        showingCatLine = true;
+        catLineLeft = reactionDuration;
+        display.Say(line);
+    }
+
     private void Update()
     {
+        UpdateCatLine();
         if (warningLeft > 0f)
         {
             warningLeft -= Time.deltaTime;
@@ -153,6 +194,9 @@ public class GuestTalk : MonoBehaviour
     {
         StopTalking();
         target = newTarget;
+        reactedToCat = false;
+        chosen.Clear();
+        repeatIndex = toolIndex = 0;
         topicIndex = 0;
         ResetSilence();
     }
@@ -167,7 +211,7 @@ public class GuestTalk : MonoBehaviour
     /// </summary>
     public void Interrupt()
     {
-        if ((isTalking || warningLeft > 0f) && !judge.IsReacting)
+        if ((showingCatLine || isTalking || warningLeft > 0f) && !judge.IsReacting)
         {
             display.Say(null);
         }
@@ -177,6 +221,7 @@ public class GuestTalk : MonoBehaviour
 
     private void StopTalking()
     {
+        showingCatLine = false;
         display.HideSage();
         warningLeft = 0f;
         StopAllCoroutines();
@@ -203,7 +248,7 @@ public class GuestTalk : MonoBehaviour
         menu.Show(questions, reason);
     }
 
-    // 하던 이야기나 딴짓을 멈추고 돌아보며 의심한다. 자고 있는 손님은 알아채지 못한다.
+    // 의심도는 실수 직전 상태로 판정한다. 수면은 GuestSleep이 따로 해제한다.
     private void OnSlipped()
     {
         if (target == null || judge.IsReacting || gaze.Current == GuestGaze.State.Sleeping)
@@ -212,6 +257,8 @@ public class GuestTalk : MonoBehaviour
         }
 
         suspicion.Add(missPenalty * Blessings.Amount(BlessingKind.SoftSlip, 1f));
+        // Startled는 고양이도 내보내므로 시선 유도 중에는 보내지 않는다.
+        if (gaze.HasDistraction || gaze.IsOccupied) return;
         Interrupt();
         Startled?.Invoke();
         gaze.Resume();
@@ -247,7 +294,19 @@ public class GuestTalk : MonoBehaviour
         isTalking = true;
         gaze.TakeOver();
 
-        TalkTopic.Mistake mistake = Topic.Mistakes.FirstOrDefault(each => each.question == questions[index]);
+        string selected = questions[index];
+        if (!chosen.Add((topicIndex, selected)))
+        {
+            // 전체 화제를 한 바퀴 돈 뒤에도 다음 화제로 이동할 수 있어야 한다.
+            if (selected == Topic.RightQuestion)
+                topicIndex = (topicIndex + 1) % target.Topics.Count;
+            suspicion.Add(specialPenalty);
+            StartCoroutine(SpecialReaction(NextReaction(true), true));
+            Asked?.Invoke(false);
+            return;
+        }
+
+        TalkTopic.Mistake mistake = Topic.Mistakes.FirstOrDefault(each => each.question == selected);
         if (mistake != null)
         {
             StartCoroutine(React(mistake.reaction));
@@ -261,6 +320,65 @@ public class GuestTalk : MonoBehaviour
         topicIndex = (topicIndex + 1) % target.Topics.Count;
         StartCoroutine(Confess(lines));
         Asked?.Invoke(true);
+    }
+
+    private void LoadReactions()
+    {
+        var asset = Resources.Load<TextAsset>("SageReactions");
+        if (asset == null) return;
+        try
+        {
+            foreach (var row in DialogueTable.Parse(asset.text.TrimStart('\uFEFF')).Skip(1))
+            {
+                if (row.Length == 5 && !string.IsNullOrWhiteSpace(row[0]))
+                    reactions[row[0].Trim()] = row;
+            }
+        }
+        catch (System.IO.InvalidDataException e)
+        {
+            Debug.LogWarning("SageReactions.csv " + e.Message);
+        }
+    }
+
+    private string NextReaction(bool repeat)
+    {
+        int col = repeat ? 1 + (repeatIndex++ % 2) : 3 + (toolIndex++ % 2);
+        var local = DialogueTable.ForGuest(target.DialogueKey, target.TargetName)?.Reactions;
+        if (local != null && local.Length == 4) return local[col - 1];
+        if (reactions.TryGetValue(target.DialogueKey, out var row) && !string.IsNullOrWhiteSpace(row[col]))
+            return row[col];
+        return repeat ? "그건 아까도 물으셨잖아요." : "평소답지 않으시네요. 왜 그렇게 허둥대세요?";
+    }
+
+    private void OnUnrelatedTool()
+    {
+        if (target == null || judge.IsReacting || display.IsTutorial) return;
+        suspicion.Add(specialPenalty);
+        string line = NextReaction(false);
+        if (menu.IsOpen)
+        {
+            // 강제 선택지를 잘못된 도구 클릭으로 건너뛰지 못하게 한다.
+            display.Say(line);
+            warningLeft = 3f;
+            return;
+        }
+        StopTalking();
+        bool controlGaze = !gaze.HasDistraction && gaze.Current != GuestGaze.State.Distracted;
+        if (controlGaze) gaze.TakeOver();
+        isTalking = true;
+        StartCoroutine(SpecialReaction(line, controlGaze));
+    }
+
+    private IEnumerator SpecialReaction(string line, bool controlGaze)
+    {
+        display.Say(line);
+        if (controlGaze) yield return gaze.FaceFront();
+        while (display.IsTyping) yield return null;
+        yield return new WaitForSeconds(reactionDuration);
+        isTalking = false;
+        Current = Phase.None;
+        display.Say(null);
+        if (controlGaze) gaze.Resume();
     }
 
     private IEnumerator React(string reaction)
@@ -309,5 +427,3 @@ public class GuestTalk : MonoBehaviour
         gaze.Resume();
     }
 }
-
-
