@@ -3,6 +3,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
 using Random = UnityEngine.Random;
 
 /// <summary>
@@ -30,7 +32,20 @@ public class TargetDisplay : MonoBehaviour
     [SerializeField] private GameObject speechBubble;
     [SerializeField] private TypedText speechText;
 
+    [Header("현자 대화창")]
+    [SerializeField, Range(0f, 0.4f)] private float sageBottom = 0.047f;
+    [SerializeField, Range(0.01f, 0.08f)] private float sageInterval = 0.032f;
+    private RectTransform sagePanel;
+    private TextMeshProUGUI sageLine;
+    [Header("메인 질문 강조")]
+    [SerializeField] private Color keywordColor = new Color32(157, 47, 23, 255);
+    private TMP_Text guestLabel;
+    private bool[] keywordMask;
+    private bool typingSage;
+
     private Target[] roster;
+    private bool storyMode;
+    [SerializeField] private bool showVisitEpilogue = true;
     // 테스트 플레이에서 고른 첫 손님. 고르지 않았으면 null.
     private Target firstTarget;
     private int nextIndex;
@@ -63,12 +78,14 @@ public class TargetDisplay : MonoBehaviour
     public RectTransform SpeechBubble => (RectTransform)speechBubble.transform;
 
     /// <summary>말풍선에 아직 글자가 나타나는 중인지 여부.</summary>
-    public bool IsTyping => speechText.IsTyping;
+    public bool IsTyping => typingSage || (speechBubble.activeInHierarchy && speechText.IsTyping);
 
     private IEnumerator Start()
     {
         Say(null);
-        roster = isShuffled ? Guests.OrderBy(_ => Random.value).ToArray() : Guests.ToArray();
+        storyMode = firstTarget == null && Guests.Count == 8 &&
+            Guests.Select(t => DialogueTable.GetVisit(t)?.Order ?? 0).OrderBy(x => x).SequenceEqual(Enumerable.Range(1,8));
+        roster = storyMode ? Guests.OrderBy(t => DialogueTable.GetVisit(t).Order).ToArray() : isShuffled ? Guests.OrderBy(_ => Random.value).ToArray() : Guests.ToArray();
         if (firstTarget != null)
         {
             roster = roster.Where(each => each != firstTarget).Prepend(firstTarget).ToArray();
@@ -98,6 +115,7 @@ public class TargetDisplay : MonoBehaviour
 
         if (!HasNext)
         {
+            if (storyMode && showVisitEpilogue) yield return Epilogue();
             TargetChanged?.Invoke(null);
             yield break;
         }
@@ -108,10 +126,161 @@ public class TargetDisplay : MonoBehaviour
         Target next = Instantiate(prefab, spawnPoint.position + prefab.transform.position, Quaternion.identity);
         nextIndex++;
         yield return Fade(next, 0f, 1f, appearDuration);
-        Current = next;
         SageAudio.Play("new_customer", 0.6f);
+        var visit = DialogueTable.GetVisit(next);
+        if (visit != null)
+        {
+            yield return Speak(next.TargetName, visit.Intro[0]);
+            yield return Speak("현자", visit.Intro[1]);
+            yield return Speak(next.TargetName, visit.Intro[2]);
+        }
+        Current = next;
         Say(Current.Question);
         TargetChanged?.Invoke(Current);
+    }
+
+    private IEnumerator Speak(string speaker, string line)
+    {
+        if (speaker == "현자")
+        {
+            yield return SpeakSage(line);
+            yield break;
+        }
+        Say(line);
+        yield return null;
+        while (IsTyping) yield return null;
+        float left = 1.0f + line.Length * 0.05f;
+        while (left > 0f)
+        {
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (!GameClock.IsPaused && mouse != null && mouse.leftButton.wasPressedThisFrame) break;
+            left -= Time.deltaTime;
+            yield return null;
+        }
+    }
+
+    private static RectTransform Region(Transform parent, string id, float x, float y, float w, float h)
+    {
+        var r = new GameObject(id, typeof(RectTransform)).GetComponent<RectTransform>();
+        r.SetParent(parent, false);
+        r.anchorMin = new Vector2(x,y);
+        r.anchorMax = new Vector2(x+w,y+h);
+        r.offsetMin = r.offsetMax = Vector2.zero;
+        return r;
+    }
+
+    private static TextMeshProUGUI Label(RectTransform area, TMP_Text sample, Color32 ink, float size)
+    {
+        var text = area.gameObject.AddComponent<TextMeshProUGUI>();
+        if (sample != null && sample.font != null) text.font = sample.font;
+        text.color = ink;
+        text.raycastTarget = false;
+        text.alignment = TextAlignmentOptions.Center;
+        text.richText = false;
+        text.enableAutoSizing = true;
+        text.fontSizeMin = 8f;
+        text.fontSizeMax = size;
+        return text;
+    }
+
+    private void ShowSage(string message)
+    {
+        HideSage();
+        if (sagePanel == null)
+        {
+            var canvas = SpeechBubble.GetComponentInParent<Canvas>(true);
+            Transform parent = canvas != null ? canvas.rootCanvas.transform : SpeechBubble.parent;
+            var sample = speechText.GetComponent<TMP_Text>();
+            if (!sample) sample = speechBubble.GetComponentInChildren<TMP_Text>(true);
+            sagePanel = Region(parent,"SageDialogue",0,0,1,1);
+            var group = sagePanel.gameObject.AddComponent<CanvasGroup>();
+            group.interactable = false;
+            group.blocksRaycasts = false;
+            var paper = Region(sagePanel,"Parchment",0,0,1,1);
+            var fit = paper.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectRatio = 818f / 222f;
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            var art = paper.gameObject.AddComponent<RawImage>();
+            art.texture = Resources.Load<Texture2D>("SageParchment");
+            art.raycastTarget = false;
+            if (!art.texture) art.color = new Color32(207,208,190,255);
+            sageLine = Label(Region(paper,"Line",.084f,.18f,.832f,.582f),sample,
+                new Color32(48,32,23,255),29f);
+            sageLine.alignment = TextAlignmentOptions.Center;
+        }
+        float height = .20556f;
+        sagePanel.anchorMin = new Vector2(.05f,sageBottom);
+        sagePanel.anchorMax = new Vector2(.95f,sageBottom + height);
+        sagePanel.offsetMin = sagePanel.offsetMax = Vector2.zero;
+        sagePanel.gameObject.SetActive(true);
+        sageLine.text = message;
+        sageLine.maxVisibleCharacters = int.MaxValue;
+        sageLine.ForceMeshUpdate();
+    }
+
+    public void HideSage()
+    {
+        typingSage = false;
+        if (sagePanel != null) sagePanel.gameObject.SetActive(false);
+    }
+
+    public IEnumerator SpeakSage(string line)
+    {
+        Say(null);
+        ShowSage(line);
+        int count = sageLine.textInfo.characterCount;
+        typingSage = true;
+        sageLine.maxVisibleCharacters = 0;
+        yield return null;
+        float elapsed = 0f;
+        float hold = 1f + count * .05f;
+        while (sagePanel != null && sagePanel.gameObject.activeSelf)
+        {
+            if (!GameClock.IsPaused)
+            {
+                var mouse = UnityEngine.InputSystem.Mouse.current;
+                bool clicked = mouse != null && mouse.leftButton.wasPressedThisFrame;
+                if (typingSage)
+                {
+                    elapsed += Time.deltaTime;
+                    int shown = clicked ? count : Mathf.Min(count, 1 + Mathf.FloorToInt(elapsed / Mathf.Max(.001f, sageInterval)));
+                    sageLine.maxVisibleCharacters = shown;
+                    typingSage = shown < count;
+                }
+                else
+                {
+                    hold -= Time.deltaTime;
+                    if (clicked || hold <= 0f) break;
+                }
+            }
+            yield return null;
+        }
+        HideSage();
+    }
+
+    private void OnDestroy()
+    {
+        if (guestLabel != null) guestLabel.OnPreRenderText -= TintKeywords;
+        if (sagePanel != null) Destroy(sagePanel.gameObject);
+    }
+
+    private IEnumerator Epilogue()
+    {
+        var asset = Resources.Load<TextAsset>("SageEpilogue");
+        if (asset == null) yield break;
+        List<string[]> lines;
+        try { lines = DialogueTable.Parse(asset.text.TrimStart('\uFEFF')); }
+        catch (System.IO.InvalidDataException e) { Debug.LogWarning(e.Message); lines = null; }
+        if (lines == null || lines.Count < 3 || lines.Any(x => x.Length != 3)) yield break;
+        yield return Speak(lines[1][1], lines[1][2]);
+        Say(null);
+        Target prefab = roster[0];
+        var farmer = Instantiate(prefab, spawnPoint.position + prefab.transform.position, Quaternion.identity);
+        yield return Fade(farmer, 0f, 1f, appearDuration);
+        foreach (var row in lines.Skip(2)) yield return Speak(row[1], row[2]);
+        Say(null);
+        yield return Fade(farmer, 1f, 0f, leaveDuration);
+        Destroy(farmer.gameObject);
     }
 
     private static IEnumerator Fade(Target target, float from, float to, float duration)
@@ -139,10 +308,56 @@ public class TargetDisplay : MonoBehaviour
         }
     }
 
+    // 원문과 타이핑 길이는 그대로 유지한다. 튜토리얼에서 질문을 다시 띄울 때도 적용한다.
+    private void PrepareKeywords(string line)
+    {
+        keywordMask = null;
+        if (Current == null || string.IsNullOrEmpty(line) || line != Current.Question) return;
+        var visit = DialogueTable.GetVisit(Current);
+        if (visit == null || visit.Keywords == null) return;
+        if (guestLabel == null)
+        {
+            guestLabel = speechText.GetComponent<TMP_Text>();
+            if (guestLabel == null) guestLabel = speechText.GetComponentInChildren<TMP_Text>(true);
+            if (guestLabel == null) guestLabel = speechBubble.GetComponentInChildren<TMP_Text>(true);
+            if (guestLabel == null) return;
+            guestLabel.OnPreRenderText += TintKeywords;
+        }
+        keywordMask = new bool[line.Length];
+        foreach (string key in visit.Keywords)
+        {
+            if (string.IsNullOrWhiteSpace(key)) continue;
+            int start = 0;
+            while ((start = line.IndexOf(key, start, StringComparison.Ordinal)) >= 0)
+            {
+                for (int j = start; j < start + key.Length; j++) keywordMask[j] = true;
+                start += key.Length;
+            }
+        }
+    }
+
+    private void TintKeywords(TMP_TextInfo info)
+    {
+        if (keywordMask == null) return;
+        Color32 accent = keywordColor;
+        for (int i = 0; i < info.characterCount; i++)
+        {
+            var ch = info.characterInfo[i];
+            if (!ch.isVisible || ch.index < 0 || ch.index >= keywordMask.Length || !keywordMask[ch.index]) continue;
+            var colors = info.meshInfo[ch.materialReferenceIndex].colors32;
+            for (int v = ch.vertexIndex; v < ch.vertexIndex + 4; v++)
+            {
+                accent.a = colors[v].a;
+                colors[v] = accent;
+            }
+        }
+    }
+
     /// <summary>말풍선에 대사를 한 글자씩 표시한다. 이미 하고 있는 말이면 그대로 두고, 내용이 없으면 말풍선을 숨긴다.</summary>
     public void Say(string line)
     {
         bool hasLine = !string.IsNullOrWhiteSpace(line);
+        if (!hasLine || line != spokenLine) PrepareKeywords(line);
         speechBubble.SetActive(hasLine);
         if (hasLine && line != spokenLine)
         {
@@ -151,3 +366,4 @@ public class TargetDisplay : MonoBehaviour
         spokenLine = hasLine ? line : null;
     }
 }
+

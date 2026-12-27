@@ -80,39 +80,40 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
         if (data.button == PointerEventData.InputButton.Left) advance = true;
     }
 
-    // 지금 그림을 넘기는 종이에 옮기고, 아래에는 다음 그림을 깐다. 종이는 가운데 축을 따라 넘어가며,
-    // 세워질수록 조금 들리고 그늘이 진다. 종이 뒷면이 바로 다음 그림이므로 끝나면 자연스럽게 이어진다.
+    // 이전 그림만 오른쪽부터 걷어 낸다. 아래의 새 그림은 고정하고 복제하지 않는다.
     private IEnumerator TurnPage(Sprite next)
     {
-        Sprite current = slideImage.sprite;
-        slideImage.sprite = next;
-        Fit();
-        pageSheet.preserveAspect = true;
+        var sheet = pageSheet.rectTransform;
+        var image = slideImage.rectTransform;
+        sheet.anchorMin = sheet.anchorMax = sheet.pivot = new Vector2(0.5f, 0.5f);
+        sheet.localScale = Vector3.one;
+        sheet.localRotation = Quaternion.identity;
+        sheet.anchoredPosition = image.anchoredPosition;
+        sheet.sizeDelta = image.sizeDelta;
+        pageSheet.sprite = slideImage.sprite;
         pageSheet.raycastTarget = false;
-        var rect = pageSheet.rectTransform;
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-        pageSheet.sprite = current;
+        pageSheet.type = Image.Type.Filled;
+        pageSheet.fillMethod = Image.FillMethod.Horizontal;
+        pageSheet.fillOrigin = (int)Image.OriginHorizontal.Left;
+        pageSheet.fillAmount = 1f;
         pageSheet.color = Color.white;
         pageSheet.gameObject.SetActive(true);
+
+        slideImage.sprite = next;
+        Fit();
         SageAudio.Play("book_turning_paper_slowly", 0.8f);
-
-        RectTransform sheet = pageSheet.rectTransform;
-        for (float t = 0f; t < turnDuration; t += Time.unscaledDeltaTime)
+        float seconds = Mathf.Max(0.1f, turnDuration);
+        for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
         {
-            float progress = Mathf.SmoothStep(0f, 1f, t / turnDuration);
-            float width = Mathf.Cos(progress * Mathf.PI);
-            float lift = 1f - Mathf.Abs(width);
-
-            // 그림의 확대와 이동을 그대로 따라 가서 넘어가는 종이와 아래 그림이 어긋나지 않게 한다.
-            RectTransform image = slideImage.rectTransform;
-            sheet.sizeDelta = image.sizeDelta;
-            sheet.anchoredPosition = image.anchoredPosition;
-            sheet.localScale = new Vector3(Mathf.Abs(width) * image.localScale.x, image.localScale.y * (1f + lift * 0.02f), 1f);
-            pageSheet.sprite = width > 0f ? current : next;
-            pageSheet.color = Color.Lerp(Color.white, paperShade, lift);
+            float progress = Mathf.SmoothStep(0f, 1f, t / seconds);
+            pageSheet.fillAmount = 1f - progress;
+            pageSheet.color = Color.Lerp(Color.white, paperShade, 0.25f * progress);
             yield return null;
         }
         pageSheet.gameObject.SetActive(false);
+        pageSheet.sprite = null;
+        pageSheet.fillAmount = 1f;
+        pageSheet.color = Color.white;
     }
 
     private IEnumerator Start()
@@ -227,4 +228,5 @@ public class OpeningSequence : MonoBehaviour, IPointerClickHandler
         SceneFader.Load(nextSceneName);
     }
 }
+
 
