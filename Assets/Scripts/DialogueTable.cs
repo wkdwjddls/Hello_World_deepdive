@@ -43,6 +43,16 @@ public sealed class DialogueTable
         return table;
     }
 
+    public sealed class Visit
+    {
+        public int Order;
+        public string[] Intro, Keywords, Tools, Hints;
+        public readonly int[] Sources = new int[5];
+    }
+    public Visit Story { get; }
+    public static Visit GetVisit(Target t) =>
+        t == null ? null : ForGuest(t.DialogueKey, t.TargetName)?.Story;
+
     public string Question { get; }
     public string[] Pieces { get; }
     public string Success { get; }
@@ -56,6 +66,7 @@ public sealed class DialogueTable
 
     private DialogueTable(Data data)
     {
+        Story = data.Story;
         Question = data.Base[0];
         Pieces = data.Base.Skip(1).Take(5).ToArray();
         Success = data.Base[6];
@@ -81,6 +92,7 @@ public sealed class DialogueTable
 
     class Data
     {
+        public Visit Story;
         public string Silence;
         public readonly string[] Base = new string[9];
         public readonly List<Topic> Topics = new List<Topic>();
@@ -94,6 +106,13 @@ public sealed class DialogueTable
         foreach (var key in new[]{"대사 ID","방문객","구분","대사","오답 반응"})
             Require(h.Count(v => v == key) == 1, "열이 없거나 중복됨 " + key);
         var result = new Data();
+        var fields = "방문 순서|방문객 인사|현자 인사|도입|핵심 키워드 1|도구 1|단서 1|핵심 키워드 2|도구 2|단서 2|출처 번호".Split('|');
+        if (fields.Any(key => h.Contains(key)))
+        {
+            foreach (var key in fields)
+                Require(h.Count(x => x == key) == 1, "열이 없거나 중복됨 " + key);
+            result.Story = new Visit();
+        }
         var topics = new SortedDictionary<int,Topic>();
         var ids = new HashSet<string>();
         string prefix = null;
@@ -112,6 +131,26 @@ public sealed class DialogueTable
             if (m.Groups[1].Success)
             {
                 int b = int.Parse(m.Groups[1].Value)-1;
+                Visit visit = result.Story;
+                if (visit != null && b == 0)
+                {
+                    foreach (string key in fields.Take(10))
+                        Require(!string.IsNullOrWhiteSpace(Get(key)), id + " 빈 값 " + key);
+                    Require(int.TryParse(Get("방문 순서"), out visit.Order) && visit.Order > 0, id + " 방문 순서 오류");
+                    visit.Intro = new[]{Get("방문객 인사"), Get("현자 인사"), Get("도입")};
+                    visit.Keywords = new[]{Get("핵심 키워드 1").Trim(), Get("핵심 키워드 2").Trim()};
+                    visit.Tools = new[]{Get("도구 1").Trim(), Get("도구 2").Trim()};
+                    visit.Hints = new[]{Get("단서 1"), Get("단서 2")};
+                    var allowed = new[]{"고서","별자리","지구본","촛불","수정구슬"};
+                    Require(visit.Tools.Distinct().Count() == 2 && visit.Tools.All(x => allowed.Contains(x)), id + " 도구 오류");
+                    Require(visit.Keywords.Distinct().Count() == 2 && visit.Keywords.All(x => text.Contains(x)), id + " 본 질문의 키워드 오류");
+                }
+                if (visit != null && b >= 1 && b <= 5)
+                {
+                    string src = Get("출처 번호").Trim();
+                    Require(src == "1" || src == "2", id + " 출처 번호 오류");
+                    visit.Sources[b-1] = src == "1" ? 0 : 1;
+                }
                 if (b == 9)
                 {
                     Require(kind == "침묵" && result.Silence == null, id + " B10은 침묵 대사입니다.");
@@ -142,6 +181,11 @@ public sealed class DialogueTable
             }
         }
         Require(result.Base.All(v => v != null), "기본 대사 B01~B09를 모두 채워 주세요.");
+        if (result.Story != null)
+        {
+            int count = result.Story.Sources.Count(x => x == 0);
+            Require(count == 2 || count == 3, "정답 조각을 2개와 3개로 나눠 주세요.");
+        }
         Require(topics.Count > 0, "화제가 없습니다.");
         foreach (var pair in topics)
         {
@@ -156,7 +200,7 @@ public sealed class DialogueTable
     }
 
     // Excel CSV: quoted commas, escaped quotes, multi-line cells and CRLF.
-    static List<string[]> Parse(string input)
+    internal static List<string[]> Parse(string input)
     {
         var rows = new List<string[]>();
         var row = new List<string>();
@@ -195,3 +239,4 @@ public sealed class DialogueTable
         return rows;
     }
 }
+

@@ -76,8 +76,15 @@ public class AnswerJudge : MonoBehaviour
     private IEnumerator ReactAndContinue(bool isSuccess)
     {
         Target target = display.Current;
+        if (isSuccess)
+        {
+            string advice = string.Join(" ", target.AnswerPieces);
+            if (!string.IsNullOrWhiteSpace(advice))
+                yield return display.SpeakSage(advice);
+        }
         string failLine = WasCaught ? target.CaughtLine : target.FailLine;
         display.Say(isSuccess ? target.SuccessLine : failLine);
+        while (display.IsTyping) yield return null;
         yield return new WaitForSeconds(reactionTime);
 
         if (!isSuccess)
@@ -101,3 +108,4 @@ public class AnswerJudge : MonoBehaviour
         }
     }
 }
+
