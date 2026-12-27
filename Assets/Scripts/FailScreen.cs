@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// 실패 화면. 어둠 속에 마지막 손님의 그림자가 드러난 뒤 실패한 이유, 답하지 못한 질문, 결과, 버튼이 차례로 나타난다.
+/// 실패 화면. 어둠 속에 마지막 손님의 그림자가 드러난 뒤 실패한 이유, 답한 손님과 찾은 조각의 수, 점수와 걸린 시간, 버튼이 차례로 나타난다.
 /// 화면을 누르거나 스페이스바, 엔터를 누르면 한 번에 다 보여준다.
 /// </summary>
 public class FailScreen : MonoBehaviour
@@ -16,17 +16,11 @@ public class FailScreen : MonoBehaviour
     // 나타날 때 아래에서 올라오는 거리
     private const float RiseDistance = 26f;
 
-    // 조각이 하나씩 나타나는 간격과 시간(초)
-    private const float PieceInterval = 0.12f;
-    private const float PieceDuration = 0.28f;
-    private const float PieceOvershoot = 0.25f;
-
-    /// <summary>실패한 이유마다 다른 글과 색.</summary>
+    /// <summary>실패한 이유마다 다른 제목과 색.</summary>
     [Serializable]
     private class Cause
     {
         public string heading;
-        [TextArea(1, 3)] public string line;
         public Color color = Color.white;
         [Tooltip("손님 뒤에서 비치는 빛")]
         public Color glow = Color.white;
@@ -40,7 +34,7 @@ public class FailScreen : MonoBehaviour
     [SerializeField, Min(0f)] private float darkUntil = 0.5f;
     [Tooltip("그림자였던 손님이 밝아지며 이유가 나타나는 때")]
     [SerializeField, Min(0f)] private float headingTime = 1.4f;
-    [SerializeField, Min(0f)] private float questionTime = 2.2f;
+    [SerializeField, Min(0f)] private float summaryTime = 2.2f;
     [SerializeField, Min(0f)] private float resultTime = 3.2f;
     [SerializeField, Min(0f)] private float buttonsTime = 4f;
     [Tooltip("하나가 다 나타나는 데 걸리는 시간")]
@@ -59,70 +53,40 @@ public class FailScreen : MonoBehaviour
     [Header("글")]
     [SerializeField] private Image blackScreen;
     [SerializeField] private TMP_Text headingText;
-    [SerializeField] private TypedText lineText;
-    [SerializeField] private CanvasGroup questionGroup;
-    [SerializeField] private TMP_Text questionLabel;
-    [SerializeField] private TMP_Text questionText;
-    [Tooltip("찾은 조각만큼 빛나는 방울. 왼쪽부터 채운다")]
-    [SerializeField] private Image[] pieces;
-    [Tooltip("찾은 방울 안에서 빛나는 빛. 방울과 순서가 같다")]
-    [SerializeField] private Image[] pieceLights;
-    [SerializeField] private Color missingPieceColor = new Color(1f, 1f, 1f, 0.2f);
-    [SerializeField] private TMP_Text pieceText;
-
-    [Header("답한 손님과 타로 카드 (찾은 조각 위)")]
-    [Tooltip("답한 손님 수와 모은 타로 카드 수. 손님에게 답하면 카드 한 장을 얻는다.")]
-    [SerializeField] private TMP_Text answeredText;
-    [Tooltip("모은 카드만큼 채워지는 카드 자리. 왼쪽부터 채운다")]
-    [SerializeField] private Image[] tarotCards;
+    [Tooltip("답한 손님과 찾은 조각의 수")]
+    [SerializeField] private CanvasGroup summaryGroup;
+    [SerializeField] private TMP_Text summaryText;
 
     [Header("결과와 버튼")]
     [SerializeField] private CanvasGroup resultGroup;
     [SerializeField] private ResultPanel result;
     [SerializeField] private CanvasGroup buttonGroup;
 
-    private Vector2 questionHome;
+    private Vector2 summaryHome;
     private Vector2 resultHome;
     private Vector2 buttonHome;
     private Cause cause;
     private float elapsed;
-    private bool isLineShown;
 
     private float EndTime => Mathf.Max(buttonsTime + showDuration, resultTime + countDuration);
 
     private void Start()
     {
-        questionHome = HomeOf(questionGroup);
+        summaryHome = HomeOf(summaryGroup);
         resultHome = HomeOf(resultGroup);
         buttonHome = HomeOf(buttonGroup);
 
-        // 이 씬만 따로 실행하면 실패 기록이 없으므로 손님과 질문을 비워 둔다.
+        // 이 씬만 따로 실행하면 실패 기록이 없으므로 손님과 찾은 조각의 수를 비워 둔다.
         FailureReport failure = GameResult.Failure;
         cause = failure != null && failure.WasCaught ? caught : timeUp;
         headingText.text = cause.heading;
         headingText.color = cause.color;
-        lineText.gameObject.SetActive(false);
         guest.enabled = failure != null;
-        questionGroup.gameObject.SetActive(failure != null);
+        summaryGroup.gameObject.SetActive(failure != null);
         if (failure != null)
         {
             PlaceGuest(failure);
-            questionLabel.text = $"{failure.GuestName}에게 답하지 못한 질문";
-            questionText.text = failure.Question;
-            pieceText.text = $"찾은 조각 {failure.FoundPieces} / {pieces.Length}";
-            for (int i = failure.FoundPieces; i < pieces.Length; i++)
-            {
-                pieces[i].color = missingPieceColor;
-                pieceLights[i].enabled = false;
-            }
-
-            // 손님 한 명에게 답할 때마다 타로 카드를 한 장 고르므로, 모은 카드 수는 답한 손님 수와 같다.
-            int answered = GameResult.AnsweredCount;
-            answeredText.text = $"답한 손님 {answered} / {GameResult.GuestCount}명 · 모은 타로 카드 {Mathf.Min(answered, tarotCards.Length)} / {tarotCards.Length}";
-            for (int i = 0; i < tarotCards.Length; i++)
-            {
-                tarotCards[i].color = i < answered ? Color.white : missingPieceColor;
-            }
+            summaryText.text = $"답한 손님 {GameResult.AnsweredCount} / {GameResult.GuestCount}명   ·   찾은 조각 {failure.FoundPieces} / {failure.TotalPieces}";
         }
         Apply();
     }
@@ -165,25 +129,8 @@ public class FailScreen : MonoBehaviour
 
         headingText.alpha = lit;
         headingText.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.35f, 1f, lit);
-        if (!isLineShown && lit >= 1f)
-        {
-            isLineShown = true;
-            lineText.gameObject.SetActive(true);
-            lineText.Show(cause.line);
-        }
 
-        Rise(questionGroup, questionHome, Shown(questionTime));
-        for (int i = 0; i < pieces.Length; i++)
-        {
-            float t = Mathf.Clamp01((elapsed - questionTime - showDuration - i * PieceInterval) / PieceDuration);
-            pieces[i].rectTransform.localScale = Vector3.one * (t + Mathf.Sin(t * Mathf.PI) * PieceOvershoot);
-        }
-        for (int i = 0; i < tarotCards.Length; i++)
-        {
-            float t = Mathf.Clamp01((elapsed - questionTime - showDuration - i * PieceInterval) / PieceDuration);
-            tarotCards[i].rectTransform.localScale = Vector3.one * (t + Mathf.Sin(t * Mathf.PI) * PieceOvershoot);
-        }
-
+        Rise(summaryGroup, summaryHome, Shown(summaryTime));
         Rise(resultGroup, resultHome, Shown(resultTime));
         result.Show(EaseOut((elapsed - resultTime) / countDuration));
 

@@ -6,11 +6,6 @@ public class FailureReport
     /// <summary>컨닝을 들켜서 실패했으면 true, 시간이 다 되었으면 false.</summary>
     public bool WasCaught { get; }
 
-    public string GuestName { get; }
-
-    /// <summary>끝내 답하지 못한 질문.</summary>
-    public string Question { get; }
-
     /// <summary>실패한 순간의 표정.</summary>
     public Sprite Picture { get; }
 
@@ -19,13 +14,15 @@ public class FailureReport
 
     public int FoundPieces { get; }
 
+    /// <summary>대답을 완성하는 데 필요한 조각의 수.</summary>
+    public int TotalPieces { get; }
+
     public FailureReport(bool wasCaught, Target guest, Sprite picture, int foundPieces)
     {
         WasCaught = wasCaught;
-        GuestName = guest.TargetName;
-        Question = guest.Question;
         Picture = picture;
         PictureScale = guest.transform.localScale.y;
         FoundPieces = foundPieces;
+        TotalPieces = guest.AnswerPieces.Count;
     }
 }
