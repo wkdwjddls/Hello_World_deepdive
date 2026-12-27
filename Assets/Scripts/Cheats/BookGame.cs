@@ -38,7 +38,7 @@ public class BookGame : CheatGame, IScrollHandler
     [Tooltip("전체 쪽수 (짝수)")]
     [SerializeField, Min(4)] private int pageCount = 30;
     [Tooltip("손님마다 나타나는 빛나는 글귀의 수. 한 쪽에 하나까지만 나타난다")]
-    [SerializeField, Min(1)] private int phraseCount = 2;
+    [SerializeField, Min(1)] private int phraseCount = 1;
     [Tooltip("한 장을 넘기는 데 걸리는 시간(초)")]
     [SerializeField, Min(0f)] private float flipDuration = 0.5f;
     [Tooltip("쪽마다 돌아가며 쓰는 글자 그림")]

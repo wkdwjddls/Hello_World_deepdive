@@ -15,7 +15,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     // 단어가 이만큼 앞을 향하면 읽은 것으로 본다. (1이면 정면)
     private const float ReadableFacing = 0.9f;
 
-    // 찾은 뒤 쪽지가 정면으로 돌아오는 속도 (초당 각도)
+    // 찾은 뒤 단어가 정면으로 돌아오는 속도 (초당 각도)
     private const float CenteringSpeed = 60f;
 
     // 가장 빠르게 돌 때 덜컹거리는 각도와, 바람이 날리는 간격(초)
@@ -39,9 +39,10 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     [SerializeField] private ParticleStyle wind;
     [Tooltip("UI/Globe 셰이더를 쓰는 지구본 그림")]
     [SerializeField] private RawImage globe;
-    [Tooltip("지구본에 붙어 함께 도는 쪽지")]
-    [SerializeField] private CanvasGroup note;
+    [Tooltip("지구본에 새겨져 함께 도는 단어")]
     [SerializeField] private TMP_Text wordText;
+    [Tooltip("단어를 한 글자씩 지구본의 둥근 면에 놓는다")]
+    [SerializeField] private LooseLetters letters;
 
     [Header("스킬 체크")]
     [SerializeField] private SkillCheck skillCheck;
@@ -266,15 +267,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
             material.SetFloat(RotationId, rotation / 360f);
         }
 
-        float facing = isWordOut ? WordFacing() : -1f;
-        note.gameObject.SetActive(facing > 0f);
-        if (facing > 0f)
-        {
-            float side = Mathf.Sin((wordAngle - rotation) * Mathf.Deg2Rad);
-            var rect = (RectTransform)note.transform;
-            rect.anchoredPosition = new Vector2(side * Radius, 0f);
-            rect.localScale = new Vector3(facing, 1f, 1f);
-            note.alpha = facing;
-        }
+        wordText.gameObject.SetActive(isWordOut);
+        letters.Turn = (wordAngle - rotation) * Mathf.Deg2Rad;
     }
 }

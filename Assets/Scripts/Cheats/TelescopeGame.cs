@@ -8,7 +8,7 @@ using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// 망원경 컨닝. 창문 밖 밤하늘의 별자리를 한붓그리기로 이으면, 별들이 흩어졌다 모여 단어가 된다.
+/// 망원경 컨닝. 창문 밖 밤하늘의 별자리를 한붓그리기로 이으면, 별들이 흩어졌다 모여 단어 모양의 별자리가 된다.
 /// 손을 떼거나 더 이을 선이 없으면 처음부터 다시 그린다.
 /// </summary>
 public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPointerUpHandler
@@ -24,6 +24,14 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     private const float RestingHalo = 0.16f;
     private const float LitHalo = 0.42f;
     private const float NextHalo = 0.75f;
+
+    // 글자를 이루는 별은 몇 개마다 하나씩 크게 빛나고, 가까운 것끼리 가는 선으로 이어진다.
+    private const int BigStarStep = 7;
+    private const float BigStarScale = 2.6f;
+    private const float LinkWidth = 2f;
+    private const float LinkAlpha = 0.5f;
+    private const float WordHaloSize = 40f;
+    private const float WordHaloAlpha = 0.22f;
 
     // 별을 이을 때마다 한 음씩 올라가는 음계 (도 레 미 솔 라 도 ...)
     private static readonly int[] Scale = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24 };
@@ -74,12 +82,18 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
     [Header("글자로 변하는 연출")]
     [SerializeField] private TMP_Text wordText;
-    [Tooltip("글자를 이루는 별가루의 수")]
-    [SerializeField, Min(1)] private int dustCount = 260;
+    [Tooltip("한 글자를 이루는 별의 수")]
+    [SerializeField, Min(1)] private int starsPerLetter = 85;
+    [Tooltip("별들 뒤로 비치는 글자의 진하기. 별만으로 읽기 어렵지 않게 돕는다")]
+    [SerializeField, Range(0f, 1f)] private float wordGlow = 0.2f;
+    [Tooltip("글자를 이루는 별빛의 두 번째 색. 별마다 두 색 사이에서 정해진다")]
+    [SerializeField] private Color coolStarColor = new Color(0.78f, 0.87f, 1f);
+    [Tooltip("글자를 이루는 큰 별끼리 잇는 거리")]
+    [SerializeField, Min(0f)] private float linkDistance = 22f;
     [SerializeField] private float dustSize = 12f;
-    [Tooltip("별가루가 글자 자리로 날아가는 시간(초)")]
+    [Tooltip("별들이 글자 자리로 날아가는 시간(초)")]
     [SerializeField, Min(0.1f)] private float gatherDuration = 1f;
-    [Tooltip("글자가 또렷해지는 시간(초)")]
+    [Tooltip("별들이 이어지고 글자가 비쳐 보이는 시간(초)")]
     [SerializeField, Min(0.1f)] private float revealDuration = 0.45f;
 
     private readonly List<Image> stars = new List<Image>();
@@ -87,6 +101,9 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     private readonly List<Image> dusts = new List<Image>();
     private readonly List<Image> halos = new List<Image>();
     private readonly List<Image> lineGlows = new List<Image>();
+    // 글자가 된 별자리의 큰 별 뒤의 빛과, 별을 잇는 선
+    private readonly List<Image> wordHalos = new List<Image>();
+    private readonly List<Image> wordLinks = new List<Image>();
     private Constellation constellation;
     private bool[] isDrawn;
     private bool[] isLit;
@@ -108,6 +125,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         Clear(dusts);
         Clear(halos);
         Clear(lineGlows);
+        Clear(wordHalos);
+        Clear(wordLinks);
         isSolved = false;
         wordText.alpha = 0f;
 
@@ -302,6 +321,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     {
         if (isSolved)
         {
+            TwinkleWord();
             return;
         }
 
@@ -378,10 +398,10 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         return false;
     }
 
-    // 별자리의 선이 별가루로 흩어져 획 위로 모이고, 그 자리에 글자가 또렷해진다.
+    // 별자리의 선이 작은 별들로 흩어져 획 위로 모이고, 큰 별끼리 이어져 글자 모양의 별자리가 된다.
     private IEnumerator TurnIntoWord()
     {
-        List<Vector2> goals = GlyphSampler.Sample(wordText, dustCount);
+        List<Vector2> goals = GlyphSampler.Sample(wordText, starsPerLetter * wordText.text.Length);
         var starts = new Vector2[goals.Count];
         var bends = new Vector2[goals.Count];
         var delays = new float[goals.Count];
@@ -393,8 +413,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
             bends[i] = Vector2.Lerp(starts[i], goals[i], 0.4f) + Random.insideUnitCircle * 130f;
             delays[i] = Random.Range(0f, 0.35f);
             Image dust = Spawn(starTemplate, dusts);
-            dust.color = drawnColor;
-            dust.rectTransform.sizeDelta = Vector2.one * dustSize * Random.Range(0.8f, 1.3f);
+            dust.color = Color.Lerp(drawnColor, coolStarColor, Random.value);
+            dust.rectTransform.sizeDelta = Vector2.one * dustSize * Random.Range(0.8f, 1.7f);
             dust.rectTransform.anchoredPosition = starts[i];
         }
 
@@ -420,15 +440,65 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         Fade(halos, 0f);
         Fade(lineGlows, 0f);
         nameText.alpha = 0f;
+        LinkBigStars(goals);
         for (float t = 0f; t < 1f; t += Time.deltaTime / revealDuration)
         {
-            wordText.alpha = t;
-            Fade(dusts, 1f - t);
+            ShowWord(t);
             yield return null;
         }
-        wordText.alpha = 1f;
-        Fade(dusts, 0f);
+        ShowWord(1f);
         Complete();
+    }
+
+    private void LinkBigStars(List<Vector2> goals)
+    {
+        for (int i = 0; i < goals.Count; i += BigStarStep)
+        {
+            Image halo = Spawn(haloTemplate, wordHalos);
+            halo.rectTransform.anchoredPosition = goals[i];
+            halo.rectTransform.sizeDelta = Vector2.one * WordHaloSize;
+            for (int j = i + BigStarStep; j < goals.Count; j += BigStarStep)
+            {
+                if (Vector2.Distance(goals[i], goals[j]) <= linkDistance)
+                {
+                    Stretch(Spawn(lineTemplate, wordLinks), goals[i], goals[j], LinkWidth);
+                }
+            }
+        }
+    }
+
+    private void ShowWord(float shown)
+    {
+        wordText.alpha = wordGlow * shown;
+        for (int i = 0; i < dusts.Count; i += BigStarStep)
+        {
+            dusts[i].rectTransform.sizeDelta = Vector2.one * (dustSize * Mathf.Lerp(1f, BigStarScale, shown));
+        }
+        SetGlow(wordHalos, WordHaloAlpha * shown);
+        SetGlow(wordLinks, LinkAlpha * shown);
+    }
+
+    private void SetGlow(List<Image> images, float alpha)
+    {
+        foreach (Image image in images)
+        {
+            Color color = drawnColor;
+            color.a = alpha;
+            image.color = color;
+        }
+    }
+
+    // 글자를 이루는 별들도 밤하늘의 별처럼 저마다 다른 때에 반짝인다.
+    private void TwinkleWord()
+    {
+        for (int i = 0; i < dusts.Count; i++)
+        {
+            float twinkle = Mathf.Sin(Time.time * (3f + i % 5 * 0.7f) + i * 2.4f);
+            dusts[i].rectTransform.localScale = Vector3.one * (1f + 0.3f * twinkle);
+            Color color = dusts[i].color;
+            color.a = 0.8f + 0.2f * twinkle;
+            dusts[i].color = color;
+        }
     }
 
     // 저주의 세기는 별이 제자리에서 벗어나는 거리다. 별마다 다르게 천천히 맴돈다.
