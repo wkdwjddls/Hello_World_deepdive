@@ -21,12 +21,11 @@ public static class GameResult
     public static float PeakSuspicion { get; private set; }
 
     public static int Score { get; private set; }
-    public static bool IsNewBest { get; private set; }
 
     /// <summary>실패한 이유와 그때의 손님. 모든 손님에게 답했으면 null.</summary>
     public static FailureReport Failure { get; private set; }
 
-    /// <summary>한 판의 결과를 남기고, 최고 기록이면 저장한다.</summary>
+    /// <summary>한 판의 결과를 남긴다.</summary>
     /// <param name="timeRatio">답한 손님들의 남은 시간 비율을 더한 값. 손님마다 0 ~ 1이다.</param>
     /// <param name="elapsed">판이 시작된 뒤 걸린 전체 시간(초).</param>
     /// <param name="failure">실패한 이유. 모든 손님에게 답했으면 null.</param>
@@ -42,7 +41,6 @@ public static class GameResult
         float answered = guestCount > 0 ? (float)answeredCount / guestCount : 0f;
         float time = guestCount > 0 ? timeRatio / guestCount : 0f;
         Score = Mathf.RoundToInt(answered * AnswerPoints + time * TimePoints + answered * (1f - peakSuspicion) * StealthPoints);
-        IsNewBest = GameRecords.TrySetBest(Score);
     }
 
     /// <summary>점수에 어울리는 칭호.</summary>
