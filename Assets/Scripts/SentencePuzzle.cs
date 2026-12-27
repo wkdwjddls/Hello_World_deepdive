@@ -30,9 +30,6 @@ public class SentencePuzzle : MonoBehaviour
     /// <summary>문장을 완성했을 때 호출된다.</summary>
     public event Action Completed;
 
-    /// <summary>찾은 조각의 비율 (0 ~ 1).</summary>
-    public float Progress => answer.Count > 0 ? (float)pieces.Count / answer.Count : 0f;
-
     /// <summary>지금 손님에게서 찾은 조각의 수. 실패해 조각이 터진 뒤에도 남아 있다.</summary>
     public int FoundCount { get; private set; }
 
@@ -52,10 +49,10 @@ public class SentencePuzzle : MonoBehaviour
         judge.Judged -= OnJudged;
     }
 
-    /// <summary>찾은 조각을 띄운다.</summary>
-    /// <param name="from">조각이 튀어나오는 위치 (월드 좌표).</param>
+    /// <summary>찾은 조각을 더한다. 돌려받은 조각의 Rise()를 부르면 방울이 되어 떠오른다.</summary>
+    /// <param name="from">방울이 생겨나는 위치 (월드 좌표).</param>
     /// <param name="tint">방울에 감도는 색.</param>
-    public void Add(string text, Vector3 from, Color tint)
+    public FloatingPiece Add(string text, Vector3 from, Color tint)
     {
         FloatingPiece piece = Instantiate(pieceTemplate, pieceTemplate.transform.parent);
         piece.gameObject.SetActive(true);
@@ -69,6 +66,7 @@ public class SentencePuzzle : MonoBehaviour
         {
             each.SetClickable(IsReady);
         }
+        return piece;
     }
 
     private void OnPieceClicked(FloatingPiece piece)

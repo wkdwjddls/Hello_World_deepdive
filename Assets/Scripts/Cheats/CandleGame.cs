@@ -146,9 +146,10 @@ public class CandleGame : CheatGame
 
     private void Awake()
     {
-        foreach (Candle candle in candles)
+        for (int i = 0; i < candles.Length; i++)
         {
-            candle.Pressed += OnCandlePressed;
+            candles[i].Pressed += OnCandlePressed;
+            candles[i].Engrave(keys[i].ToString());
         }
         homes = System.Array.ConvertAll(candles, candle => ((RectTransform)candle.transform).anchoredPosition.x);
         trueEmber = emberTemplate.GetComponent<Image>().material;

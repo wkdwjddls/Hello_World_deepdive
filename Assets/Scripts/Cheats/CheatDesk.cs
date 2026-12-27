@@ -48,6 +48,8 @@ public class CheatDesk : MonoBehaviour
 
     // 아직 찾지 못한 조각
     private readonly List<string> remaining = new List<string>();
+    // 얻었지만 물건을 내려놓기 전이라 아직 떠오르지 않은 조각
+    private readonly List<FloatingPiece> waiting = new List<FloatingPiece>();
     private Target target;
     private CheatGame openGame;
     private bool isUsable;
@@ -164,6 +166,21 @@ public class CheatDesk : MonoBehaviour
         }
         window.SetActive(false);
         SetHidden(false);
+        ReleasePieces();
+    }
+
+    // 책상 위의 물건이 다시 보일 때 그 자리에서 방울이 떠오르게 한다.
+    private void ReleasePieces()
+    {
+        foreach (FloatingPiece piece in waiting)
+        {
+            // 그사이 손님이 바뀌어 사라졌을 수도 있다.
+            if (piece != null)
+            {
+                piece.Rise();
+            }
+        }
+        waiting.Clear();
     }
 
     private void SetHidden(bool isHidden)
@@ -177,7 +194,11 @@ public class CheatDesk : MonoBehaviour
 
     private void OnFound(CheatGame game)
     {
-        puzzle.Add(game.Piece, game.transform.position, game.BubbleTint);
+        waiting.Add(puzzle.Add(game.Piece, FindCheat(game).button.transform.position, game.BubbleTint));
+        if (openGame != game)
+        {
+            ReleasePieces();
+        }
         remaining.Remove(game.Piece);
         if (game.IsHarmless)
         {

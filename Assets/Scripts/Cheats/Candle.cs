@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -25,6 +26,8 @@ public class Candle : MonoBehaviour, IPointerDownHandler
     [SerializeField] private RectTransform flame;
     [Tooltip("불꽃 둘레로 번지는 빛")]
     [SerializeField] private Image halo;
+    [Tooltip("초에 새긴 글자. 이 초를 누르는 키이다")]
+    [SerializeField] private TMP_Text keyText;
 
     private float haloAlpha;
     private float level;
@@ -53,6 +56,9 @@ public class Candle : MonoBehaviour, IPointerDownHandler
         lockLeft = 0f;
         flare = 0f;
     }
+
+    /// <summary>이 초를 누르는 키를 몸통에 새긴다.</summary>
+    public void Engrave(string key) => keyText.text = key;
 
     /// <summary>불을 끄고 처음 상태로 되돌린다.</summary>
     public void PutOut()

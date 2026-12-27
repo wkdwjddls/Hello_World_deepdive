@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
-/// <summary>부모 영역 안을 떠다니는 방울 모양의 문장 조각 하나. 가장자리에 닿으면 튕기고, 순서에 맞게 누르면 제자리로 날아가 멈춘다.</summary>
+/// <summary>부모 영역 안을 떠다니는 방울 모양의 문장 조각 하나. 책상 위 물건에서 점으로 생겨나 떠오르며 서서히 커진다. 가장자리에 닿으면 튕기고, 순서에 맞게 누르면 제자리로 날아가 멈춘다.</summary>
 public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHandler, IPointerExitHandler
 {
     private const float ShakeDuration = 0.4f;
@@ -31,6 +31,9 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     // 문장으로 날아가는 동안 빛 가루를 흘리는 간격(초)
     private const float FlightTrailInterval = 0.025f;
 
+    // 갓 생겨난 점의 크기 (다 자랐을 때가 1)
+    private const float DotScale = 0.05f;
+
     private static readonly int PhaseId = Shader.PropertyToID("_Phase");
     private static readonly int GlowId = Shader.PropertyToID("_Glow");
     private static readonly int GlowColorId = Shader.PropertyToID("_GlowColor");
@@ -39,6 +42,8 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
 
     [Tooltip("떠다니는 속도 (최소, 최대)")]
     [SerializeField] private Vector2 speedRange = new Vector2(90f, 155f);
+    [Tooltip("점에서 다 자랄 때까지의 시간(초)")]
+    [SerializeField, Min(0.1f)] private float growDuration = 1.6f;
     [Tooltip("방울의 막. Bubble 셰이더를 쓰는 머티리얼이 필요하다")]
     [SerializeField] private Image frame;
     [SerializeField] private TMP_Text label;
@@ -55,7 +60,7 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     [SerializeField] private Vector2 trailInterval = new Vector2(0.25f, 0.6f);
     [Tooltip("벽에 부딪힌 곳에서 튀는 물방울")]
     [SerializeField] private ParticleStyle splash;
-    [Tooltip("생겨날 때와 터질 때 사방으로 튀는 물방울")]
+    [Tooltip("다 자랐을 때와 터질 때 사방으로 튀는 물방울")]
     [SerializeField] private ParticleStyle droplets;
     [Tooltip("문장으로 날아가며 흘리는 빛 가루")]
     [SerializeField] private ParticleStyle flightTrail;
@@ -70,6 +75,12 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     private Vector3 settledPosition;
     private float phase;
     private float scale;
+    // 점에서 자란 정도 (0 ~ 1)
+    private float growth;
+    private bool isRisen;
+    // 생겨난 곳이 떠다니는 영역의 밖이면, 그만큼 벗어난 거리. 자라는 동안 줄어든다.
+    private Vector2 outside;
+    private Vector2 spot;
     private bool isHovered;
     private float cheerTime = float.PositiveInfinity;
     private bool hasCheered = true;
@@ -87,8 +98,8 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
 
     public event Action<FloatingPiece> Clicked;
 
-    /// <summary>아무 방향으로 떠다니기 시작한다.</summary>
-    /// <param name="from">처음 위치 (월드 좌표). 영역 밖이면 가장 가까운 안쪽에서 시작한다.</param>
+    /// <summary>글자와 색을 정하고 숨어서 기다린다. Rise()를 부르면 나타난다.</summary>
+    /// <param name="from">생겨날 위치 (월드 좌표). 떠다니는 영역의 밖이어도 된다.</param>
     /// <param name="tint">막에 감도는 색. 알파가 클수록 짙다.</param>
     public void Launch(string text, Vector3 from, Color tint)
     {
@@ -105,17 +116,29 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
         glow = 1.6f;
 
         phase = Random.value * 10f;
-        scale = 0f;
+        scale = 1f;
         rect.localScale = Vector3.zero;
         rect.position = from;
-        rect.anchoredPosition = Clamp(rect.anchoredPosition, Limit());
+        spot = Clamp(rect.anchoredPosition, Limit());
+        outside = rect.anchoredPosition - spot;
         // 가로나 세로로만 움직이면 단조로우므로 대각선에 가깝게 띄운다.
         float angle = (Random.Range(0, 4) * 90f + Random.Range(25f, 65f)) * Mathf.Deg2Rad;
         velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(speedRange.x, speedRange.y)
             * Debuffs.Amount(DebuffKind.FastBubbles, 1f);
+        // 책상에서 떠오르므로 처음에는 위로 간다.
+        velocity.y = Mathf.Abs(velocity.y);
         film.SetFloat(PhaseId, phase);
-        particles.Emit(rect.position, droplets);
-        ripple.Play(rect.position);
+    }
+
+    /// <summary>점으로 생겨나 서서히 커지며 떠다니기 시작한다.</summary>
+    public void Rise()
+    {
+        if (!isRisen)
+        {
+            isRisen = true;
+            glow = 1.6f;
+            ripple.Play(rect.position);
+        }
     }
 
     private void OnDestroy()
@@ -125,7 +148,7 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
 
     public void SetClickable(bool isClickable)
     {
-        if (isClickable && !frame.raycastTarget)
+        if (isClickable && !frame.raycastTarget && isRisen)
         {
             glow = 2f;
             ripple.Play(rect.position);
@@ -136,7 +159,10 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     /// <summary>터지면서 사라진다.</summary>
     public void Pop()
     {
-        particles.Emit(rect.position, droplets);
+        if (isRisen)
+        {
+            particles.Emit(rect.position, droplets);
+        }
         Destroy(gameObject);
     }
 
@@ -180,6 +206,12 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
 
     private void Update()
     {
+        if (!isRisen)
+        {
+            return;
+        }
+
+        Grow();
         if (isSettled)
         {
             cheerTime += Time.deltaTime;
@@ -209,9 +241,25 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
 
         // 물방울처럼 가로세로로 번갈아 늘어난다.
         float wobble = Mathf.Sin(Time.time * 3.2f + phase) * WobbleAmount;
-        float size = scale * (1f + pulse);
+        float size = scale * Mathf.Lerp(DotScale, 1f, Grown) * (1f + pulse);
         float stretch = wobble - UpdateSquash();
         rect.localScale = new Vector3(size * (1f + stretch), size * (1f - stretch), 1f);
+    }
+
+    private float Grown => Mathf.SmoothStep(0f, 1f, growth);
+
+    private void Grow()
+    {
+        if (growth >= 1f)
+        {
+            return;
+        }
+        growth = Mathf.Min(1f, growth + Time.deltaTime / growDuration);
+        if (growth >= 1f && !isSettled)
+        {
+            squashVelocity += BouncePunch;
+            particles.Emit(rect.position, droplets);
+        }
     }
 
     private void UpdateLanding()
@@ -279,11 +327,13 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     private void Drift()
     {
         Vector2 limit = Limit();
-        Vector2 position = rect.anchoredPosition + velocity * Time.deltaTime;
+        // 작을 때는 천천히 움직이고, 자랄수록 제 빠르기가 된다.
+        Vector2 position = spot + velocity * (Grown * Time.deltaTime);
         Vector2 before = velocity;
         velocity.x = Bounce(position.x, velocity.x, limit.x);
         velocity.y = Bounce(position.y, velocity.y, limit.y);
-        rect.anchoredPosition = Clamp(position, limit);
+        spot = Clamp(position, limit);
+        rect.anchoredPosition = spot + outside * (1f - Grown);
 
         if (velocity.x != before.x)
         {
