@@ -16,8 +16,6 @@ public class TargetDisplay : MonoBehaviour
     [SerializeField] private Target[] targetPrefabs;
     [Tooltip("테스트용. 넣어 두면 위의 목록 대신 이 손님들만 등장한다. 비우면 원래대로 돌아간다")]
     [SerializeField] private Target[] onlyTargets;
-    [Tooltip("켜면 판마다 등장 순서를 섞는다. 끄면 목록의 위에서부터 등장한다")]
-    [SerializeField] private bool isShuffled = true;
     [Tooltip("판마다 첫 손님을 튜토리얼로 진행한다. 끄면 첫 손님부터 바로 실전이다")]
     [SerializeField] private bool startsWithTutorial = true;
     [SerializeField] private Transform spawnPoint;
@@ -43,8 +41,28 @@ public class TargetDisplay : MonoBehaviour
     private bool[] keywordMask;
     private bool typingSage;
 
+    internal event Action PreparingRun;
+    internal event Action<Target[], int, bool, bool> VisitStarting;
+
+    // Awake에서 타로가 초기화되고 방문 순서가 결정된 뒤, 첫 손님이 오기 전에 호출한다.
+    internal void ResumeVisit(Target[] order, int index, bool story, bool tutorial)
+    {
+        roster = order;
+        nextIndex = index;
+        storyMode = story;
+        startsWithTutorial = tutorial;
+        skipGuestGap = true;
+    }
+
+    private static readonly string[] StoryKeys =
+    {
+        "Target_11_Samuel", "Target_16_Lady", "Target_07_Victor", "Target_17_Hunter",
+        "Target_18_Dwarf", "Target_05_Noah", "Target_19_Noble", "Target_06_Grace"
+    };
+
     private Target[] roster;
     private bool storyMode;
+    private bool skipGuestGap;
     [SerializeField] private bool showVisitEpilogue = true;
     // 테스트 플레이에서 고른 첫 손님. 고르지 않았으면 null.
     private Target firstTarget;
@@ -84,7 +102,6 @@ public class TargetDisplay : MonoBehaviour
     // 씬을 다시 불러오는 한 프레임 동안만 목적지를 유지한다.
     private static int pendingJump;
     private bool reloading;
-    private bool skipGuestGap;
     private CheatDesk debugDesk;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -140,12 +157,35 @@ public class TargetDisplay : MonoBehaviour
         {
             // 테스트 시작 메뉴의 임의 손님 설정보다 명시적인 숫자 이동을 우선한다.
             firstTarget = null;
-            onlyTargets = Array.Empty<Target>();
         }
 #endif
-        storyMode = firstTarget == null && Guests.Count == 8 &&
-            Guests.Select(t => DialogueTable.GetVisit(t)?.Order ?? 0).OrderBy(x => x).SequenceEqual(Enumerable.Range(1,8));
-        roster = storyMode ? Guests.OrderBy(t => DialogueTable.GetVisit(t).Order).ToArray() : isShuffled ? Guests.OrderBy(_ => Random.value).ToArray() : Guests.ToArray();
+        var guests = Guests.Where(t => t != null).ToArray();
+        if (guests.Length == 0)
+        {
+            roster = Array.Empty<Target>();
+            Debug.LogError("[방문 순서] Play 씬에 손님 프리팹이 없습니다.", this);
+            return ShowNext();
+        }
+        // 정상 CSV의 방문 순서를 최우선으로 사용한다. 데이터 오류가 나도 순서를 섞지 않는다.
+        var orders = guests.Select(t => DialogueTable.GetVisit(t)?.Order ?? 0).ToArray();
+        bool valid = orders.All(n => n > 0) && orders.Distinct().Count() == guests.Length &&
+                     (guests.Length != StoryKeys.Length || orders.Max() == StoryKeys.Length);
+        bool full = guests.Length == StoryKeys.Length &&
+                    new HashSet<string>(guests.Select(t => t.DialogueKey)).SetEquals(StoryKeys);
+        storyMode = firstTarget == null && full;
+        if (valid)
+        {
+            roster = guests.OrderBy(t => DialogueTable.GetVisit(t).Order).ToArray();
+        }
+        else
+        {
+            Debug.LogWarning("[방문 순서] CSV 누락 또는 중복. 고정 순서를 사용합니다. " +
+                string.Join(", ", guests.Select((t, i) => t.DialogueKey + "=" + orders[i])), this);
+            roster = guests.OrderBy(t => {
+                int index = Array.IndexOf(StoryKeys, t.DialogueKey);
+                return index < 0 ? int.MaxValue : index;
+            }).ToArray();
+        }
         if (firstTarget != null)
         {
             roster = roster.Where(each => each != firstTarget).Prepend(firstTarget).ToArray();
@@ -164,6 +204,9 @@ public class TargetDisplay : MonoBehaviour
             else Debug.LogWarning("방문객 8명의 CSV 방문 순서를 확인하세요. 기본 순서로 시작합니다.");
         }
 #endif
+        PreparingRun?.Invoke();
+        Debug.Log("[방문 순서] " + string.Join(" → ", roster.Select(t => t.TargetName)) +
+            $" (시작 {nextIndex + 1}번)", this);
         return ShowNext();
     }
 
@@ -197,13 +240,9 @@ public class TargetDisplay : MonoBehaviour
 
         IsTutorial = startsWithTutorial && nextIndex == 0;
         // 프리팹의 위치는 손님마다 등장 지점에서 비켜서는 거리이다.
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        bool waitBetweenVisits = nextIndex > 0 && !skipGuestGap;
+        bool firstInScene = nextIndex == 0 || skipGuestGap;
         skipGuestGap = false;
-        if (waitBetweenVisits)
-#else
-        if (nextIndex > 0)
-#endif
+        if (!firstInScene)
         {
             // 앞 손님 퇴장 완료부터 다음 손님의 페이드인 시작까지 초인종 선행 시간 포함.
             float gap = Random.Range(3f, 5f);
@@ -220,10 +259,11 @@ public class TargetDisplay : MonoBehaviour
             }
             else yield return new WaitForSeconds(gap - DoorbellLead);
         }
+        VisitStarting?.Invoke(roster, nextIndex, storyMode, startsWithTutorial);
         Target prefab = roster[nextIndex];
         Target next = Instantiate(prefab, spawnPoint.position + prefab.transform.position, Quaternion.identity);
         nextIndex++;
-        yield return Fade(next, 0f, 1f, appearDuration, nextIndex == 1);
+        yield return Fade(next, 0f, 1f, appearDuration, firstInScene);
         var visit = DialogueTable.GetVisit(next);
         if (visit != null)
         {
@@ -383,6 +423,8 @@ public class TargetDisplay : MonoBehaviour
 
     private IEnumerator Epilogue()
     {
+        // 일반 클리어와 9번 미리보기에서 동일한 순서로 한 번씩 재생한다.
+        yield return FarmerEpilogue();
         var asset = Resources.Load<TextAsset>("SageEnding/Captions");
         List<string[]> rows = null;
         if (asset != null)
@@ -415,8 +457,7 @@ public class TargetDisplay : MonoBehaviour
         }
         if (!valid)
         {
-            Debug.LogWarning("SageEnding 리소스를 확인하세요. 기존 에필로그를 표시합니다.");
-            yield return FarmerEpilogue();
+            Debug.LogWarning("SageEnding 리소스를 확인하세요. 컷신을 건너뜁니다.");
             yield break;
         }
         Say(null);
@@ -506,7 +547,12 @@ public class TargetDisplay : MonoBehaviour
     private IEnumerator FarmerEpilogue()
     {
         var asset = Resources.Load<TextAsset>("SageEpilogue");
-        if (asset == null) yield break;
+        Target prefab = roster?.FirstOrDefault(t => t != null && t.DialogueKey == "Target_11_Samuel");
+        if (asset == null || prefab == null)
+        {
+            Debug.LogWarning("사무엘 프리팹 또는 SageEpilogue.csv가 없어 재방문 대화를 건너뜁니다.");
+            yield break;
+        }
         List<string[]> lines;
         try { lines = DialogueTable.Parse(asset.text.TrimStart('\uFEFF')); }
         catch (System.IO.InvalidDataException e) { Debug.LogWarning(e.Message); lines = null; }
@@ -515,7 +561,6 @@ public class TargetDisplay : MonoBehaviour
         yield return Speak(lines[1][1], lines[1][2]);
         Say(null);
         if (Time.time < returnAt) yield return new WaitForSeconds(returnAt - Time.time);
-        Target prefab = roster[0];
         var farmer = Instantiate(prefab, spawnPoint.position + prefab.transform.position, Quaternion.identity);
         yield return Fade(farmer, 0f, 1f, appearDuration);
         foreach (var row in lines.Skip(2)) yield return Speak(row[1], row[2]);

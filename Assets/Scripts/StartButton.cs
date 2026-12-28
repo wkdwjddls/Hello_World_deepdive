@@ -10,6 +10,8 @@ public class StartButton : MonoBehaviour
 
     public void StartGame()
     {
+        // Fail의 다시 하기만 직전 판에 이어진다. 메인으로 나가면 기록을 버린다.
+        PlayRecorder.SelectRetry(gameObject.scene.name == "Fail" && loadingSceneName == "Loading");
         SceneFader.Load(loadingSceneName);
     }
 }
