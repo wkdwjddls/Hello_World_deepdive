@@ -18,7 +18,7 @@ MonoBehaviour:
     \uC758\uC2EC\uB3C4 (0.15 = 15%)"
   numeral: XIV
   cardName: "\uC794\uC794\uD574\uC9C0\uB294 \uBB3C\uACB0"
-  art: {fileID: 21300000, guid: da7fe2fdd2dc4c41a2dcdc3cfa74477a, type: 3}
+  art: {fileID: 21300000, guid: 7f6861c6974c4b92cd4551c60a64c5d4, type: 3}
   sign: {fileID: 21300000, guid: 5bcfd42644f442faab04d5290c4a19c4, type: 3}
   signName: "\uC0AC\uC218\uC790\uB9AC"
   title: "\uC808\uC81C\uC758 \uC794"

@@ -18,7 +18,7 @@ MonoBehaviour:
     \uBC30\uC728"
   numeral: XX
   cardName: "\uAE08\uC138 \uC78A\uB294 \uB208"
-  art: {fileID: 21300000, guid: 642d07d05a01cda46b0e637664f0931a, type: 3}
+  art: {fileID: 4782579889112969072, guid: 9ff877f03a399b247907e6b99b449800, type: 3}
   sign: {fileID: 21300000, guid: 26efc0b813967cf4a9832b4b1f367219, type: 3}
   signName: "\uBA85\uC655\uC131"
   title: "\uB108\uADF8\uB7EC\uC6B4 \uC2EC\uD310"

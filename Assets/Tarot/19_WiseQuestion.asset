@@ -18,7 +18,7 @@ MonoBehaviour:
     \uC2DC\uAC04(\uCD08)"
   numeral: IV
   cardName: "\uADC0 \uAE30\uC6B8\uC774\uB294 \uC655\uAD00"
-  art: {fileID: 21300000, guid: 47ac595685eb45e6a02fce70bb730e36, type: 3}
+  art: {fileID: 21300000, guid: 69f2147f6f16957a84d7843efc6165b0, type: 3}
   sign: {fileID: 21300000, guid: f635c9a414814f9aa3c5c879de4a5fd5, type: 3}
   signName: "\uC591\uC790\uB9AC"
   title: "\uD669\uC81C\uC758 \uBB3C\uC74C"

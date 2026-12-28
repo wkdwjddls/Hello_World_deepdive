@@ -18,7 +18,7 @@ MonoBehaviour:
     \uAC77\uD78C\uB2E4 (1 = \uC804\uBD80)"
   numeral: II
   cardName: "\uAC77\uD788\uB294 \uC7A5\uB9C9"
-  art: {fileID: 21300000, guid: a950ab46fd174bb586fe5d8954a7bce2, type: 3}
+  art: {fileID: 21300000, guid: bd875d35730ff2542f1d6b6d301bf6cb, type: 3}
   sign: {fileID: 21300000, guid: df69697836884f369c095f385aa07711, type: 3}
   signName: "\uB2EC"
   title: "\uB2EC\uBE5B \uC5EC\uC0AC\uC81C"

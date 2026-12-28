@@ -17,7 +17,7 @@ MonoBehaviour:
   amountNote: "\uC904\uC5B4\uB4DC\uB294 \uBD88\uC528\uC758 \uC218"
   numeral: VII
   cardName: "\uB2EC\uB824\uC628 \uCD1B\uBD88"
-  art: {fileID: 21300000, guid: 1eb38b4ac51b455623475ef7e655bc47, type: 3}
+  art: {fileID: 21300000, guid: f7d7410f4293bd56769797900f9b6579, type: 3}
   sign: {fileID: 21300000, guid: d0c8cfee011e2241b2a182deca538575, type: 3}
   signName: "\uAC8C\uC790\uB9AC"
   title: "\uCD1B\uBD88 \uC804\uCC28"
