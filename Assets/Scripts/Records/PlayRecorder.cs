@@ -18,14 +18,65 @@ public class PlayRecorder : MonoBehaviour
     // 판이 시작된 뒤 걸린 시간. 멈춘 동안(고르기, 일시정지)에는 흐르지 않는다.
     private float playTime;
 
+    // 프리팹과 카드 에셋, 누적 기록만 보관한다. 실패한 씬의 인스턴스는 보관하지 않는다.
+    private sealed class Checkpoint
+    {
+        internal Target[] order;
+        internal int index, answered;
+        internal bool story, tutorial;
+        internal float left, ratio, peak, elapsed;
+        internal readonly Blessings.Snapshot cards = new Blessings.Snapshot();
+    }
+
+    private Checkpoint roundStart;
+    private static Checkpoint failedRound;
+    private static bool retryRequested;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetRetry() => SelectRetry(false);
+
+    internal static void SelectRetry(bool retry)
+    {
+        retryRequested = retry && failedRound != null;
+        if (!retryRequested) failedRound = null;
+    }
+
+    private void RestoreIfRequested()
+    {
+        var saved = retryRequested ? failedRound : null;
+        ResetRetry();
+        if (saved == null) return;
+        display.ResumeVisit(saved.order, saved.index, saved.story, saved.tutorial);
+        answeredCount = saved.answered;
+        timeLeft = saved.left;
+        timeRatio = saved.ratio;
+        peakSuspicion = saved.peak;
+        playTime = saved.elapsed;
+        saved.cards.Restore();
+    }
+
+    private void SaveRoundStart(Target[] order, int index, bool story, bool tutorial)
+    {
+        roundStart = new Checkpoint
+        {
+            order = (Target[])order.Clone(), index = index, story = story, tutorial = tutorial,
+            answered = answeredCount, left = timeLeft, ratio = timeRatio,
+            peak = peakSuspicion, elapsed = playTime
+        };
+    }
+
     private void Awake()
     {
+        display.PreparingRun += RestoreIfRequested;
+        display.VisitStarting += SaveRoundStart;
         display.TargetChanged += OnTargetChanged;
         judge.Judged += OnJudged;
     }
 
     private void OnDestroy()
     {
+        display.PreparingRun -= RestoreIfRequested;
+        display.VisitStarting -= SaveRoundStart;
         display.TargetChanged -= OnTargetChanged;
         judge.Judged -= OnJudged;
     }
@@ -58,6 +109,8 @@ public class PlayRecorder : MonoBehaviour
         peakSuspicion = Mathf.Max(peakSuspicion, suspicion.Value);
         if (!isSuccess)
         {
+            failedRound = roundStart;
+            retryRequested = false;
             Finish(new FailureReport(judge.WasCaught, display.Current, FailedFace(), puzzle.FoundCount));
             return;
         }

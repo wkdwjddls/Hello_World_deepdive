@@ -13,18 +13,35 @@ public static class Blessings
 
     /// <summary>축복을 받거나 쓰거나 모두 사라졌을 때 호출된다.</summary>
     public static event Action Changed;
+    private static void NotifyChanged() => Changed?.Invoke();
+
+    // 카드와 일회성 축복의 사용 여부를 함께 복원한 후 UI를 한 번만 갱신한다.
+    internal sealed class Snapshot
+    {
+        private readonly TarotCard[] cards = active.ToArray();
+        private readonly BlessingKind[] used = new List<BlessingKind>(spent).ToArray();
+
+        internal void Restore()
+        {
+            active.Clear();
+            active.AddRange(cards);
+            spent.Clear();
+            spent.UnionWith(used);
+            NotifyChanged();
+        }
+    }
 
     public static void Add(TarotCard card)
     {
         active.Add(card);
-        Changed?.Invoke();
+        NotifyChanged();
     }
 
     public static void Clear()
     {
         active.Clear();
         spent.Clear();
-        Changed?.Invoke();
+        NotifyChanged();
     }
 
     /// <summary>한 판에 한 번만 쓸 수 있는 축복을 쓴다.</summary>
@@ -35,7 +52,7 @@ public static class Blessings
         {
             return false;
         }
-        Changed?.Invoke();
+        NotifyChanged();
         return true;
     }
 
