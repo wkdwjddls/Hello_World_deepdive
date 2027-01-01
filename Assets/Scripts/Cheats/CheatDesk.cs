@@ -536,7 +536,7 @@ public class CheatDesk : MonoBehaviour
             // 성공 연출이 끝나고 내려놓은 뒤에만 다음 조각을 준비한다.
             if (openGame.IsFound && bundles.TryGetValue(openGame, out var pending) && pending.Count > 0)
             {
-                openGame.PrepareNextPiece(pending[0]);
+                openGame.Prepare(pending[0]);
                 RefreshButtons();
             }
             FindCheat(openGame).motion.Hop();
@@ -579,7 +579,7 @@ public class CheatDesk : MonoBehaviour
             group.RemoveAt(0);
             waiting.Add(puzzle.Add(part, FindCheat(game).button.transform.position, game.BubbleTint));
             RecordPiece(game, part, group.Count);
-            if (openGame != game && group.Count > 0) game.PrepareNextPiece(group[0]);
+            if (openGame != game && group.Count > 0) game.Prepare(group[0]);
         }
         else
         {

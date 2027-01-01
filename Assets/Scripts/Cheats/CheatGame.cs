@@ -59,7 +59,7 @@ public abstract class CheatGame : MonoBehaviour
     // 직접 풀지 않고 거저 얻었는지 여부
     private bool isGiven;
 
-    /// <summary>지금 단계 (1부터). 다 풀 때마다 다음 손님부터 한 단계씩 올라간다.</summary>
+    /// <summary>지금 단계 (1부터). 손님과 상관없이, 이 물건을 직접 풀 때마다 다음번부터 한 단계씩 올라간다.</summary>
     public int Stage { get; private set; } = 1;
 
     /// <summary>이번 단계에서 성공해야 하는 횟수.</summary>
@@ -89,19 +89,13 @@ public abstract class CheatGame : MonoBehaviour
     public event Action Mistake;
     protected void ReportMistake() => Mistake?.Invoke();
 
-    /// <summary>새 질문에 맞춰 조각을 숨기고 처음 상태로 되돌린다. 지난번에 직접 풀었으면 다음 단계가 된다.</summary>
+    /// <summary>새 조각을 숨기고 처음 상태로 되돌린다. 지난번에 직접 풀었으면 같은 손님이라도 다음 단계가 된다.</summary>
     public void Prepare(string piece)
     {
         if (IsFound && !isGiven && Stage < LastStage)
         {
             Stage++;
         }
-        PrepareNextPiece(piece);
-    }
-
-    // 같은 손님의 다음 조각은 현재 난이도로 다시 준비한다.
-    public void PrepareNextPiece(string piece)
-    {
         Piece = piece;
         IsFound = isGiven = false;
         OnPrepare();

@@ -43,7 +43,7 @@ public class BookGame : CheatGame, IScrollHandler
     }
 
     [Header("책 설정")]
-    private const int StandardPages = 30;
+    private const int StandardPages = 20;
     private static readonly string[] Sections = { "마수", "동물", "식물", "역사" };
     private static readonly Color32[] TabColors = {
         new Color32(86,52,104,255), new Color32(121,61,35,255),

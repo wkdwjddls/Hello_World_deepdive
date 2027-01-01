@@ -60,6 +60,7 @@ public class TalkMenu : MonoBehaviour
         for (int i = 0; i < choiceButtons.Length; i++)
         {
             int index = i;
+            FitLabel(choiceButtons[i].GetComponentInChildren<TMP_Text>(true));
             choiceButtons[i].onClick.AddListener(() =>
             {
                 if (!IsOpen) return;
@@ -67,6 +68,15 @@ public class TalkMenu : MonoBehaviour
                 Chosen?.Invoke(index);
             });
         }
+    }
+
+    // 긴 질문은 두루마리를 벗어나지 않도록 줄을 바꾸고, 그래도 넘치면 글자를 줄인다. 짧은 질문은 원래 크기로 둔다.
+    private static void FitLabel(TMP_Text label)
+    {
+        label.textWrappingMode = TextWrappingModes.Normal;
+        label.fontSizeMax = label.fontSize;
+        label.fontSizeMin = Mathf.Min(label.fontSizeMin, label.fontSizeMax);
+        label.enableAutoSizing = true;
     }
 
     public void Show(IReadOnlyList<string> questions, TalkReason reason)

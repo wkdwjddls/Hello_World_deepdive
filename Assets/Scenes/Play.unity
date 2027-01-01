@@ -12226,7 +12226,7 @@ MonoBehaviour:
   traces:
   - {fileID: 683015183}
   - {fileID: 683228466}
-  traceRange: 7
+  traceRange: 3
   traceStrength: 0.9
   flippingSheet: {fileID: 1500905701}
   sheetScript: {fileID: 1430074668}
