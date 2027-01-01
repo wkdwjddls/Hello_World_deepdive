@@ -11,7 +11,7 @@ using UnityEngine.UI;
 /// 손님이 눈을 돌리면 시간을 늦추고, 물건을 고르라고 알린다.
 /// 첫 조각을 찾은 뒤 손님이 보면 말 걸기를 알려 주고, 조각을 다 모으면 방울을 순서대로 눌러 합치도록 하나씩 짚어 준다.
 /// </summary>
-public class CheatTutorial : MonoBehaviour, IPointerClickHandler
+public class CheatTutorial : MonoBehaviour, IPointerDownHandler, IPointerClickHandler
 {
     /// <summary>지금 알려 줄 것.</summary>
     private enum Lesson
@@ -188,10 +188,15 @@ public class CheatTutorial : MonoBehaviour, IPointerClickHandler
 
     private void OnDisable() => GameClock.SetSpeed(1f);
 
+    private bool pressedWhileTyping;
+
+    // 손님의 말을 한꺼번에 띄운 누름이, 손을 뗄 때 안내까지 넘기지 않게 한다.
+    public void OnPointerDown(PointerEventData eventData) => pressedWhileTyping = display.IsTyping;
+
     // 손님의 말을 짚어 주는 동안에는 어둠이 화면 전체의 클릭을 받아 여기로 넘긴다.
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (hasStep && stepId == SpeechId && !display.IsTyping)
+        if (hasStep && stepId == SpeechId && !display.IsTyping && !pressedWhileTyping)
         {
             if (eventData.button != PointerEventData.InputButton.Left || GameClock.IsPaused || thoughts == null) return;
             if (thoughtIndex + 1 < thoughts.Length) thoughtIndex++;

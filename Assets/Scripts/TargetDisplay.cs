@@ -273,7 +273,28 @@ public class TargetDisplay : MonoBehaviour
         }
         Current = next;
         Say(Current.Question);
+        // 부른 쪽이 질문이 끝나기를 기다리지 않도록 따로 돌린다.
+        StartCoroutine(SkipTyping(Current.Question));
         TargetChanged?.Invoke(Current);
+    }
+
+    // 이 대사의 글자가 나타나는 동안 화면을 누르면 남은 글자를 한꺼번에 보여준다.
+    private IEnumerator SkipTyping(string line)
+    {
+        // 앞 대사를 넘긴 입력이 이 대사까지 넘기지 않게 한다.
+        yield return null;
+        while (IsTyping && spokenLine == line)
+        {
+            if (SkipPressed()) speechText.Complete();
+            yield return null;
+        }
+    }
+
+    // 마우스 왼쪽 버튼과 터치를 모두 받는다.
+    private static bool SkipPressed()
+    {
+        var pointer = UnityEngine.InputSystem.Pointer.current;
+        return !GameClock.IsPaused && pointer != null && pointer.press.wasPressedThisFrame;
     }
 
     private IEnumerator Speak(string speaker, string line)
@@ -284,13 +305,11 @@ public class TargetDisplay : MonoBehaviour
             yield break;
         }
         Say(line);
-        yield return null;
-        while (IsTyping) yield return null;
+        yield return SkipTyping(line);
         float left = 1.0f + line.Length * 0.05f;
         while (left > 0f)
         {
-            var mouse = UnityEngine.InputSystem.Mouse.current;
-            if (!GameClock.IsPaused && mouse != null && mouse.leftButton.wasPressedThisFrame) break;
+            if (SkipPressed()) break;
             left -= Time.deltaTime;
             yield return null;
         }
@@ -375,8 +394,7 @@ public class TargetDisplay : MonoBehaviour
         {
             if (!GameClock.IsPaused)
             {
-                var mouse = UnityEngine.InputSystem.Mouse.current;
-                bool clicked = mouse != null && mouse.leftButton.wasPressedThisFrame;
+                bool clicked = SkipPressed();
                 if (typingSage)
                 {
                     elapsed += Time.deltaTime;

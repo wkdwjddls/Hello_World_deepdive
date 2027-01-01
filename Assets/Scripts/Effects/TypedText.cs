@@ -32,6 +32,15 @@ public class TypedText : MonoBehaviour
         enabled = true;
     }
 
+    /// <summary>남은 글자를 한꺼번에 보여준다.</summary>
+    public void Complete()
+    {
+        if (!enabled || label == null) return;
+        shown = length;
+        label.maxVisibleCharacters = length;
+        enabled = false;
+    }
+
     private void Update()
     {
         float duration = Mathf.Min(length * interval, maxDuration);
