@@ -62,6 +62,9 @@ public abstract class CheatGame : MonoBehaviour
     /// <summary>지금 단계 (1부터). 손님과 상관없이, 이 물건을 직접 풀 때마다 다음번부터 한 단계씩 올라간다.</summary>
     public int Stage { get; private set; } = 1;
 
+    /// <summary>다음 조각을 숨길 때의 단계. 직접 풀었으면 지금보다 한 단계 높다.</summary>
+    public int NextStage => IsFound && !isGiven ? Mathf.Min(Stage + 1, LastStage) : Stage;
+
     /// <summary>이번 단계에서 성공해야 하는 횟수.</summary>
     protected virtual int Goal => 1;
 
@@ -92,17 +95,14 @@ public abstract class CheatGame : MonoBehaviour
     /// <summary>새 조각을 숨기고 처음 상태로 되돌린다. 지난번에 직접 풀었으면 같은 손님이라도 다음 단계가 된다.</summary>
     public void Prepare(string piece)
     {
-        if (IsFound && !isGiven && Stage < LastStage)
-        {
-            Stage++;
-        }
+        Stage = NextStage;
         Piece = piece;
         IsFound = isGiven = false;
         OnPrepare();
         OnPieceChanged();
     }
 
-    /// <summary>테스트용. 이 단계부터 시작한다. 첫 손님이 등장하기 전에 부른다.</summary>
+    /// <summary>이 단계부터 시작한다. 실패한 판을 다시 할 때, 첫 손님이 등장하기 전에 부른다.</summary>
     public void StartAt(int stage) => Stage = Mathf.Clamp(stage, 1, LastStage);
 
     protected abstract void OnPrepare();

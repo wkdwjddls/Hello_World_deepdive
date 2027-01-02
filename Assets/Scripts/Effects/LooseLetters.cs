@@ -10,11 +10,6 @@ public class LooseLetters : MonoBehaviour
     // 글자마다 일렁이는 때가 어긋나는 정도
     private const float PhaseStep = 1.3f;
 
-    // 글자가 하나씩 나타날 때, 앞 글자가 이만큼 나타나면 다음 글자가 나타나기 시작한다.
-    private const float RevealOverlap = 0.45f;
-
-    private const float RevealRise = 30f;
-
     [Header("흐트러진 정도")]
     [Tooltip("위아래로 어긋나는 최대 거리. 번갈아 오르내린다")]
     [SerializeField, Min(0f)] private float height = 8f;
@@ -40,9 +35,6 @@ public class LooseLetters : MonoBehaviour
     /// <summary>공이 돌아간 각도(라디안). 0이면 글이 정면에 온다. 뒤로 넘어간 글자는 보이지 않는다.</summary>
     public float Turn { get; set; }
 
-    /// <summary>글자가 앞에서부터 나타난 정도 (0 ~ 1).</summary>
-    public float Reveal { get; set; } = 1f;
-
     private void OnEnable()
     {
         label = GetComponent<TMP_Text>();
@@ -64,12 +56,12 @@ public class LooseLetters : MonoBehaviour
             TMP_CharacterInfo letter = info.characterInfo[i];
             if (letter.isVisible)
             {
-                Arrange(info.meshInfo[letter.materialReferenceIndex], letter, i, info.characterCount);
+                Arrange(info.meshInfo[letter.materialReferenceIndex], letter, i);
             }
         }
     }
 
-    private void Arrange(TMP_MeshInfo mesh, TMP_CharacterInfo letter, int index, int count)
+    private void Arrange(TMP_MeshInfo mesh, TMP_CharacterInfo letter, int index)
     {
         float side = index % 2 == 0 ? 1f : -1f;
         float scale = 1f + sizeChange * Mathf.Lerp(-1f, 1f, Noise(index, 2));
@@ -79,10 +71,9 @@ public class LooseLetters : MonoBehaviour
         float sway = Mathf.Sin(time) * 0.65f + Mathf.Sin(time * 1.9f + 1f) * 0.35f;
         float lean = Mathf.Sin(time * 1.3f + 0.7f) * waveLean;
 
-        float shown = Mathf.SmoothStep(0f, 1f, Reveal * (1f + (count - 1) * RevealOverlap) - index * RevealOverlap);
         Vector2 center = (letter.bottomLeft + letter.topRight) * 0.5f;
         Vector2 place = center;
-        place.y += side * height * Mathf.Lerp(0.35f, 1f, Noise(index, 0)) + sway * waveHeight - RevealRise * (1f - shown);
+        place.y += side * height * Mathf.Lerp(0.35f, 1f, Noise(index, 0)) + sway * waveHeight;
 
         float width = 1f;
         if (radius > 0f)
@@ -92,7 +83,7 @@ public class LooseLetters : MonoBehaviour
             width = Mathf.Max(0f, Mathf.Cos(angle));
         }
 
-        float alpha = shown * width * (1f - flicker * Mathf.PerlinNoise(index * 3.7f, Time.time * waveSpeed));
+        float alpha = width * (1f - flicker * Mathf.PerlinNoise(index * 3.7f, Time.time * waveSpeed));
         for (int corner = 0; corner < 4; corner++)
         {
             int vertex = letter.vertexIndex + corner;

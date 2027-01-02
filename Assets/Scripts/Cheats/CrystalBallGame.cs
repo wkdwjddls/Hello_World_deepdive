@@ -42,6 +42,9 @@ public class CrystalBallGame : CheatGame, IDragHandler
     private const float WordMargin = 16f;
     private const float SumMargin = 10f;
 
+    // 단어가 들어갈 원의 크기 (구슬의 반지름이 1). 가장자리에 닿지 않게 여유를 둔다.
+    private const float TextRadius = 0.86f;
+
     private const int SameLettersStage = 2;
     private const int MixedLettersStage = 3;
     private const int DigitsStage = 4;
@@ -130,6 +133,8 @@ public class CrystalBallGame : CheatGame, IDragHandler
     private bool isClear;
     private bool isSolved;
     private float gathered;
+    // 줄이기 전 단어의 글자 크기. 아직 재지 않았으면 0.
+    private float wordSize;
 
     // 단어가 모이는 동안에는 이미 답을 얻은 것으로 본다.
     public override bool IsPlaying => base.IsPlaying && !isSolved;
@@ -520,17 +525,25 @@ public class CrystalBallGame : CheatGame, IDragHandler
     {
         isSolved = true;
         gathered = 0f;
-        float width = wordText.preferredWidth;
-        int index = 0;
-        for (int i = 0; i < Piece.Length; i++)
+        if (wordSize <= 0f)
         {
-            if (char.IsWhiteSpace(Piece[i]))
+            wordSize = wordText.fontSize;
+        }
+        RoundText.Fit(wordText, Piece, Radius * TextRadius, wordSize);
+        wordText.ForceMeshUpdate();
+        TMP_TextInfo info = wordText.textInfo;
+        int index = 0;
+        for (int i = 0; i < info.characterCount; i++)
+        {
+            TMP_CharacterInfo letter = info.characterInfo[i];
+            if (char.IsWhiteSpace(letter.character))
             {
                 continue;
             }
 
-            var place = new Vector2(width * ((i + 0.5f) / Piece.Length - 0.5f), 0f);
-            foreach (char _ in Hangul.Split(Piece[i]))
+            // 줄이 바뀌어도 글자마다 실제로 놓인 자리로 모인다.
+            Vector2 place = (letter.bottomLeft + letter.topRight) * 0.5f;
+            foreach (char _ in Hangul.Split(letter.character))
             {
                 jamo[index++].Gather(place, gatherDuration);
             }

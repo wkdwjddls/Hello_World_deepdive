@@ -8,7 +8,7 @@ using Random = UnityEngine.Random;
 
 /// <summary>
 /// 촛불 컨닝. 높이가 다른 초 세 자루 위로 불씨가 내려온다. 불씨가 심지에 닿는 순간 그 초를 클릭하거나 키(왼쪽부터 A, W, D)를 누르면 불꽃이 자라고,
-/// 정해진 횟수만큼 성공하면 불빛 사이에서 글자가 희미하게 떠오른다. 자란 불꽃은 초를 내려놓아도 남아 있다.
+/// 불빛 사이에 아주 희미하게 떠오른 글자가 성공할 때마다 선명해져, 정해진 횟수를 채우면 다 드러난다. 자란 불꽃은 초를 내려놓아도 남아 있다.
 /// 아무 때나 마구 누르지 못하도록, 불씨가 없을 때 누르면 그 초는 잠시 눌리지 않는다.
 /// 1단계는 곧게 떨어지고, 2단계부터는 좌우로 흔들리며 돌아서 오기도 한다. 3단계부터는 진짜와 짝을 지어 내려오다가 도중에 사라지는 푸른 가짜 불씨가 섞인다.
 /// 4단계는 불씨 하나가 둘로 갈라져 두 초를 함께 눌러야 하고, 5단계는 셋으로 갈라지거나 여럿이 하나로 합쳐지기도 한다.
@@ -40,6 +40,9 @@ public class CandleGame : CheatGame
 
     // 불씨의 꼬리가 기우는 정도 (1이면 움직이는 방향 그대로)
     private const float LeanRatio = 0.4f;
+
+    // 불씨 하나를 모은 뒤 글자가 그만큼 선명해지는 빠르기 (1초에 바뀌는 진하기)
+    private const float ClearSpeed = 0.4f;
 
     private const int SwayStage = 2;
     private const int FalseStage = 3;
@@ -95,7 +98,7 @@ public class CandleGame : CheatGame
     [SerializeField] private Candle[] candles;
     [Tooltip("클릭 대신 누를 수 있는 키. 초와 순서가 같다")]
     [SerializeField] private Key[] keys = { Key.A, Key.W, Key.D };
-    [Tooltip("1단계부터 차례로, 글자가 나타날 때까지 성공해야 하는 횟수")]
+    [Tooltip("1단계부터 차례로, 글자가 다 드러날 때까지 성공해야 하는 횟수")]
     [SerializeField] private int[] goals = { 8, 8, 8, 10, 12 };
 
     [Header("불씨")]
@@ -105,6 +108,8 @@ public class CandleGame : CheatGame
     [SerializeField] private RectTransform sky;
     [Tooltip("1초에 떨어지는 거리 (최소, 최대). 불씨마다 다르다")]
     [SerializeField] private Vector2 fallSpeed = new Vector2(330f, 470f);
+    [Tooltip("4단계부터 불씨가 내려오는 빠르기의 배율 (1.3 = 30% 빠르게). 심지에 닿는 간격과 판정 시간은 그대로다")]
+    [SerializeField, Min(1f)] private float lateFallBoost = 1.3f;
     [Tooltip("출발하는 자리가 심지의 바로 위에서 좌우로 벗어날 수 있는 거리")]
     [SerializeField, Min(0f)] private float startSpread = 80f;
     [Tooltip("출발하는 높이가 낮아질 수 있는 거리")]
@@ -163,12 +168,14 @@ public class CandleGame : CheatGame
 
     [Header("글자가 나타나는 연출")]
     [SerializeField] private TMP_Text wordText;
-    [Tooltip("글자를 한 글자씩 떼어 일렁이게 한다")]
-    [SerializeField] private LooseLetters letters;
-    [Tooltip("모든 불꽃이 타오른 뒤 글자가 떠오르기까지의 시간(초)")]
+    [Tooltip("첫 불씨를 모았을 때의 진하기. 불씨를 모을수록 아래의 진하기에 가까워진다")]
+    [SerializeField, Range(0f, 1f)] private float faintAlpha = 0.06f;
+    [Tooltip("클수록 처음에는 천천히, 끝에 가서 빠르게 선명해진다 (1 = 고르게)")]
+    [SerializeField, Min(0.1f)] private float clearCurve = 1.5f;
+    [Tooltip("모든 불꽃이 타오른 뒤 글자가 마저 선명해지기까지의 시간(초)")]
     [SerializeField, Min(0f)] private float wordDelay = 0.4f;
     [SerializeField, Min(0.1f)] private float wordDuration = 1.6f;
-    [Tooltip("다 떠올랐을 때의 진하기")]
+    [Tooltip("불씨를 다 모았을 때의 진하기")]
     [SerializeField, Range(0f, 1f)] private float wordAlpha = 0.8f;
 
     [Header("튜토리얼 안내")]
@@ -210,6 +217,14 @@ public class CandleGame : CheatGame
 
     protected override int Goal => Mathf.Max(1, goals[Mathf.Min(Stage, goals.Length) - 1] - Mathf.RoundToInt(Blessings.Amount(BlessingKind.FewerEmbers, 0f)));
 
+    // 지금까지 모은 불씨만큼 글자가 드러난 진하기
+    private float WordAlpha => hitCount == 0 ? 0f
+        : Mathf.Lerp(faintAlpha, wordAlpha, Mathf.Pow(Mathf.InverseLerp(1f, Goal, hitCount), clearCurve));
+
+    private float FallBoost => Stage >= SplitStage ? lateFallBoost : 1f;
+    private float JointTime => jointTime / FallBoost;
+    private float JointSpeed => jointSpeed * FallBoost;
+
     private float HitWindow => hitWindow * Blessings.Amount(BlessingKind.LongTouch, 1f);
 
     private void Awake()
@@ -220,6 +235,8 @@ public class CandleGame : CheatGame
             candles[i].Engrave(keys[i].ToString());
         }
         trueEmber = emberTemplate.GetComponent<Image>().material;
+        // 글자가 떨어지는 불씨를 가리지 않도록 불씨보다 뒤에 둔다.
+        wordText.transform.SetSiblingIndex(emberTemplate.transform.parent.GetSiblingIndex());
     }
 
     private void OnEnable()
@@ -256,12 +273,13 @@ public class CandleGame : CheatGame
             return;
         }
 
+        wordText.alpha = Mathf.MoveTowards(wordText.alpha, WordAlpha, ClearSpeed * Time.deltaTime);
         Schedule();
         PressKeys();
         for (int i = embers.Count - 1; i >= 0; i--)
         {
             Ember ember = embers[i];
-            bool wasBefore = ember.timeLeft > jointTime;
+            bool wasBefore = ember.timeLeft > JointTime;
             ember.timeLeft -= Time.deltaTime;
             Place(ember);
             if (ember.isFalse && ember.timeLeft <= ember.vanishTime)
@@ -269,7 +287,7 @@ public class CandleGame : CheatGame
                 Remove(ember);
                 continue;
             }
-            if (ember.joint != null && wasBefore && ember.timeLeft <= jointTime)
+            if (ember.joint != null && wasBefore && ember.timeLeft <= JointTime)
             {
                 PassJoint(ember);
                 continue;
@@ -434,7 +452,7 @@ public class CandleGame : CheatGame
             lane = lane,
             timeLeft = timeLeft,
             start = new Vector2(isStraight ? 0f : Random.Range(-startSpread, startSpread), height),
-            speed = Random.Range(fallSpeed.x, fallSpeed.y),
+            speed = Random.Range(fallSpeed.x, fallSpeed.y) * FallBoost,
             swayWidth = isStraight ? 0f : Random.Range(swayWidth.x, swayWidth.y),
             swaySpeed = Random.Range(swaySpeed.x, swaySpeed.y),
             swayPhase = Random.Range(0f, Mathf.PI * 2f),
@@ -448,10 +466,10 @@ public class CandleGame : CheatGame
     {
         get
         {
-            float longest = Stage >= SplitStage ? jointTime + (sky.anchoredPosition.y - HighestTip - jointHeight) / jointSpeed : 0f;
+            float longest = Stage >= SplitStage ? JointTime + (sky.anchoredPosition.y - HighestTip - jointHeight) / JointSpeed : 0f;
             for (int i = 0; i < candles.Length; i++)
             {
-                longest = Mathf.Max(longest, (sky.anchoredPosition.y - TipOf(i).y) / fallSpeed.x);
+                longest = Mathf.Max(longest, (sky.anchoredPosition.y - TipOf(i).y) / (fallSpeed.x * FallBoost));
             }
             return longest;
         }
@@ -493,7 +511,7 @@ public class CandleGame : CheatGame
             shown *= Mathf.Clamp01((ember.timeLeft - ember.vanishTime) / VanishDuration);
         }
         float scale = Mathf.Abs(ember.timeLeft) <= HitWindow ? TouchScale : 1f;
-        if (ember.joint != null && ember.joint.isMerge != ember.timeLeft > jointTime)
+        if (ember.joint != null && ember.joint.isMerge != ember.timeLeft > JointTime)
         {
             // 한 덩어리로 보이는 동안
             shown = ember.isExtra ? 0f : shown;
@@ -517,13 +535,13 @@ public class CandleGame : CheatGame
             return tip + OffsetAt(ember, timeLeft);
         }
         Vector2 point = ember.joint.point;
-        if (timeLeft <= jointTime)
+        if (timeLeft <= JointTime)
         {
-            float left = Mathf.Clamp01(timeLeft / jointTime);
+            float left = Mathf.Clamp01(timeLeft / JointTime);
             // 옆으로 먼저 벌어진 뒤 심지로 곧게 떨어진다.
             return new Vector2(Mathf.Lerp(tip.x, point.x, left * left), Mathf.Lerp(tip.y, point.y, left));
         }
-        float height = (timeLeft - jointTime) * jointSpeed;
+        float height = (timeLeft - JointTime) * JointSpeed;
         float way = height / (ember.source.y - point.y);
         float sway = Mathf.Sin(height * 0.03f) * swayWidth.x * Mathf.Clamp01(way * 4f);
         return new Vector2(Mathf.LerpUnclamped(point.x, ember.source.x, Mathf.Min(1f, way)) + sway, point.y + height);
@@ -592,7 +610,7 @@ public class CandleGame : CheatGame
         return nearest;
     }
 
-    // 세 불꽃이 모두 크게 타오르고, 그 빛 속에서 글자가 하나씩 아지랑이처럼 일렁이며 떠오른다.
+    // 세 불꽃이 모두 크게 타오르고, 그 빛 속에서 일렁이던 글자가 마저 선명해진다.
     private IEnumerator RevealWord()
     {
         ClearEmbers();
@@ -602,13 +620,13 @@ public class CandleGame : CheatGame
         }
         yield return new WaitForSeconds(wordDelay);
 
-        wordText.alpha = wordAlpha;
+        float from = wordText.alpha;
         for (float t = 0f; t < 1f; t += Time.deltaTime / wordDuration)
         {
-            letters.Reveal = t;
+            wordText.alpha = Mathf.Lerp(from, wordAlpha, t);
             yield return null;
         }
-        letters.Reveal = 1f;
+        wordText.alpha = wordAlpha;
         Complete();
     }
 

@@ -37,6 +37,9 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     // 갓 생겨난 점의 크기 (다 자랐을 때가 1)
     private const float DotScale = 0.05f;
 
+    // 글자가 들어갈 원의 크기 (방울의 반지름이 1). 막이 출렁여도 가장자리에 닿지 않게 여유를 둔다.
+    private const float TextRadius = 0.86f;
+
     private static readonly int PhaseId = Shader.PropertyToID("_Phase");
     private static readonly int GlowId = Shader.PropertyToID("_Glow");
     private static readonly int GlowColorId = Shader.PropertyToID("_GlowColor");
@@ -118,7 +121,7 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
         rect = (RectTransform)transform;
         normalColor = frame.color;
         Text = text;
-        label.text = text;
+        RoundText.Fit(label, text, rect.rect.width * 0.5f * TextRadius, label.fontSizeMax);
 
         // 방울마다 다르게 일렁이고 빛나도록 머티리얼을 따로 쓴다.
         film = new Material(frame.material);

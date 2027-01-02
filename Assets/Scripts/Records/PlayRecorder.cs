@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>플레이하는 동안 결과 화면에 보여줄 값을 잰다.</summary>
@@ -26,6 +28,8 @@ public class PlayRecorder : MonoBehaviour
         internal bool story, tutorial;
         internal float left, ratio, peak, elapsed;
         internal readonly Blessings.Snapshot cards = new Blessings.Snapshot();
+        // 손님이 오기 직전 컨닝마다의 단계. 몇 번을 실패해도 그 손님은 이 단계부터 다시 시작한다.
+        internal readonly Dictionary<Type, int> stages = new Dictionary<Type, int>();
     }
 
     private Checkpoint roundStart;
@@ -53,7 +57,14 @@ public class PlayRecorder : MonoBehaviour
         peakSuspicion = saved.peak;
         playTime = saved.elapsed;
         saved.cards.Restore();
+        foreach (CheatGame game in FindGames())
+        {
+            if (saved.stages.TryGetValue(game.GetType(), out int stage)) game.StartAt(stage);
+        }
     }
+
+    // 눈앞에 없는 컨닝은 꺼져 있으므로 꺼진 것까지 찾는다.
+    private static CheatGame[] FindGames() => FindObjectsByType<CheatGame>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
     private void SaveRoundStart(Target[] order, int index, bool story, bool tutorial)
     {
@@ -63,6 +74,7 @@ public class PlayRecorder : MonoBehaviour
             answered = answeredCount, left = timeLeft, ratio = timeRatio,
             peak = peakSuspicion, elapsed = playTime
         };
+        foreach (CheatGame game in FindGames()) roundStart.stages[game.GetType()] = game.NextStage;
     }
 
     private void Awake()
