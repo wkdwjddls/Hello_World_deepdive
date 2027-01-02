@@ -10,6 +10,12 @@ public class LooseLetters : MonoBehaviour
     // 글자마다 일렁이는 때가 어긋나는 정도
     private const float PhaseStep = 1.3f;
 
+    // 빛줄기일 때 글자마다 이 높이의 한 줄만 위아래로 늘여 보여준다 (0 = 글자의 아래, 1 = 위).
+    private const float StreakRow = 0.5f;
+
+    // 빛줄기가 글자보다 위로 더 솟는 정도 (글자의 높이가 1)
+    private const float StreakRise = 0.5f;
+
     [Header("흐트러진 정도")]
     [Tooltip("위아래로 어긋나는 최대 거리. 번갈아 오르내린다")]
     [SerializeField, Min(0f)] private float height = 8f;
@@ -34,6 +40,9 @@ public class LooseLetters : MonoBehaviour
 
     /// <summary>공이 돌아간 각도(라디안). 0이면 글이 정면에 온다. 뒤로 넘어간 글자는 보이지 않는다.</summary>
     public float Turn { get; set; }
+
+    /// <summary>글자의 모양이 드러난 정도 (0 ~ 1). 0이면 위로 번진 빛줄기만 보여 무슨 글자인지 읽을 수 없다.</summary>
+    public float Form { get; set; } = 1f;
 
     private void OnEnable()
     {
@@ -84,16 +93,23 @@ public class LooseLetters : MonoBehaviour
         }
 
         float alpha = width * (1f - flicker * Mathf.PerlinNoise(index * 3.7f, Time.time * waveSpeed));
+        float streak = 1f - Form;
+        float row = Mathf.Lerp(mesh.uvs0[letter.vertexIndex].y, mesh.uvs0[letter.vertexIndex + 1].y, StreakRow);
+        float rise = (letter.topRight.y - letter.bottomLeft.y) * StreakRise * streak;
         for (int corner = 0; corner < 4; corner++)
         {
             int vertex = letter.vertexIndex + corner;
-            Vector2 offset = rotation * (((Vector2)mesh.vertices[vertex] - center) * scale);
             // 1번과 2번이 위쪽 꼭짓점이다.
-            offset.x = (offset.x + (corner == 1 || corner == 2 ? lean : 0f)) * width;
+            bool isTop = corner == 1 || corner == 2;
+            Vector2 offset = rotation * (((Vector2)mesh.vertices[vertex] - center) * scale);
+            offset.x = (offset.x + (isTop ? lean : 0f)) * width;
+            offset.y += isTop ? rise : 0f;
             mesh.vertices[vertex] = place + offset;
             Color32 color = mesh.colors32[vertex];
-            color.a = (byte)(color.a * alpha);
+            // 빛줄기는 위로 갈수록 사그라진다.
+            color.a = (byte)(color.a * alpha * (isTop ? Form : 1f));
             mesh.colors32[vertex] = color;
+            mesh.uvs0[vertex].y = Mathf.Lerp(mesh.uvs0[vertex].y, row, streak);
         }
     }
 

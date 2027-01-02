@@ -8,7 +8,7 @@ using Random = UnityEngine.Random;
 
 /// <summary>
 /// 촛불 컨닝. 높이가 다른 초 세 자루 위로 불씨가 내려온다. 불씨가 심지에 닿는 순간 그 초를 클릭하거나 키(왼쪽부터 A, W, D)를 누르면 불꽃이 자라고,
-/// 불빛 사이에 아주 희미하게 떠오른 글자가 성공할 때마다 선명해져, 정해진 횟수를 채우면 다 드러난다. 자란 불꽃은 초를 내려놓아도 남아 있다.
+/// 불빛 사이에 아주 희미하게 떠오른 빛줄기가 성공할 때마다 선명해지고, 정해진 횟수를 채우면 비로소 글자가 된다. 자란 불꽃은 초를 내려놓아도 남아 있다.
 /// 아무 때나 마구 누르지 못하도록, 불씨가 없을 때 누르면 그 초는 잠시 눌리지 않는다.
 /// 1단계는 곧게 떨어지고, 2단계부터는 좌우로 흔들리며 돌아서 오기도 한다. 3단계부터는 진짜와 짝을 지어 내려오다가 도중에 사라지는 푸른 가짜 불씨가 섞인다.
 /// 4단계는 불씨 하나가 둘로 갈라져 두 초를 함께 눌러야 하고, 5단계는 셋으로 갈라지거나 여럿이 하나로 합쳐지기도 한다.
@@ -98,7 +98,7 @@ public class CandleGame : CheatGame
     [SerializeField] private Candle[] candles;
     [Tooltip("클릭 대신 누를 수 있는 키. 초와 순서가 같다")]
     [SerializeField] private Key[] keys = { Key.A, Key.W, Key.D };
-    [Tooltip("1단계부터 차례로, 글자가 다 드러날 때까지 성공해야 하는 횟수")]
+    [Tooltip("1단계부터 차례로, 글자가 드러날 때까지 성공해야 하는 횟수")]
     [SerializeField] private int[] goals = { 8, 8, 8, 10, 12 };
 
     [Header("불씨")]
@@ -168,11 +168,11 @@ public class CandleGame : CheatGame
 
     [Header("글자가 나타나는 연출")]
     [SerializeField] private TMP_Text wordText;
-    [Tooltip("첫 불씨를 모았을 때의 진하기. 불씨를 모을수록 아래의 진하기에 가까워진다")]
+    [Tooltip("첫 불씨를 모았을 때 빛줄기의 진하기. 불씨를 모을수록 아래의 진하기에 가까워진다")]
     [SerializeField, Range(0f, 1f)] private float faintAlpha = 0.06f;
     [Tooltip("클수록 처음에는 천천히, 끝에 가서 빠르게 선명해진다 (1 = 고르게)")]
     [SerializeField, Min(0.1f)] private float clearCurve = 1.5f;
-    [Tooltip("모든 불꽃이 타오른 뒤 글자가 마저 선명해지기까지의 시간(초)")]
+    [Tooltip("모든 불꽃이 타오른 뒤 빛줄기가 글자로 바뀌기 시작할 때까지의 시간(초)")]
     [SerializeField, Min(0f)] private float wordDelay = 0.4f;
     [SerializeField, Min(0.1f)] private float wordDuration = 1.6f;
     [Tooltip("불씨를 다 모았을 때의 진하기")]
@@ -192,6 +192,7 @@ public class CandleGame : CheatGame
     private float lastArrival;
     private bool isSolved;
     private Material trueEmber;
+    private LooseLetters letters;
 
     // 불이 다 붙어 글자가 떠오르는 동안에는 이미 답을 얻은 것으로 본다.
     public override bool IsPlaying => base.IsPlaying && !isSolved;
@@ -217,7 +218,9 @@ public class CandleGame : CheatGame
 
     protected override int Goal => Mathf.Max(1, goals[Mathf.Min(Stage, goals.Length) - 1] - Mathf.RoundToInt(Blessings.Amount(BlessingKind.FewerEmbers, 0f)));
 
-    // 지금까지 모은 불씨만큼 글자가 드러난 진하기
+    private LooseLetters Letters => letters != null ? letters : letters = wordText.GetComponent<LooseLetters>();
+
+    // 지금까지 모은 불씨만큼 빛줄기가 선명해진 진하기
     private float WordAlpha => hitCount == 0 ? 0f
         : Mathf.Lerp(faintAlpha, wordAlpha, Mathf.Pow(Mathf.InverseLerp(1f, Goal, hitCount), clearCurve));
 
@@ -257,6 +260,8 @@ public class CandleGame : CheatGame
         hits = new int[candles.Length];
         hitCount = 0;
         wordText.alpha = 0f;
+        // 다 모으기 전에는 답을 읽을 수 없다.
+        Letters.Form = 0f;
         foreach (Candle candle in candles)
         {
             candle.PutOut();
@@ -610,7 +615,7 @@ public class CandleGame : CheatGame
         return nearest;
     }
 
-    // 세 불꽃이 모두 크게 타오르고, 그 빛 속에서 일렁이던 글자가 마저 선명해진다.
+    // 세 불꽃이 모두 크게 타오르고, 그 빛 속에서 일렁이던 빛줄기가 글자가 된다.
     private IEnumerator RevealWord()
     {
         ClearEmbers();
@@ -624,9 +629,11 @@ public class CandleGame : CheatGame
         for (float t = 0f; t < 1f; t += Time.deltaTime / wordDuration)
         {
             wordText.alpha = Mathf.Lerp(from, wordAlpha, t);
+            Letters.Form = Mathf.SmoothStep(0f, 1f, t);
             yield return null;
         }
         wordText.alpha = wordAlpha;
+        Letters.Form = 1f;
         Complete();
     }
 
