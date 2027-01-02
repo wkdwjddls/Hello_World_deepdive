@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// 시간 안에, 컨닝을 들키지 않고 현자의 대답을 완성했는지 판정한다. 완성하면 현자의 답을 보여주고 타로카드를 고르게 한 뒤 다음 방문객을 부르고,
+/// 시간 안에, 컨닝을 들키지 않고 현자의 대답을 완성했는지 판정한다. 완성하면 방울이 터진 뒤 현자의 답을 보여주고 타로카드를 고르게 한 뒤 다음 방문객을 부르고,
 /// 시간이 다 되거나 들키면 실패 씬으로 이동하고, 모든 방문객에게 답하면 결과 창을 띄운다. 엔딩으로는 결과 창의 버튼으로 넘어간다.
 /// </summary>
 public class AnswerJudge : MonoBehaviour
@@ -78,6 +78,7 @@ public class AnswerJudge : MonoBehaviour
         Target target = display.Current;
         if (isSuccess)
         {
+            yield return puzzle.PopAnswer();
             string advice = string.Join(" ", target.AnswerPieces);
             if (!string.IsNullOrWhiteSpace(advice))
                 yield return display.SpeakSage(advice);

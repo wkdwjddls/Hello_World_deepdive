@@ -337,9 +337,6 @@ public class CheatDesk : MonoBehaviour
         (typeof(CandleGame), PracticeSentence[1]), (typeof(CrystalBallGame), PracticeSentence[4]),
     };
 
-    // 연습 문장을 완성한 뒤 현자가 읽기까지의 시간(초)
-    private const float PracticeCheerTime = 1.2f;
-
     private GameObject skipButton;
     private bool isPracticeSkipped;
 
@@ -404,13 +401,13 @@ public class CheatDesk : MonoBehaviour
             PutDown();
             SkipPractice();
         }
-        // 연습하며 띄운 방울이 손님의 조각과 섞이지 않게 한다.
+        // 건너뛰었을 때 남은 방울이 손님의 조각과 섞이지 않게 한다.
         puzzle.EndPractice();
         IsPracticing = false;
         RefreshButtons();
     }
 
-    // 모은 방울을 안내에 따라 순서대로 누르고, 완성한 문장을 현자가 읽는다.
+    // 모은 방울을 안내에 따라 순서대로 누르고, 방울이 터지면 완성한 문장을 현자가 읽는다.
     private IEnumerator MergePractice()
     {
         if (puzzle.FoundCount < PracticeSentence.Length)
@@ -424,10 +421,11 @@ public class CheatDesk : MonoBehaviour
             yield return null;
         }
         IsMergingPractice = false;
-        // 마지막 방울이 내려앉고 차례로 뛰어오르는 것을 보여준다.
-        for (float left = PracticeCheerTime; left > 0f && !isPracticeSkipped; left -= Time.deltaTime)
+        // 건너뛰면 남은 방울은 연습을 마치며 한꺼번에 터진다.
+        IEnumerator popping = puzzle.PopAnswer();
+        while (!isPracticeSkipped && popping.MoveNext())
         {
-            yield return null;
+            yield return popping.Current;
         }
         if (!isPracticeSkipped)
         {

@@ -1,9 +1,11 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// 찾은 대답 조각을 화면에 띄운다. 조각을 모두 찾으면 누를 수 있게 되고, 문장 순서대로 누르면 아래에 나란히 놓여 현자의 대답이 완성된다.
+/// 완성한 방울은 왼쪽부터 터지고, 그 뒤에 현자가 대답을 말한다. (PopAnswer)
 /// 순서를 틀리면 의심을 사지만, 손님이 오기 전의 연습에서는 흔들리기만 한다.
 /// </summary>
 public class SentencePuzzle : MonoBehaviour
@@ -22,6 +24,10 @@ public class SentencePuzzle : MonoBehaviour
     [SerializeField] private ParticleStyle settleBurst;
     [Tooltip("문장을 완성했을 때 조각이 차례로 뛰어오르는 간격(초)")]
     [SerializeField, Min(0f)] private float cheerInterval = 0.09f;
+    [Tooltip("다 뛰어오른 방울이 왼쪽부터 차례로 터지는 간격(초)")]
+    [SerializeField, Min(0f)] private float popInterval = 0.08f;
+    [Tooltip("방울이 다 터진 뒤 현자가 말하기까지의 시간(초)")]
+    [SerializeField, Min(0f)] private float popRest = 0.3f;
 
     private readonly List<FloatingPiece> pieces = new List<FloatingPiece>();
     private IReadOnlyList<string> answer = Array.Empty<string>();
@@ -135,6 +141,22 @@ public class SentencePuzzle : MonoBehaviour
         }
     }
 
+    /// <summary>완성한 문장의 방울이 모두 뛰어오르기를 기다렸다가 왼쪽부터 차례로 터뜨린다.</summary>
+    public IEnumerator PopAnswer()
+    {
+        yield return new WaitForSeconds(cheerInterval * answer.Count + FloatingPiece.CheerDuration);
+        pieces.Sort((a, b) => IndexOf(a.Text).CompareTo(IndexOf(b.Text)));
+        while (pieces.Count > 0)
+        {
+            FloatingPiece piece = pieces[0];
+            pieces.RemoveAt(0);
+            piece.Pop();
+            yield return new WaitForSeconds(popInterval);
+        }
+        nextIndex = 0;
+        yield return new WaitForSeconds(popRest);
+    }
+
     private int IndexOf(string text)
     {
         for (int i = 0; i < answer.Count; i++)
@@ -170,7 +192,7 @@ public class SentencePuzzle : MonoBehaviour
         isPracticing = false;
     }
 
-    // 성공하면 완성한 대답을 손님이 떠날 때까지 보여준다.
+    // 성공하면 현자가 대답하기 전에 PopAnswer()가 터뜨린다.
     private void OnJudged(bool isSuccess)
     {
         if (!isSuccess)

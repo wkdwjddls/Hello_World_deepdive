@@ -19,7 +19,8 @@ public class FloatingPiece : MonoBehaviour, IPointerDownHandler, IPointerEnterHa
     // 다음에 누를 방울임을 알려 줄 때 두근거리는 정도와 금빛으로 물드는 정도
     private const float HintPulse = 0.1f;
     private const float HintGold = 0.75f;
-    private const float CheerDuration = 0.45f;
+    /// <summary>문장이 완성되어 한 번 뛰어오르는 시간(초).</summary>
+    public const float CheerDuration = 0.45f;
     private const float CheerHeight = 45f;
 
     // 부딪히거나 내려앉아 눌렸다가 출렁이며 돌아온다.
