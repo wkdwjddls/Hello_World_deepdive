@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// 찾은 대답 조각을 화면에 띄운다. 조각을 모두 찾으면 누를 수 있게 되고, 문장 순서대로 누르면 아래에 나란히 놓여 현자의 대답이 완성된다.
-/// 순서를 틀리면 언제나 의심을 산다.
+/// 순서를 틀리면 의심을 사지만, 손님이 오기 전의 연습에서는 흔들리기만 한다.
 /// </summary>
 public class SentencePuzzle : MonoBehaviour
 {
@@ -26,6 +26,7 @@ public class SentencePuzzle : MonoBehaviour
     private readonly List<FloatingPiece> pieces = new List<FloatingPiece>();
     private IReadOnlyList<string> answer = Array.Empty<string>();
     private int nextIndex;
+    private bool isPracticing;
 
     /// <summary>문장을 완성했을 때 호출된다.</summary>
     public event Action Completed;
@@ -103,6 +104,10 @@ public class SentencePuzzle : MonoBehaviour
         if (piece.Text != answer[nextIndex])
         {
             piece.Refuse();
+            if (isPracticing)
+            {
+                return;
+            }
             suspicion.Slip();
             Mistake?.Invoke();
             return;
@@ -142,11 +147,27 @@ public class SentencePuzzle : MonoBehaviour
         return -1;
     }
 
+    /// <summary>손님이 오기 전에 맞춰 볼 문장을 정한다.</summary>
+    public void BeginPractice(IReadOnlyList<string> sentence)
+    {
+        SetAnswer(sentence);
+        isPracticing = true;
+    }
+
+    /// <summary>연습하며 띄운 방울을 모두 터뜨린다.</summary>
+    public void EndPractice() => SetAnswer(Array.Empty<string>());
+
     private void OnTargetChanged(Target target)
+    {
+        SetAnswer(target != null ? target.AnswerPieces : Array.Empty<string>());
+    }
+
+    private void SetAnswer(IReadOnlyList<string> sentence)
     {
         Clear();
         FoundCount = 0;
-        answer = target != null ? target.AnswerPieces : Array.Empty<string>();
+        answer = sentence;
+        isPracticing = false;
     }
 
     // 성공하면 완성한 대답을 손님이 떠날 때까지 보여준다.

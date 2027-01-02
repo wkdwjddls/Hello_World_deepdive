@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 첫 손님이 오기 전에는 물건을 하나씩 집게 하고 쓰는 방법을 짚어 준다. (CheatDesk.Practice) 이때는 시간이 아주 느리게 흐르다가, 플레이어가 행동해야 할 때 완전히 멈춘다.
+/// 첫 손님이 오기 전에는 물건을 하나씩 집게 하고 쓰는 방법을 짚어 준 뒤, 모은 방울을 눌러 문장을 완성하게 한다. (CheatDesk.Practice) 이때는 시간이 아주 느리게 흐르다가, 플레이어가 행동해야 할 때 완전히 멈춘다.
 /// 튜토리얼 손님을 맞는 동안에는 손님을 대하는 방법만 짚어 주고, 물건을 쓰는 방법은 다시 말하지 않는다.
 /// 멈춘 동안에는 행동할 자리만 남기고 화면이 어두워지고, 그 가까이에 할 일이 글로 나타난다. 행동하면 다시 느리게 흐른다.
 /// 손님이 들어오면 먼저 손님의 말을 짚어 주고, 플레이어가 읽고 화면을 클릭할 때까지 기다린다.
@@ -311,7 +311,8 @@ public class CheatTutorial : MonoBehaviour, IPointerDownHandler, IPointerClickHa
     {
         if (desk.IsPracticing)
         {
-            return game != null ? Lesson.Cheat : desk.IsWaitingPractice ? Lesson.Pick : Lesson.None;
+            return game != null ? Lesson.Cheat : desk.IsWaitingPractice ? Lesson.Pick
+                : desk.IsMergingPractice && CanMerge() ? Lesson.Merge : Lesson.None;
         }
         if (!display.IsTutorial || display.Current == null || judge.IsReacting)
         {

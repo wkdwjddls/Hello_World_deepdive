@@ -94,6 +94,8 @@ public class CandleGame : CheatGame
         public Vector2 source;
         // 한 덩어리로 보이는 동안 숨겨 두는 불씨인지 여부
         public bool isExtra;
+        // 초를 집어 들자마자 보이도록, 서서히 나타나지 않는 첫 불씨인지 여부
+        public bool isFirst;
     }
 
     // 여러 불씨가 한 덩어리로 있다가 갈라지거나, 따로 오다가 한 덩어리가 되는 곳
@@ -136,8 +138,8 @@ public class CandleGame : CheatGame
     [SerializeField] private Vector2 detourWidth = new Vector2(120f, 210f);
     [Tooltip("불씨가 심지에 닿는 간격 (초: 최소, 최대)")]
     [SerializeField] private Vector2 interval = new Vector2(0.65f, 1.05f);
-    [Tooltip("초를 집어 든 뒤 첫 불씨가 심지에 닿기까지의 시간(초)")]
-    [SerializeField, Min(0f)] private float firstDelay = 1.8f;
+    [Tooltip("초를 집어 들자마자 나타난 첫 불씨가 심지에 닿기까지의 시간(초). 1단계에서는 느린 만큼 더 걸린다")]
+    [SerializeField, Min(0.5f)] private float firstDelay = 1.8f;
     [Tooltip("닿는 순간에서 이만큼(초) 빠르거나 늦어도 성공으로 본다")]
     [SerializeField, Min(0.01f)] private float hitWindow = 0.24f;
     [Tooltip("잘못 누른 초가 눌리지 않는 시간(초)")]
@@ -202,6 +204,7 @@ public class CandleGame : CheatGame
     private int repeatCount;
     // 마지막으로 예약한 불씨가 닿을 때까지 남은 시간
     private float lastArrival;
+    private bool isFirstReleased;
     private bool isSolved;
     private Material trueEmber;
     private LooseLetters letters;
@@ -265,8 +268,7 @@ public class CandleGame : CheatGame
 
     private void OnEnable()
     {
-        // 갈라지는 불씨는 천천히 내려오므로, 하늘에서부터 다 보이도록 첫 불씨를 더 늦춘다.
-        lastArrival = Mathf.Max(firstDelay, LongestFall) - interval.x;
+        isFirstReleased = false;
     }
 
     private void OnDisable()
@@ -362,6 +364,11 @@ public class CandleGame : CheatGame
     private void Schedule()
     {
         lastArrival -= Time.deltaTime;
+        if (!isFirstReleased)
+        {
+            isFirstReleased = true;
+            ReleaseFirst();
+        }
         while (lastArrival < LongestFall)
         {
             lastArrival += Random.Range(interval.x, interval.y) / Mathf.Min(1f, FallPace);
@@ -380,6 +387,17 @@ public class CandleGame : CheatGame
                 Release(CreateFalseTwin(ember));
             }
         }
+    }
+
+    // 첫 불씨는 기다리지 않도록 곧바로 하늘에 또렷하게 나타나, 정해진 때에 심지에 닿는 빠르기로 내려온다.
+    private void ReleaseFirst()
+    {
+        lastArrival = firstDelay / Mathf.Min(1f, FallPace);
+        Ember ember = CreateEmber(PickLane(), lastArrival);
+        ember.isFirst = true;
+        ember.start.y = sky.anchoredPosition.y - TipOf(ember.lane).y;
+        ember.speed = ember.start.y / Flow(ember, lastArrival);
+        Release(ember);
     }
 
     // 한 덩어리가 될 불씨의 수를 정한다. 하나씩 오는 불씨면 1.
@@ -544,7 +562,7 @@ public class CandleGame : CheatGame
         ember.view.transform.localRotation = Quaternion.Euler(0f, 0f, lean * LeanRatio);
 
         float top = ember.joint != null ? ember.source.y : TipOf(ember.lane).y + ember.start.y;
-        float shown = Mathf.Clamp01((top - position.y) / FadeInDistance);
+        float shown = ember.isFirst ? 1f : Mathf.Clamp01((top - position.y) / FadeInDistance);
         // 심지에 닿은 뒤에는 그 자리에서 사그라진다.
         shown *= Mathf.Lerp(1f, SpentAlpha, -ember.timeLeft / HitWindow);
         if (ember.isFalse)

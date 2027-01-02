@@ -322,14 +322,23 @@ public class CheatDesk : MonoBehaviour
     }
 
     // 고서에서 책갈피를 고르는 것까지 익히도록, 처음 펼친 편에 글귀가 없는 키워드를 쓴다.
-    private const string PracticeKeyword = "밀밭";
+    private const string PracticeKeyword = "옛 왕국";
 
-    // 연습하는 순서와, 그때 나타나는 낱말
+    // 연습에서 찾은 방울로 완성하는 문장
+    private static readonly string[] PracticeSentence =
+    {
+        "별이 쏟아지던 밤", "운명처럼", "세상 어딘가에서", "역사에 남을", "가짜 현자가 태어났다",
+    };
+
+    // 연습하는 순서와, 그때 나타나는 문장의 조각
     private static readonly (Type game, string word)[] Practices =
     {
-        (typeof(BookGame), "지혜"), (typeof(TelescopeGame), "맑음"), (typeof(GlobeGame), "세상"),
-        (typeof(CandleGame), "운명"), (typeof(CrystalBallGame), "인연"),
+        (typeof(BookGame), PracticeSentence[3]), (typeof(TelescopeGame), PracticeSentence[0]), (typeof(GlobeGame), PracticeSentence[2]),
+        (typeof(CandleGame), PracticeSentence[1]), (typeof(CrystalBallGame), PracticeSentence[4]),
     };
+
+    // 연습 문장을 완성한 뒤 현자가 읽기까지의 시간(초)
+    private const float PracticeCheerTime = 1.2f;
 
     private GameObject skipButton;
     private bool isPracticeSkipped;
@@ -343,15 +352,19 @@ public class CheatDesk : MonoBehaviour
     /// <summary>익힐 물건을 집기를 기다리는 중인지 여부.</summary>
     public bool IsWaitingPractice => practiceGame != null && openGame == null && !practiceGame.IsFound;
 
+    /// <summary>연습에서 모은 방울을 눌러 문장으로 합치기를 기다리는 중인지 여부.</summary>
+    public bool IsMergingPractice { get; private set; }
+
     /// <summary>익힐 물건을 집으라는 안내와, 물건마다 다른 번호.</summary>
     public string PracticeGuide => SageTutorialLines.Read("Practice", practiceGame.GetType().Name + "Pick", "이 물건을 집어 보자.");
     public int PracticeIndex => Array.FindIndex(Practices, each => each.game == practiceGame.GetType());
 
-    /// <summary>혼잣말을 하며 물건을 하나씩 집어 1단계를 푼다. 모두 풀거나 건너뛰면 첫 손님은 2단계부터 시작한다.</summary>
+    /// <summary>혼잣말을 하며 물건을 하나씩 집어 1단계를 풀고, 모은 방울로 문장을 완성한다. 모두 풀거나 건너뛰면 첫 손님은 2단계부터 시작한다.</summary>
     internal IEnumerator Practice()
     {
         IsPracticing = true;
         isPracticeSkipped = false;
+        puzzle.BeginPractice(PracticeSentence);
         BuildSkipButton();
         yield return new WaitForSeconds(1f);
         yield return Mutter("start", "손님이 오기 전에 스승님의 물건부터 손에 익혀 두자.");
@@ -383,6 +396,7 @@ public class CheatDesk : MonoBehaviour
             practiceGame = null;
             RefreshButtons();
         }
+        yield return MergePractice();
         yield return Mutter("finish", "이 정도면 흉내는 낼 수 있겠어.");
         Destroy(skipButton);
         if (isPracticeSkipped)
@@ -390,8 +404,35 @@ public class CheatDesk : MonoBehaviour
             PutDown();
             SkipPractice();
         }
+        // 연습하며 띄운 방울이 손님의 조각과 섞이지 않게 한다.
+        puzzle.EndPractice();
         IsPracticing = false;
         RefreshButtons();
+    }
+
+    // 모은 방울을 안내에 따라 순서대로 누르고, 완성한 문장을 현자가 읽는다.
+    private IEnumerator MergePractice()
+    {
+        if (puzzle.FoundCount < PracticeSentence.Length)
+        {
+            yield break;
+        }
+        yield return Mutter("merge", "방울이 다 모였군. 순서대로 눌러 한 문장으로 이어 보자.");
+        IsMergingPractice = true;
+        while (!isPracticeSkipped && puzzle.SettledCount < PracticeSentence.Length)
+        {
+            yield return null;
+        }
+        IsMergingPractice = false;
+        // 마지막 방울이 내려앉고 차례로 뛰어오르는 것을 보여준다.
+        for (float left = PracticeCheerTime; left > 0f && !isPracticeSkipped; left -= Time.deltaTime)
+        {
+            yield return null;
+        }
+        if (!isPracticeSkipped)
+        {
+            yield return display.SpeakSage(string.Join(" ", PracticeSentence) + ".");
+        }
     }
 
     /// <summary>연습하지 않고 시작할 때도 첫 손님의 단계는 같게 맞춘다.</summary>
@@ -707,9 +748,10 @@ public class CheatDesk : MonoBehaviour
 
     private void OnFound(CheatGame game)
     {
-        // 연습에서 찾은 낱말은 조각이 아니므로 방울로 떠오르지 않는다.
+        // 연습에서 찾은 조각도 방울로 떠오르지만, 손님에게 할 대답이 아니므로 기록하지 않는다.
         if (IsPracticing)
         {
+            waiting.Add(puzzle.Add(game.Piece, FindCheat(game).button.transform.position, game.BubbleTint));
             if (openGame == game) StartCoroutine(FinishCheat(game, openSerial));
             return;
         }

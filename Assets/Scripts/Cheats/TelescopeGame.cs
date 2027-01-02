@@ -46,6 +46,9 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     private const int BigStarStep = 6;
     private const float BigStarScale = 1.6f;
 
+    // 글자와 하늘 가장자리 사이에 비워 두는 거리. 글자를 이루는 별의 빛이 번질 자리이다.
+    private const float WordMargin = 15f;
+
     // 별들이 모이는 동안의 크기. 다 모이면 제 크기로 환하게 켜진다.
     private const float GatheringScale = 0.55f;
 
@@ -135,6 +138,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     // 글자를 이루는 별마다 다른 크기
     private float[] dustScales = Array.Empty<float>();
     private Constellation constellation;
+    // 글자의 원래 크기
+    private float wordSize;
     // 바로 앞에 나온 별자리의 이름. 실패하고 다시 해도 이어서 나오지 않도록 씬이 바뀌어도 남겨 둔다.
     private static string lastName;
     private bool[] isDrawn;
@@ -588,7 +593,14 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     // 별자리의 선이 작은 별들로 흩어져 획을 따라 늘어서고, 별만으로 글자가 된다. wordText는 자리만 알려주고 보이지 않는다.
     private IEnumerator TurnIntoWord()
     {
-        List<Vector2> goals = GlyphSampler.TraceStrokes(wordText, starSpacing);
+        // 긴 글은 하늘을 벗어나지 않게 줄을 바꾸거나 줄인다. 획이 뭉개지지 않도록 별도 같은 비율로 줄인다.
+        if (wordSize <= 0f)
+        {
+            wordSize = wordText.fontSize;
+        }
+        RoundText.FitBox(wordText, Piece, sky.rect.size - Vector2.one * WordMargin * 2f, wordSize);
+        float shrink = wordText.fontSize / wordSize;
+        List<Vector2> goals = GlyphSampler.TraceStrokes(wordText, starSpacing * shrink);
         var starts = new Vector2[goals.Count];
         var bends = new Vector2[goals.Count];
         var delays = new float[goals.Count];
@@ -603,7 +615,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
             Image dust = Spawn(starTemplate, dusts);
             dust.sprite = wordStar;
             dust.color = Color.Lerp(drawnColor, coolStarColor, Random.value * Random.value);
-            dust.rectTransform.sizeDelta = Vector2.one * wordStarSize;
+            dust.rectTransform.sizeDelta = Vector2.one * (wordStarSize * shrink);
             dustScales[i] = Random.Range(0.85f, 1.1f) * (i % BigStarStep == 0 ? BigStarScale : 1f);
             dust.rectTransform.localScale = Vector3.one * (dustScales[i] * GatheringScale);
             dust.rectTransform.anchoredPosition = starts[i];
