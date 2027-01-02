@@ -10,11 +10,10 @@ public class LooseLetters : MonoBehaviour
     // 글자마다 일렁이는 때가 어긋나는 정도
     private const float PhaseStep = 1.3f;
 
-    // 빛줄기일 때 글자마다 이 높이의 한 줄만 위아래로 늘여 보여준다 (0 = 글자의 아래, 1 = 위).
-    private const float StreakRow = 0.5f;
+    // 글자가 하나씩 나타날 때, 앞 글자가 이만큼 나타나면 다음 글자가 나타나기 시작한다.
+    private const float RevealOverlap = 0.45f;
 
-    // 빛줄기가 글자보다 위로 더 솟는 정도 (글자의 높이가 1)
-    private const float StreakRise = 0.5f;
+    private const float RevealRise = 30f;
 
     [Header("흐트러진 정도")]
     [Tooltip("위아래로 어긋나는 최대 거리. 번갈아 오르내린다")]
@@ -41,8 +40,8 @@ public class LooseLetters : MonoBehaviour
     /// <summary>공이 돌아간 각도(라디안). 0이면 글이 정면에 온다. 뒤로 넘어간 글자는 보이지 않는다.</summary>
     public float Turn { get; set; }
 
-    /// <summary>글자의 모양이 드러난 정도 (0 ~ 1). 0이면 위로 번진 빛줄기만 보여 무슨 글자인지 읽을 수 없다.</summary>
-    public float Form { get; set; } = 1f;
+    /// <summary>글자가 앞에서부터 나타난 정도 (0 ~ 1).</summary>
+    public float Reveal { get; set; } = 1f;
 
     private void OnEnable()
     {
@@ -65,12 +64,12 @@ public class LooseLetters : MonoBehaviour
             TMP_CharacterInfo letter = info.characterInfo[i];
             if (letter.isVisible)
             {
-                Arrange(info.meshInfo[letter.materialReferenceIndex], letter, i);
+                Arrange(info.meshInfo[letter.materialReferenceIndex], letter, i, info.characterCount);
             }
         }
     }
 
-    private void Arrange(TMP_MeshInfo mesh, TMP_CharacterInfo letter, int index)
+    private void Arrange(TMP_MeshInfo mesh, TMP_CharacterInfo letter, int index, int count)
     {
         float side = index % 2 == 0 ? 1f : -1f;
         float scale = 1f + sizeChange * Mathf.Lerp(-1f, 1f, Noise(index, 2));
@@ -80,9 +79,10 @@ public class LooseLetters : MonoBehaviour
         float sway = Mathf.Sin(time) * 0.65f + Mathf.Sin(time * 1.9f + 1f) * 0.35f;
         float lean = Mathf.Sin(time * 1.3f + 0.7f) * waveLean;
 
+        float shown = Mathf.SmoothStep(0f, 1f, Reveal * (1f + (count - 1) * RevealOverlap) - index * RevealOverlap);
         Vector2 center = (letter.bottomLeft + letter.topRight) * 0.5f;
         Vector2 place = center;
-        place.y += side * height * Mathf.Lerp(0.35f, 1f, Noise(index, 0)) + sway * waveHeight;
+        place.y += side * height * Mathf.Lerp(0.35f, 1f, Noise(index, 0)) + sway * waveHeight - RevealRise * (1f - shown);
 
         float width = 1f;
         if (radius > 0f)
@@ -92,24 +92,17 @@ public class LooseLetters : MonoBehaviour
             width = Mathf.Max(0f, Mathf.Cos(angle));
         }
 
-        float alpha = width * (1f - flicker * Mathf.PerlinNoise(index * 3.7f, Time.time * waveSpeed));
-        float streak = 1f - Form;
-        float row = Mathf.Lerp(mesh.uvs0[letter.vertexIndex].y, mesh.uvs0[letter.vertexIndex + 1].y, StreakRow);
-        float rise = (letter.topRight.y - letter.bottomLeft.y) * StreakRise * streak;
+        float alpha = shown * width * (1f - flicker * Mathf.PerlinNoise(index * 3.7f, Time.time * waveSpeed));
         for (int corner = 0; corner < 4; corner++)
         {
             int vertex = letter.vertexIndex + corner;
-            // 1번과 2번이 위쪽 꼭짓점이다.
-            bool isTop = corner == 1 || corner == 2;
             Vector2 offset = rotation * (((Vector2)mesh.vertices[vertex] - center) * scale);
-            offset.x = (offset.x + (isTop ? lean : 0f)) * width;
-            offset.y += isTop ? rise : 0f;
+            // 1번과 2번이 위쪽 꼭짓점이다.
+            offset.x = (offset.x + (corner == 1 || corner == 2 ? lean : 0f)) * width;
             mesh.vertices[vertex] = place + offset;
             Color32 color = mesh.colors32[vertex];
-            // 빛줄기는 위로 갈수록 사그라진다.
-            color.a = (byte)(color.a * alpha * (isTop ? Form : 1f));
+            color.a = (byte)(color.a * alpha);
             mesh.colors32[vertex] = color;
-            mesh.uvs0[vertex].y = Mathf.Lerp(mesh.uvs0[vertex].y, row, streak);
         }
     }
 

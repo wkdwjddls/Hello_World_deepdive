@@ -8,7 +8,7 @@ using Random = UnityEngine.Random;
 
 /// <summary>
 /// 촛불 컨닝. 높이가 다른 초 세 자루 위로 불씨가 내려온다. 불씨가 심지에 닿는 순간 그 초를 클릭하거나 키(왼쪽부터 A, W, D)를 누르면 불꽃이 자라고,
-/// 불빛 사이에 아주 희미하게 떠오른 빛줄기가 성공할 때마다 선명해지고, 정해진 횟수를 채우면 비로소 글자가 된다. 자란 불꽃은 초를 내려놓아도 남아 있다.
+/// 불빛 사이에 아주 희미하게 일렁이는 빛이 성공할 때마다 선명해지고, 정해진 횟수를 채우면 비로소 글자가 떠오른다. 자란 불꽃은 초를 내려놓아도 남아 있다.
 /// 아무 때나 마구 누르지 못하도록, 불씨가 없을 때 누르면 그 초는 잠시 눌리지 않는다.
 /// 1단계는 곧게 떨어지고, 2단계부터는 좌우로 흔들리며 돌아서 오기도 한다. 3단계부터는 진짜와 짝을 지어 내려오다가 도중에 사라지는 푸른 가짜 불씨가 섞인다.
 /// 4단계는 불씨 하나가 둘로 갈라져 두 초를 함께 눌러야 하고, 5단계는 셋으로 갈라지거나 여럿이 하나로 합쳐지기도 한다.
@@ -41,7 +41,7 @@ public class CandleGame : CheatGame
     // 불씨의 꼬리가 기우는 정도 (1이면 움직이는 방향 그대로)
     private const float LeanRatio = 0.4f;
 
-    // 불씨 하나를 모은 뒤 글자가 그만큼 선명해지는 빠르기 (1초에 바뀌는 진하기)
+    // 불씨 하나를 모은 뒤 빛이 그만큼 선명해지는 빠르기 (1초에 바뀌는 진하기)
     private const float ClearSpeed = 0.4f;
 
     private const int SwayStage = 2;
@@ -168,11 +168,11 @@ public class CandleGame : CheatGame
 
     [Header("글자가 나타나는 연출")]
     [SerializeField] private TMP_Text wordText;
-    [Tooltip("첫 불씨를 모았을 때 빛줄기의 진하기. 불씨를 모을수록 아래의 진하기에 가까워진다")]
+    [Tooltip("첫 불씨를 모았을 때 일렁이는 빛의 진하기. 불씨를 모을수록 아래의 진하기에 가까워진다")]
     [SerializeField, Range(0f, 1f)] private float faintAlpha = 0.06f;
     [Tooltip("클수록 처음에는 천천히, 끝에 가서 빠르게 선명해진다 (1 = 고르게)")]
     [SerializeField, Min(0.1f)] private float clearCurve = 1.5f;
-    [Tooltip("모든 불꽃이 타오른 뒤 빛줄기가 글자로 바뀌기 시작할 때까지의 시간(초)")]
+    [Tooltip("모든 불꽃이 타오른 뒤 글자가 떠오르기까지의 시간(초)")]
     [SerializeField, Min(0f)] private float wordDelay = 0.4f;
     [SerializeField, Min(0.1f)] private float wordDuration = 1.6f;
     [Tooltip("불씨를 다 모았을 때의 진하기")]
@@ -193,6 +193,8 @@ public class CandleGame : CheatGame
     private bool isSolved;
     private Material trueEmber;
     private LooseLetters letters;
+    // 답을 읽을 수 없도록, 다 모으기 전에 글자 대신 보여주는 빛
+    private LightWisps wisps;
 
     // 불이 다 붙어 글자가 떠오르는 동안에는 이미 답을 얻은 것으로 본다.
     public override bool IsPlaying => base.IsPlaying && !isSolved;
@@ -220,8 +222,8 @@ public class CandleGame : CheatGame
 
     private LooseLetters Letters => letters != null ? letters : letters = wordText.GetComponent<LooseLetters>();
 
-    // 지금까지 모은 불씨만큼 빛줄기가 선명해진 진하기
-    private float WordAlpha => hitCount == 0 ? 0f
+    // 지금까지 모은 불씨만큼 빛이 선명해진 진하기
+    private float WispAlpha => hitCount == 0 ? 0f
         : Mathf.Lerp(faintAlpha, wordAlpha, Mathf.Pow(Mathf.InverseLerp(1f, Goal, hitCount), clearCurve));
 
     private float FallBoost => Stage >= SplitStage ? lateFallBoost : 1f;
@@ -240,6 +242,12 @@ public class CandleGame : CheatGame
         trueEmber = emberTemplate.GetComponent<Image>().material;
         // 글자가 떨어지는 불씨를 가리지 않도록 불씨보다 뒤에 둔다.
         wordText.transform.SetSiblingIndex(emberTemplate.transform.parent.GetSiblingIndex());
+        wisps = new GameObject("WordWisps", typeof(RectTransform)).AddComponent<LightWisps>();
+        wisps.transform.SetParent(wordText.transform.parent, false);
+        wisps.transform.SetSiblingIndex(wordText.transform.GetSiblingIndex());
+        wisps.transform.position = wordText.transform.position;
+        wisps.color = new Color(wordText.color.r, wordText.color.g, wordText.color.b);
+        wisps.raycastTarget = false;
     }
 
     private void OnEnable()
@@ -260,8 +268,11 @@ public class CandleGame : CheatGame
         hits = new int[candles.Length];
         hitCount = 0;
         wordText.alpha = 0f;
-        // 다 모으기 전에는 답을 읽을 수 없다.
-        Letters.Form = 0f;
+        // 물건을 처음 집기 전에는 아직 빛을 만들지 않았다.
+        if (wisps != null)
+        {
+            wisps.Strength = 0f;
+        }
         foreach (Candle candle in candles)
         {
             candle.PutOut();
@@ -278,7 +289,7 @@ public class CandleGame : CheatGame
             return;
         }
 
-        wordText.alpha = Mathf.MoveTowards(wordText.alpha, WordAlpha, ClearSpeed * Time.deltaTime);
+        wisps.Strength = Mathf.MoveTowards(wisps.Strength, WispAlpha, ClearSpeed * Time.deltaTime);
         Schedule();
         PressKeys();
         for (int i = embers.Count - 1; i >= 0; i--)
@@ -615,7 +626,7 @@ public class CandleGame : CheatGame
         return nearest;
     }
 
-    // 세 불꽃이 모두 크게 타오르고, 그 빛 속에서 일렁이던 빛줄기가 글자가 된다.
+    // 세 불꽃이 모두 크게 타오르고, 일렁이던 빛이 사그라지는 자리에서 글자가 하나씩 떠오른다.
     private IEnumerator RevealWord()
     {
         ClearEmbers();
@@ -625,15 +636,17 @@ public class CandleGame : CheatGame
         }
         yield return new WaitForSeconds(wordDelay);
 
-        float from = wordText.alpha;
+        float from = wisps.Strength;
+        Letters.Reveal = 0f;
+        wordText.alpha = wordAlpha;
         for (float t = 0f; t < 1f; t += Time.deltaTime / wordDuration)
         {
-            wordText.alpha = Mathf.Lerp(from, wordAlpha, t);
-            Letters.Form = Mathf.SmoothStep(0f, 1f, t);
+            Letters.Reveal = t;
+            wisps.Strength = from * (1f - Mathf.SmoothStep(0f, 1f, t));
             yield return null;
         }
-        wordText.alpha = wordAlpha;
-        Letters.Form = 1f;
+        Letters.Reveal = 1f;
+        wisps.Strength = 0f;
         Complete();
     }
 
