@@ -10,6 +10,8 @@ Shader "UI/GlobeRing"
         _PaintedScale ("반대쪽 고리와의 반지름 차이", Float) = 1.007
         _Zone ("칸의 가운데와 절반 크기 (위에서 시계 방향 각도)", Vector) = (0, 0, 0, 0)
         _ZoneColor ("칸의 색", Color) = (0.63, 0.31, 0.41, 1)
+        _Decoy ("틀린 칸의 가운데와 절반 크기", Vector) = (0, 0, 0, 0)
+        _DecoyColor ("틀린 칸의 색", Color) = (0.36, 0.46, 0.68, 1)
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
         _StencilOp ("Stencil Operation", Float) = 0
@@ -38,9 +40,18 @@ Shader "UI/GlobeRing"
             struct v2f { float4 vertex : SV_POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; };
 
             sampler2D _MainTex;
-            float4 _Area, _Painted, _Zone;
+            float4 _Area, _Painted, _Zone, _Decoy;
             float _Aspect, _PaintedScale;
-            fixed4 _ZoneColor;
+            fixed4 _ZoneColor, _DecoyColor;
+
+            // 칸 하나를 칠하고 양 끝에 먹선을 긋는다.
+            fixed3 paint (fixed3 rgb, float angle, float4 zone, fixed4 tint)
+            {
+                float inside = zone.y - abs(frac((angle - zone.x) / 360 + 0.5) * 360 - 180);
+                float visible = zone.y > 0 ? tint.a : 0;
+                rgb *= lerp(1, tint.rgb, visible * smoothstep(-0.2, 0.2, inside));
+                return rgb * (1 - 0.95 * visible * (1 - smoothstep(0.35, 0.75, abs(inside))));
+            }
 
             v2f vert (appdata v)
             {
@@ -62,11 +73,8 @@ Shader "UI/GlobeRing"
                 float2 uv = isPainted ? _Area.xy - p * _PaintedScale * _Area.zw : i.uv;
                 fixed4 color = tex2Dlod(_MainTex, float4(uv, 0, 0)) * i.color;
 
-                float inside = _Zone.y - abs(frac((angle - _Zone.x) / 360 + 0.5) * 360 - 180);
-                float visible = _Zone.y > 0 ? _ZoneColor.a : 0;
-                color.rgb *= lerp(1, _ZoneColor.rgb, visible * smoothstep(-0.2, 0.2, inside));
-                // 칸 양 끝의 먹선
-                color.rgb *= 1 - 0.95 * visible * (1 - smoothstep(0.35, 0.75, abs(inside)));
+                color.rgb = paint(color.rgb, angle, _Zone, _ZoneColor);
+                color.rgb = paint(color.rgb, angle, _Decoy, _DecoyColor);
                 return color;
             }
             ENDCG

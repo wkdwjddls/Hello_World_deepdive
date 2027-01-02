@@ -4,7 +4,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 튜토리얼 손님을 맞는 동안 할 일을 짚어 준다. 컨닝하는 동안에는 시간이 아주 느리게 흐르다가, 플레이어가 행동해야 할 때 완전히 멈춘다.
+/// 첫 손님이 오기 전에는 물건을 하나씩 집게 하고 쓰는 방법을 짚어 준다. (CheatDesk.Practice) 이때는 시간이 아주 느리게 흐르다가, 플레이어가 행동해야 할 때 완전히 멈춘다.
+/// 튜토리얼 손님을 맞는 동안에는 손님을 대하는 방법만 짚어 주고, 물건을 쓰는 방법은 다시 말하지 않는다.
 /// 멈춘 동안에는 행동할 자리만 남기고 화면이 어두워지고, 그 가까이에 할 일이 글로 나타난다. 행동하면 다시 느리게 흐른다.
 /// 손님이 들어오면 먼저 손님의 말을 짚어 주고, 플레이어가 읽고 화면을 클릭할 때까지 기다린다.
 /// 손님이 현자를 보고 있으면 아무것도 만지지 말라고 알리고, 물건을 들고 있으면 내려놓을 때까지 시간을 멈춘다.
@@ -19,7 +20,7 @@ public class CheatTutorial : MonoBehaviour, IPointerDownHandler, IPointerClickHa
         None,
         /// <summary>손님의 말 읽기</summary>
         Speech,
-        /// <summary>물건을 들고 답을 찾는 방법</summary>
+        /// <summary>물건을 들고 답을 찾는 방법 (손님이 오기 전에만)</summary>
         Cheat,
         /// <summary>손님이 보고 있으니 만지지 않기</summary>
         Watched,
@@ -48,6 +49,8 @@ public class CheatTutorial : MonoBehaviour, IPointerDownHandler, IPointerClickHa
     private const int TalkId = -13;
     private const int AskId = -14;
     private const int SpeechId = -15;
+    // 물건마다 하나씩 작은 번호를 쓴다.
+    private const int PracticeId = -100;
     // 방울마다 하나씩 작은 번호를 쓴다.
     private const int MergeId = -20;
 
@@ -265,7 +268,8 @@ public class CheatTutorial : MonoBehaviour, IPointerDownHandler, IPointerClickHa
         // 보고 있는 손님이 다시 눈을 돌리거나 물건을 고르기를 기다리는 동안에는 시간이 흐르게 둔다.
         // 손님의 말은 다 나타난 뒤에 멈춘다.
         bool isFrozen = isShown && lesson != Lesson.Watched && lesson != Lesson.Pick && !(lesson == Lesson.Speech && display.IsTyping);
-        GameClock.SetSpeed(isFrozen ? 0f : lesson == Lesson.Pick ? pickSpeed : game != null && game.NeedsSlowTime ? game.TutorialSpeed : 1f);
+        GameClock.SetSpeed(isFrozen ? 0f : lesson == Lesson.Pick && !desk.IsPracticing ? pickSpeed
+            : lesson == Lesson.Cheat && game.NeedsSlowTime ? game.TutorialSpeed : 1f);
         // 말을 읽거나 물건을 내려놓으라고 하는 동안에는 물건을 만질 수 없다.
         shade.raycastTarget = lesson == Lesson.Speech || isFrozen && lesson == Lesson.Caught;
 
@@ -305,6 +309,10 @@ public class CheatTutorial : MonoBehaviour, IPointerDownHandler, IPointerClickHa
 
     private Lesson FindLesson(CheatGame game)
     {
+        if (desk.IsPracticing)
+        {
+            return game != null ? Lesson.Cheat : desk.IsWaitingPractice ? Lesson.Pick : Lesson.None;
+        }
         if (!display.IsTutorial || display.Current == null || judge.IsReacting)
         {
             return Lesson.None;
@@ -333,7 +341,7 @@ public class CheatTutorial : MonoBehaviour, IPointerDownHandler, IPointerClickHa
         {
             return Lesson.Merge;
         }
-        return game != null ? Lesson.Cheat : Lesson.None;
+        return Lesson.None;
     }
 
     // 컨닝을 한 번 해 본 뒤, 손님이 보고 있어 아무것도 만질 수 없을 때 알려 준다. 그럴 틈이 없었으면 방울을 합치기 전에 알려 준다.
@@ -391,6 +399,10 @@ public class CheatTutorial : MonoBehaviour, IPointerDownHandler, IPointerClickHa
             }
         }
         Vector3 center = transform.TransformPoint((min + max) * 0.5f);
+        if (desk.IsPracticing)
+        {
+            return TutorialStep.Area(PracticeId - desk.PracticeIndex, desk.PracticeGuide, center, (max - min) * 0.5f + Vector2.one * ItemMargin, ItemMargin * 2f, watchedDelay);
+        }
         return TutorialStep.Area(IsConfessing ? ConfessionId : PickId, IsConfessing ? confessionGuide : pickGuide, center, (max - min) * 0.5f + Vector2.one * ItemMargin, ItemMargin * 2f, watchedDelay);
     }
 

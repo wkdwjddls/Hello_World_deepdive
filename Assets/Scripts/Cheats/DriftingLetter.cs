@@ -65,7 +65,14 @@ public class DriftingLetter : MonoBehaviour
     public void Tint(Color tint) => label.color = color = tint;
 
     /// <summary>스스로 떠다니지 않고, MoveTo()로 정해 주는 자리에 머문다.</summary>
-    public void Hold() => velocity = Vector2.zero;
+    public void Hold()
+    {
+        velocity = Vector2.zero;
+        IsHeld = true;
+    }
+
+    /// <summary>단어에 묶여 스스로 떠다니지 않는지 여부.</summary>
+    public bool IsHeld { get; private set; }
 
     public void MoveTo(Vector2 position) => rect.anchoredPosition = position;
 

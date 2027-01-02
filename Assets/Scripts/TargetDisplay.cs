@@ -52,6 +52,7 @@ public class TargetDisplay : MonoBehaviour
         storyMode = story;
         startsWithTutorial = tutorial;
         skipGuestGap = true;
+        isPrepared = true;
     }
 
     private static readonly string[] StoryKeys =
@@ -63,6 +64,8 @@ public class TargetDisplay : MonoBehaviour
     private Target[] roster;
     private bool storyMode;
     private bool skipGuestGap;
+    // 물건을 익히는 과정을 이미 마쳤거나, 실패한 손님부터 이어서 하느라 필요 없는지 여부
+    private bool isPrepared;
     [SerializeField] private bool showVisitEpilogue = true;
     // 테스트 플레이에서 고른 첫 손님. 고르지 않았으면 null.
     private Target firstTarget;
@@ -91,6 +94,11 @@ public class TargetDisplay : MonoBehaviour
     /// 튜토리얼로 진행하는 첫 손님인지 여부. 이 손님은 의심하지 않고 시간이 다 돼도 떠나지 않으며, 컨닝은 모두 튜토리얼로 진행한다.
     /// </summary>
     public bool IsTutorial { get; private set; }
+
+    internal CheatDesk Desk { get; set; }
+
+    /// <summary>첫 손님이 오기 전에 물건을 익히는 중인지 여부.</summary>
+    public bool IsPracticing => Desk != null && Desk.IsPracticing;
 
     /// <summary>손님의 말풍선. 할 말이 없으면 꺼져 있다.</summary>
     public RectTransform SpeechBubble => (RectTransform)speechBubble.transform;
@@ -239,6 +247,18 @@ public class TargetDisplay : MonoBehaviour
         }
 
         IsTutorial = startsWithTutorial && nextIndex == 0;
+        if (!isPrepared && Desk != null)
+        {
+            isPrepared = true;
+            if (IsTutorial)
+            {
+                yield return Desk.Practice();
+            }
+            else
+            {
+                Desk.SkipPractice();
+            }
+        }
         // 프리팹의 위치는 손님마다 등장 지점에서 비켜서는 거리이다.
         bool firstInScene = nextIndex == 0 || skipGuestGap;
         skipGuestGap = false;

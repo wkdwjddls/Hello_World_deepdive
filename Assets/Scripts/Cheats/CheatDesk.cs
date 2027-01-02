@@ -321,6 +321,139 @@ public class CheatDesk : MonoBehaviour
         noticeTimer = null;
     }
 
+    // 고서에서 책갈피를 고르는 것까지 익히도록, 처음 펼친 편에 글귀가 없는 키워드를 쓴다.
+    private const string PracticeKeyword = "밀밭";
+
+    // 연습하는 순서와, 그때 나타나는 낱말
+    private static readonly (Type game, string word)[] Practices =
+    {
+        (typeof(BookGame), "지혜"), (typeof(TelescopeGame), "맑음"), (typeof(GlobeGame), "세상"),
+        (typeof(CandleGame), "운명"), (typeof(CrystalBallGame), "인연"),
+    };
+
+    private GameObject skipButton;
+    private bool isPracticeSkipped;
+
+    // 지금 집어 들어 익혀야 하는 물건. 혼잣말하는 동안에는 null.
+    private CheatGame practiceGame;
+
+    /// <summary>첫 손님이 오기 전에 물건을 하나씩 익히는 중인지 여부.</summary>
+    public bool IsPracticing { get; private set; }
+
+    /// <summary>익힐 물건을 집기를 기다리는 중인지 여부.</summary>
+    public bool IsWaitingPractice => practiceGame != null && openGame == null && !practiceGame.IsFound;
+
+    /// <summary>익힐 물건을 집으라는 안내와, 물건마다 다른 번호.</summary>
+    public string PracticeGuide => SageTutorialLines.Read("Practice", practiceGame.GetType().Name + "Pick", "이 물건을 집어 보자.");
+    public int PracticeIndex => Array.FindIndex(Practices, each => each.game == practiceGame.GetType());
+
+    /// <summary>혼잣말을 하며 물건을 하나씩 집어 1단계를 푼다. 모두 풀거나 건너뛰면 첫 손님은 2단계부터 시작한다.</summary>
+    internal IEnumerator Practice()
+    {
+        IsPracticing = true;
+        isPracticeSkipped = false;
+        BuildSkipButton();
+        yield return new WaitForSeconds(1f);
+        yield return Mutter("start", "손님이 오기 전에 스승님의 물건부터 손에 익혀 두자.");
+        foreach ((Type type, string word) in Practices)
+        {
+            Cheat cheat = Array.Find(cheats, each => each.game.GetType() == type);
+            if (cheat == null)
+            {
+                continue;
+            }
+            yield return Mutter(type.Name, null);
+            if (isPracticeSkipped)
+            {
+                break;
+            }
+            if (cheat.game is BookGame book)
+            {
+                var label = display.SpeechBubble.GetComponentInChildren<TMPro.TMP_Text>(true);
+                book.SetSubject(PracticeKeyword, label != null ? label.font : null);
+            }
+            cheat.game.Prepare(word);
+            practiceGame = cheat.game;
+            RefreshButtons();
+            // 도중에 내려놓아도 다 풀 때까지 다시 집게 한다.
+            while (!isPracticeSkipped && (!cheat.game.IsFound || openGame != null))
+            {
+                yield return null;
+            }
+            practiceGame = null;
+            RefreshButtons();
+        }
+        yield return Mutter("finish", "이 정도면 흉내는 낼 수 있겠어.");
+        Destroy(skipButton);
+        if (isPracticeSkipped)
+        {
+            PutDown();
+            SkipPractice();
+        }
+        IsPracticing = false;
+        RefreshButtons();
+    }
+
+    /// <summary>연습하지 않고 시작할 때도 첫 손님의 단계는 같게 맞춘다.</summary>
+    internal void SkipPractice()
+    {
+        foreach (Cheat cheat in cheats)
+        {
+            cheat.game.StartAt(CheatGame.FirstGuestStage);
+        }
+    }
+
+    // 일시정지 버튼의 왼쪽에 둔다. 안내의 어둠보다는 앞이고 일시정지 창보다는 뒤이다.
+    private void BuildSkipButton()
+    {
+        Transform root = display.SpeechBubble.GetComponentInParent<Canvas>(true).rootCanvas.transform;
+        skipButton = new GameObject("SkipPractice", typeof(RectTransform), typeof(Image), typeof(Button));
+        var rect = (RectTransform)skipButton.transform;
+        rect.SetParent(root, false);
+        Transform tutorial = root.Find("Tutorial");
+        if (tutorial != null) rect.SetSiblingIndex(tutorial.GetSiblingIndex() + 1);
+        rect.anchorMin = rect.anchorMax = Vector2.one;
+        rect.pivot = new Vector2(1f, .5f);
+        rect.anchoredPosition = new Vector2(-160f, -67f);
+        rect.sizeDelta = new Vector2(240f, 62f);
+        skipButton.GetComponent<Image>().color = new Color(0.13f, 0.08f, 0.04f, 0.94f);
+        var button = skipButton.GetComponent<Button>();
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+        button.onClick.AddListener(OnPracticeSkipped);
+
+        var label = new GameObject("Label", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI)).GetComponent<TMPro.TextMeshProUGUI>();
+        label.rectTransform.SetParent(rect, false);
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
+        var sample = display.SpeechBubble.GetComponentInChildren<TMPro.TMP_Text>(true);
+        if (sample && sample.font) label.font = sample.font;
+        label.text = SageTutorialLines.Read("Practice", "skip", "연습 건너뛰기");
+        label.fontSize = 28f;
+        label.alignment = TMPro.TextAlignmentOptions.Center;
+        label.raycastTarget = false;
+    }
+
+    private void OnPracticeSkipped()
+    {
+        if (GameClock.IsPaused)
+        {
+            return;
+        }
+        isPracticeSkipped = true;
+        skipButton.SetActive(false);
+        display.HideSage();
+    }
+
+    private IEnumerator Mutter(string id, string fallback)
+    {
+        string line = SageTutorialLines.Read("Practice", id, fallback);
+        if (!isPracticeSkipped && !string.IsNullOrWhiteSpace(line))
+        {
+            yield return display.SpeakSage(line);
+        }
+    }
+
     private Target target;
     private CheatGame openGame;
     private bool isUsable;
@@ -351,6 +484,7 @@ public class CheatDesk : MonoBehaviour
 
     private void Awake()
     {
+        display.Desk = this;
         display.TargetChanged += OnTargetChanged;
         puzzle.Mistake += OnMistake;
         judge.Judged += OnJudged;
@@ -507,6 +641,7 @@ public class CheatDesk : MonoBehaviour
         SageAudio.Open(openGame);
         entrance.Play(cheat.button.transform.position);
         openGame.IsLearning = display.IsTutorial;
+        openGame.IsGuided = IsPracticing;
         if (openGame.Stage > 1)
         {
             banner.Show(openGame);
@@ -572,6 +707,12 @@ public class CheatDesk : MonoBehaviour
 
     private void OnFound(CheatGame game)
     {
+        // 연습에서 찾은 낱말은 조각이 아니므로 방울로 떠오르지 않는다.
+        if (IsPracticing)
+        {
+            if (openGame == game) StartCoroutine(FinishCheat(game, openSerial));
+            return;
+        }
         if (visit != null)
         {
             if (!bundles.TryGetValue(game, out var group) || group.Count == 0) return;
@@ -615,6 +756,13 @@ public class CheatDesk : MonoBehaviour
     {
         foreach (Cheat cheat in cheats)
         {
+            if (IsPracticing)
+            {
+                bool isNext = cheat.game == practiceGame && !cheat.game.IsFound;
+                cheat.button.image.color = isNext ? Color.white : foundColor;
+                cheat.button.interactable = isNext;
+                continue;
+            }
             bool unrelated = visit != null && !bundles.ContainsKey(cheat.game);
             bool isFound = remaining.Count == 0 || (unrelated ? display.IsTutorial : cheat.game.IsFound);
             bool isBlocked = isGuestSleepy && cheat.blockedWhileSleepy;

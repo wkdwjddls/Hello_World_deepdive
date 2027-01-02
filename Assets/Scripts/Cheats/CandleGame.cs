@@ -10,8 +10,9 @@ using Random = UnityEngine.Random;
 /// 촛불 컨닝. 높이가 다른 초 세 자루 위로 불씨가 내려온다. 불씨가 심지에 닿는 순간 그 초를 클릭하거나 키(왼쪽부터 A, W, D)를 누르면 불꽃이 자라고,
 /// 불빛 사이에 아주 희미하게 일렁이는 빛이 성공할 때마다 선명해지고, 정해진 횟수를 채우면 비로소 글자가 떠오른다. 자란 불꽃은 초를 내려놓아도 남아 있다.
 /// 아무 때나 마구 누르지 못하도록, 불씨가 없을 때 누르면 그 초는 잠시 눌리지 않는다.
-/// 1단계는 곧게 떨어지고, 2단계부터는 좌우로 흔들리며 돌아서 오기도 한다. 3단계부터는 진짜와 짝을 지어 내려오다가 도중에 사라지는 푸른 가짜 불씨가 섞인다.
-/// 4단계는 불씨 하나가 둘로 갈라져 두 초를 함께 눌러야 하고, 5단계는 셋으로 갈라지거나 여럿이 하나로 합쳐지기도 한다.
+/// 1단계는 곧고 느리게, 2단계는 곧게 떨어지고, 3단계부터는 좌우로 흔들리며 돌아서 오기도 한다. 4단계부터는 떨어지는 빠르기가 제멋대로 바뀐다.
+/// 5단계는 진짜와 짝을 지어 내려오다가 도중에 사라지는 푸른 가짜 불씨가 섞인다. 6단계는 불씨 하나가 둘로 갈라져 두 초를 함께 눌러야 하고,
+/// 7단계는 셋으로 갈라지거나 여럿이 하나로 합쳐지기도 한다. 8단계는 거기에 가짜 불씨가 섞이고, 9단계는 갈라진 불씨 가운데에도 가짜가 있다.
 /// </summary>
 public class CandleGame : CheatGame
 {
@@ -44,10 +45,17 @@ public class CandleGame : CheatGame
     // 불씨 하나를 모은 뒤 빛이 그만큼 선명해지는 빠르기 (1초에 바뀌는 진하기)
     private const float ClearSpeed = 0.4f;
 
-    private const int SwayStage = 2;
-    private const int FalseStage = 3;
-    private const int SplitStage = 4;
-    private const int MergeStage = 5;
+    private const int SwayStage = 3;
+    private const int UnevenStage = 4;
+    private const int FalseStage = 5;
+    private const int SplitStage = 6;
+    private const int MergeStage = 7;
+    private const int FalseMergeStage = 8;
+    private const int FalseSplitStage = 9;
+
+    // 떨어지는 빠르기가 바뀌는 정도(0.7이면 0.3배에서 1.7배 사이)와, 바뀌는 빠르기
+    private const float UnevenDepth = 0.7f;
+    private const float UnevenRate = 4f;
 
     // 가짜 불씨가 흐려지기 시작해 다 사라질 때까지의 시간(초)
     private const float VanishDuration = 0.3f;
@@ -68,6 +76,8 @@ public class CandleGame : CheatGame
         // 출발하는 자리. 심지에서 옆으로 벗어난 거리와 높이이다.
         public Vector2 start;
         public float speed;
+        // 빠르기가 제멋대로 바뀌는 박자. 함께 오는 불씨끼리는 같다.
+        public float flowPhase;
         public float swayWidth;
         public float swaySpeed;
         public float swayPhase;
@@ -99,7 +109,7 @@ public class CandleGame : CheatGame
     [Tooltip("클릭 대신 누를 수 있는 키. 초와 순서가 같다")]
     [SerializeField] private Key[] keys = { Key.A, Key.W, Key.D };
     [Tooltip("1단계부터 차례로, 글자가 드러날 때까지 성공해야 하는 횟수")]
-    [SerializeField] private int[] goals = { 8, 8, 8, 10, 12 };
+    [SerializeField] private int[] goals = { 5, 8, 8, 8, 8, 8, 8, 8, 8 };
 
     [Header("불씨")]
     [Tooltip("복제해서 사용할 불씨 (비활성 상태로 둔다)")]
@@ -108,7 +118,9 @@ public class CandleGame : CheatGame
     [SerializeField] private RectTransform sky;
     [Tooltip("1초에 떨어지는 거리 (최소, 최대). 불씨마다 다르다")]
     [SerializeField] private Vector2 fallSpeed = new Vector2(330f, 470f);
-    [Tooltip("4단계부터 불씨가 내려오는 빠르기의 배율 (1.3 = 30% 빠르게). 심지에 닿는 간격과 판정 시간은 그대로다")]
+    [Tooltip("1단계에서 불씨가 내려오는 빠르기의 배율 (0.6 = 40% 느리게). 그만큼 드물게 온다")]
+    [SerializeField, Range(0.1f, 1f)] private float firstFallPace = 0.6f;
+    [Tooltip("6단계부터 불씨가 내려오는 빠르기의 배율 (1.3 = 30% 빠르게). 심지에 닿는 간격과 판정 시간은 그대로다")]
     [SerializeField, Min(1f)] private float lateFallBoost = 1.3f;
     [Tooltip("출발하는 자리가 심지의 바로 위에서 좌우로 벗어날 수 있는 거리")]
     [SerializeField, Min(0f)] private float startSpread = 80f;
@@ -131,8 +143,8 @@ public class CandleGame : CheatGame
     [Tooltip("잘못 누른 초가 눌리지 않는 시간(초)")]
     [SerializeField, Min(0f)] private float lockDuration = 0.5f;
 
-    [Header("가짜 불씨 (3단계부터)")]
-    [Tooltip("진짜와 함께 가짜가 내려올 확률")]
+    [Header("가짜 불씨 (5, 8, 9단계)")]
+    [Tooltip("진짜와 함께 가짜가 내려올 확률. 9단계에서는 갈라진 불씨 하나가 가짜일 확률이기도 하다")]
     [SerializeField, Range(0f, 1f)] private float falseChance = 0.4f;
     [Tooltip("심지까지 이만큼(초: 최소, 최대) 남으면 사라진다. 판정 시간보다 길어야 한다")]
     [SerializeField] private Vector2 vanishTime = new Vector2(0.5f, 0.75f);
@@ -140,10 +152,10 @@ public class CandleGame : CheatGame
     [SerializeField] private Material falseEmber;
     [SerializeField] private Color falseTrailColor = new Color(0.6f, 0.62f, 1f, 0.55f);
 
-    [Header("갈라지고 합쳐지는 불씨 (4단계부터)")]
-    [Tooltip("4단계에서 둘로 갈라지는 불씨의 비율")]
+    [Header("갈라지고 합쳐지는 불씨 (6단계부터)")]
+    [Tooltip("6단계에서 둘로 갈라지는 불씨의 비율")]
     [SerializeField, Range(0f, 1f)] private float splitChance = 0.6f;
-    [Tooltip("5단계에서 셋으로 갈라지는 불씨, 둘로 갈라지는 불씨, 합쳐지는 불씨의 비율. 나머지는 하나씩 온다")]
+    [Tooltip("7단계부터 셋으로 갈라지는 불씨, 둘로 갈라지는 불씨, 합쳐지는 불씨의 비율. 나머지는 하나씩 온다")]
     [SerializeField] private Vector3 lastStageChances = new Vector3(0.3f, 0.2f, 0.3f);
     [Tooltip("갈라지거나 합쳐진 뒤 심지에 닿을 때까지의 시간(초)")]
     [SerializeField, Min(0.5f)] private float jointTime = 0.9f;
@@ -226,9 +238,10 @@ public class CandleGame : CheatGame
     private float WispAlpha => hitCount == 0 ? 0f
         : Mathf.Lerp(faintAlpha, wordAlpha, Mathf.Pow(Mathf.InverseLerp(1f, Goal, hitCount), clearCurve));
 
-    private float FallBoost => Stage >= SplitStage ? lateFallBoost : 1f;
-    private float JointTime => jointTime / FallBoost;
-    private float JointSpeed => jointSpeed * FallBoost;
+    private bool HasFalse => Stage == FalseStage || Stage >= FalseMergeStage;
+    private float FallPace => Stage <= 1 ? firstFallPace : Stage >= SplitStage ? lateFallBoost : 1f;
+    private float JointTime => jointTime / FallPace;
+    private float JointSpeed => jointSpeed * FallPace;
 
     private float HitWindow => hitWindow * Blessings.Amount(BlessingKind.LongTouch, 1f);
 
@@ -295,7 +308,7 @@ public class CandleGame : CheatGame
         for (int i = embers.Count - 1; i >= 0; i--)
         {
             Ember ember = embers[i];
-            bool wasBefore = ember.timeLeft > JointTime;
+            bool wasBefore = Flow(ember, ember.timeLeft) > JointTime;
             ember.timeLeft -= Time.deltaTime;
             Place(ember);
             if (ember.isFalse && ember.timeLeft <= ember.vanishTime)
@@ -303,7 +316,7 @@ public class CandleGame : CheatGame
                 Remove(ember);
                 continue;
             }
-            if (ember.joint != null && wasBefore && ember.timeLeft <= JointTime)
+            if (ember.joint != null && wasBefore && Flow(ember, ember.timeLeft) <= JointTime)
             {
                 PassJoint(ember);
                 continue;
@@ -351,7 +364,7 @@ public class CandleGame : CheatGame
         lastArrival -= Time.deltaTime;
         while (lastArrival < LongestFall)
         {
-            lastArrival += Random.Range(interval.x, interval.y);
+            lastArrival += Random.Range(interval.x, interval.y) / Mathf.Min(1f, FallPace);
             int joined = PickJoined(out bool isMerge);
             if (joined > 1)
             {
@@ -362,7 +375,7 @@ public class CandleGame : CheatGame
             }
             Ember ember = CreateEmber(PickLane(), lastArrival);
             Release(ember);
-            if (Stage >= FalseStage && Random.value < falseChance)
+            if (HasFalse && Random.value < falseChance)
             {
                 Release(CreateFalseTwin(ember));
             }
@@ -406,6 +419,9 @@ public class CandleGame : CheatGame
             point.x += TipOf((first + i) % candles.Length).x / landings;
         }
         var joint = new Joint { point = point, isMerge = isMerge };
+        bool hasFalse = Stage >= FalseSplitStage && !isMerge && Random.value < falseChance;
+        // 가짜가 섞이면, 갈라진 뒤 알아볼 틈이 있도록 심지 가까이에서 느려지는 박자를 쓴다.
+        float flowPhase = hasFalse ? Random.Range(1.4f, 2.1f) : Random.Range(0f, Mathf.PI * 2f);
         for (int i = 0; i < count; i++)
         {
             Ember ember = CreateEmber(isMerge ? first : (first + i) % candles.Length, lastArrival);
@@ -414,6 +430,12 @@ public class CandleGame : CheatGame
             ember.source = new Vector2(point.x + side, sky.anchoredPosition.y);
             ember.isExtra = i > 0;
             ember.size = 1f;
+            ember.flowPhase = flowPhase;
+            if (hasFalse && i == count - 1)
+            {
+                ember.isFalse = true;
+                ember.vanishTime = HitWindow + Random.Range(0.1f, 0.2f);
+            }
             Release(ember);
         }
     }
@@ -451,6 +473,7 @@ public class CandleGame : CheatGame
         twin.start.x = Mathf.Abs(twin.start.x) * Mathf.Sign(lane - real.lane);
         twin.detour = real.detour;
         twin.detourTurns = real.detourTurns;
+        twin.flowPhase = real.flowPhase;
         // 초마다 높이가 다르므로, 떨어지는 시간이 진짜와 같아지는 빠르기로 맞춘다.
         twin.speed = twin.start.y * real.speed / real.start.y;
         return twin;
@@ -468,7 +491,8 @@ public class CandleGame : CheatGame
             lane = lane,
             timeLeft = timeLeft,
             start = new Vector2(isStraight ? 0f : Random.Range(-startSpread, startSpread), height),
-            speed = Random.Range(fallSpeed.x, fallSpeed.y) * FallBoost,
+            speed = Random.Range(fallSpeed.x, fallSpeed.y) * FallPace,
+            flowPhase = Random.Range(0f, Mathf.PI * 2f),
             swayWidth = isStraight ? 0f : Random.Range(swayWidth.x, swayWidth.y),
             swaySpeed = Random.Range(swaySpeed.x, swaySpeed.y),
             swayPhase = Random.Range(0f, Mathf.PI * 2f),
@@ -485,9 +509,10 @@ public class CandleGame : CheatGame
             float longest = Stage >= SplitStage ? JointTime + (sky.anchoredPosition.y - HighestTip - jointHeight) / JointSpeed : 0f;
             for (int i = 0; i < candles.Length; i++)
             {
-                longest = Mathf.Max(longest, (sky.anchoredPosition.y - TipOf(i).y) / (fallSpeed.x * FallBoost));
+                longest = Mathf.Max(longest, (sky.anchoredPosition.y - TipOf(i).y) / (fallSpeed.x * FallPace));
             }
-            return longest;
+            // 빠르기가 바뀌면 그만큼 늦게 닿을 수 있다.
+            return Stage >= UnevenStage ? longest + 2f * UnevenDepth / UnevenRate : longest;
         }
     }
 
@@ -527,7 +552,7 @@ public class CandleGame : CheatGame
             shown *= Mathf.Clamp01((ember.timeLeft - ember.vanishTime) / VanishDuration);
         }
         float scale = Mathf.Abs(ember.timeLeft) <= HitWindow ? TouchScale : 1f;
-        if (ember.joint != null && ember.joint.isMerge != ember.timeLeft > JointTime)
+        if (ember.joint != null && ember.joint.isMerge != Flow(ember, ember.timeLeft) > JointTime)
         {
             // 한 덩어리로 보이는 동안
             shown = ember.isExtra ? 0f : shown;
@@ -543,8 +568,19 @@ public class CandleGame : CheatGame
         }
     }
 
+    // 빠르기가 제멋대로 바뀌는 단계에서, 고르게 떨어졌다면 남았을 시간(초). 심지에 닿는 때는 바뀌지 않고, 거꾸로 올라가지도 않는다.
+    private float Flow(Ember ember, float timeLeft)
+    {
+        if (Stage < UnevenStage || timeLeft <= 0f)
+        {
+            return timeLeft;
+        }
+        return timeLeft + UnevenDepth / UnevenRate * (Mathf.Sin(timeLeft * UnevenRate + ember.flowPhase) - Mathf.Sin(ember.flowPhase));
+    }
+
     private Vector2 PositionAt(Ember ember, float timeLeft)
     {
+        timeLeft = Flow(ember, timeLeft);
         Vector2 tip = TipOf(ember.lane);
         if (ember.joint == null)
         {

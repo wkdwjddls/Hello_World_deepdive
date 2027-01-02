@@ -3,11 +3,13 @@ using UnityEngine;
 using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
-/// <summary>스킬 체크. 계속 도는 바늘이 붉은 칸에 들어왔을 때 Press()가 불리면 성공하고, 칸 밖에서 불리면 실수다. 칸을 그냥 지나치거나 실수해도 성공할 때까지 바늘은 계속 돈다. 높은 단계에서는 바늘이 가끔 거꾸로 돈다.</summary>
+/// <summary>스킬 체크. 계속 도는 바늘이 붉은 칸에 들어왔을 때 Press()가 불리면 성공하고, 칸 밖에서 불리면 실수다. 칸을 그냥 지나치거나 실수해도 성공할 때까지 바늘은 계속 돈다. 높은 단계에서는 바늘이 가끔 거꾸로 돌거나, 칸이 둘이고 그 가운데 붉은 칸이 자꾸 바뀐다.</summary>
 public class SkillCheck : MonoBehaviour
 {
     private static readonly int ZoneId = Shader.PropertyToID("_Zone");
     private static readonly int ZoneColorId = Shader.PropertyToID("_ZoneColor");
+    private static readonly int DecoyId = Shader.PropertyToID("_Decoy");
+    private static readonly int DecoyColorId = Shader.PropertyToID("_DecoyColor");
 
     // 칸이 커졌다 작아지는 빠르기와, 바늘의 빠르기가 바뀌는 빠르기
     private const float PulseSpeed = 5f;
@@ -18,6 +20,9 @@ public class SkillCheck : MonoBehaviour
 
     private const float FadeDuration = 0.15f;
     private const float LargestZone = 220f;
+    // 칸이 둘일 때 한 칸의 가장 큰 크기와, 두 칸이 떨어지는 가장 짧은 거리 (각도)
+    private const float LargestTwin = 150f;
+    private const float TwinGap = 15f;
 
     // 바늘이 느려졌다가 반대로 도는 데 걸리는 시간(초)
     private const float TurnDuration = 0.4f;
@@ -40,6 +45,8 @@ public class SkillCheck : MonoBehaviour
         public Vector2 reverseInterval;
         [Tooltip("거꾸로 도는 시간(초: 최소, 최대)")]
         public Vector2 reverseDuration = new Vector2(0.7f, 1.3f);
+        [Tooltip("칸을 둘 보여주고 붉은 칸이 서로 바뀌기까지의 시간(초: 최소, 최대). 0이면 칸이 하나다")]
+        public Vector2 swapInterval;
     }
 
     [Tooltip("바늘이 한 바퀴 도는 시간(초)")]
@@ -54,6 +61,8 @@ public class SkillCheck : MonoBehaviour
     [SerializeField] private Color zoneColor = Color.red;
     [Tooltip("바늘이 붉은 칸 안에 있을 때의 칸 색")]
     [SerializeField] private Color hotColor = Color.white;
+    [Tooltip("칸이 둘일 때, 지금은 틀린 칸의 색")]
+    [SerializeField] private Color decoyColor = new Color(0.36f, 0.46f, 0.68f);
 
     private Rule rule;
     private Material material;
@@ -61,6 +70,9 @@ public class SkillCheck : MonoBehaviour
     // 붉은 칸의 가운데와, 커지거나 작아지기 전의 크기
     private float center;
     private float baseSize;
+    // 지금은 틀린 칸의 가운데와, 두 칸이 바뀔 때까지 남은 시간
+    private float decoy;
+    private float nextSwap;
     private float size;
     // 칸이 나온 뒤, 또는 실수해서 다시 보여준 뒤 지난 시간
     private float shownTime;
@@ -78,7 +90,11 @@ public class SkillCheck : MonoBehaviour
     public event Action Missed;
 
     /// <summary>바늘이 붉은 칸 안에 있는지 여부.</summary>
-    public bool IsInZone => Mathf.Abs(Mathf.DeltaAngle(angle, center)) <= size * 0.5f;
+    public bool IsInZone => IsNear(center);
+
+    private bool HasDecoy => rule.swapInterval.y > 0f;
+
+    private bool IsNear(float middle) => Mathf.Abs(Mathf.DeltaAngle(angle, middle)) <= size * 0.5f;
 
     private void OnDestroy() => Destroy(material);
 
@@ -103,7 +119,13 @@ public class SkillCheck : MonoBehaviour
     private void ShowZone()
     {
         baseSize = Mathf.Min(LargestZone, Random.Range(rule.zoneSize.x, rule.zoneSize.y) * Blessings.Amount(BlessingKind.WideZone, 1f));
+        if (HasDecoy)
+        {
+            baseSize = Mathf.Min(LargestTwin, baseSize);
+        }
         center = angle + heading * (Random.Range(rule.zoneStart.x, rule.zoneStart.y) + baseSize * 0.5f);
+        decoy = center + Random.Range(baseSize + TwinGap, 360f - baseSize - TwinGap);
+        nextSwap = Random.Range(rule.swapInterval.x, rule.swapInterval.y);
         shownTime = 0f;
         IsRunning = true;
         SageAudio.Play("skill_check_idle", 0.65f);
@@ -135,7 +157,7 @@ public class SkillCheck : MonoBehaviour
     public void Cancel()
     {
         IsRunning = false;
-        Paint(0f, zoneColor);
+        Paint(0f, zoneColor, 0f);
         gameObject.SetActive(false);
     }
 
@@ -144,7 +166,23 @@ public class SkillCheck : MonoBehaviour
         shownTime += Time.deltaTime;
         UpdateTurn();
         angle += 360f / roundDuration * Pace() * turn * Time.deltaTime;
+        UpdateSwap();
         Refresh();
+    }
+
+    // 누르려는 순간에 바뀌면 억울하므로, 바늘이 두 칸 모두의 밖에 있을 때만 바꾼다.
+    private void UpdateSwap()
+    {
+        if (!HasDecoy)
+        {
+            return;
+        }
+        nextSwap -= Time.deltaTime;
+        if (nextSwap <= 0f && !IsNear(center) && !IsNear(decoy))
+        {
+            (center, decoy) = (decoy, center);
+            nextSwap = Random.Range(rule.swapInterval.x, rule.swapInterval.y);
+        }
     }
 
     // 돌아서기 전에 느려지므로, 눈여겨보면 미리 알 수 있다.
@@ -181,11 +219,11 @@ public class SkillCheck : MonoBehaviour
         {
             color.a *= 1f - Mathf.Clamp01((shownTime - rule.visibleTime) / FadeDuration);
         }
-        Paint(size * 0.5f, color);
+        Paint(size * 0.5f, color, HasDecoy ? size * 0.5f : 0f);
     }
 
     // 고리는 바늘과 칸이 없을 때도 보인다.
-    private void Paint(float halfSize, Color color)
+    private void Paint(float halfSize, Color color, float decoyHalfSize)
     {
         if (material == null)
         {
@@ -195,5 +233,7 @@ public class SkillCheck : MonoBehaviour
         }
         material.SetVector(ZoneId, new Vector4(Mathf.Repeat(center, 360f), halfSize));
         material.SetColor(ZoneColorId, color);
+        material.SetVector(DecoyId, new Vector4(Mathf.Repeat(decoy, 360f), decoyHalfSize));
+        material.SetColor(DecoyColorId, decoyColor);
     }
 }

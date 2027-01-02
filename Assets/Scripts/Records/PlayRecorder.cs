@@ -17,7 +17,7 @@ public class PlayRecorder : MonoBehaviour
     private float timeLeft;
     private float timeRatio;
     private float peakSuspicion;
-    // 판이 시작된 뒤 걸린 시간. 멈춘 동안(고르기, 일시정지)에는 흐르지 않는다.
+    // 판이 시작된 뒤 걸린 시간. 멈춘 동안(고르기, 일시정지)과 첫 손님이 오기 전 물건을 익히는 동안에는 흐르지 않는다.
     private float playTime;
 
     // 프리팹과 카드 에셋, 누적 기록만 보관한다. 실패한 씬의 인스턴스는 보관하지 않는다.
@@ -95,7 +95,7 @@ public class PlayRecorder : MonoBehaviour
 
     private void Update()
     {
-        playTime += Time.deltaTime;
+        if (!display.IsPracticing) playTime += Time.deltaTime;
     }
 
     private void LateUpdate()

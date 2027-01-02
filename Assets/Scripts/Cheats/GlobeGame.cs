@@ -222,7 +222,7 @@ public class GlobeGame : CheatGame, IPointerDownHandler, IBeginDragHandler, IDra
     private void Update()
     {
         // 튜토리얼에서는 안내가 같은 말을 한다.
-        dragHint.gameObject.SetActive(!IsSpinning && !IsFound && !IsLearning);
+        dragHint.gameObject.SetActive(!IsSpinning && !IsFound && !IsGuided);
         dragHint.anchoredPosition = new Vector2(Mathf.Sin(Time.time * HintSpeed) * HintSway, dragHint.anchoredPosition.y);
         if (IsFound)
         {

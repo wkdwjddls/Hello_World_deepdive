@@ -9,7 +9,10 @@ using UnityEngine.EventSystems;
 public abstract class CheatGame : MonoBehaviour
 {
     /// <summary>마지막 단계.</summary>
-    public const int LastStage = 5;
+    public const int LastStage = 9;
+
+    /// <summary>첫 손님이 왔을 때의 단계. 1단계는 손님이 오기 전에 혼자 익힌다.</summary>
+    public const int FirstGuestStage = 2;
 
     [Tooltip("책상 위 물건에 마우스를 올렸을 때 보여줄 이름")]
     [SerializeField] private string title;
@@ -43,10 +46,15 @@ public abstract class CheatGame : MonoBehaviour
         get
         {
             if (stageHints == null || stageHints.Length == 0) return string.Empty;
-            int stage = Mathf.Clamp(Stage, 1, stageHints.Length);
-            string format = SageTutorialLines.Read(GetType().Name, "stage" + stage, stageHints[stage - 1]);
-            try { return string.Format(format, Goal); }
-            catch (FormatException) { return string.Format(stageHints[stage - 1], Goal); }
+            string fallback = stageHints[Mathf.Clamp(Stage, 1, stageHints.Length) - 1];
+            // 이 단계의 문구가 없으면 가장 가까운 앞 단계의 것을 쓴다.
+            string format = null;
+            for (int stage = Stage; stage >= 1 && format == null; stage--)
+            {
+                format = SageTutorialLines.Read(GetType().Name, "stage" + stage, null);
+            }
+            try { return string.Format(format ?? fallback, Goal); }
+            catch (FormatException) { return string.Format(fallback, Goal); }
         }
     }
     public Color BubbleTint => bubbleTint;
@@ -63,7 +71,7 @@ public abstract class CheatGame : MonoBehaviour
     public int Stage { get; private set; } = 1;
 
     /// <summary>다음 조각을 숨길 때의 단계. 직접 풀었으면 지금보다 한 단계 높다.</summary>
-    public int NextStage => IsFound && !isGiven ? Mathf.Min(Stage + 1, LastStage) : Stage;
+    public virtual int NextStage => IsFound && !isGiven ? Mathf.Min(Stage + 1, LastStage) : Stage;
 
     /// <summary>이번 단계에서 성공해야 하는 횟수.</summary>
     protected virtual int Goal => 1;
@@ -73,6 +81,9 @@ public abstract class CheatGame : MonoBehaviour
 
     /// <summary>튜토리얼로 진행하는지 여부. 이때는 실수해도 의심받지 않는다.</summary>
     public bool IsLearning { get; set; }
+
+    /// <summary>첫 손님이 오기 전, 하는 방법을 하나씩 짚어 주며 익히는 중인지 여부.</summary>
+    public bool IsGuided { get; set; }
 
     public float TutorialSpeed => tutorialSpeed;
 
@@ -102,8 +113,13 @@ public abstract class CheatGame : MonoBehaviour
         OnPieceChanged();
     }
 
-    /// <summary>이 단계부터 시작한다. 실패한 판을 다시 할 때, 첫 손님이 등장하기 전에 부른다.</summary>
-    public void StartAt(int stage) => Stage = Mathf.Clamp(stage, 1, LastStage);
+    /// <summary>이 단계부터 시작한다. 실패한 판을 다시 하거나 연습을 건너뛸 때, 첫 손님이 등장하기 전에 부른다.</summary>
+    public void StartAt(int stage)
+    {
+        Stage = Mathf.Clamp(stage, 1, LastStage);
+        // 연습에서 이미 푼 것 때문에 한 단계 더 올라가지 않게 한다.
+        IsFound = isGiven = false;
+    }
 
     protected abstract void OnPrepare();
 

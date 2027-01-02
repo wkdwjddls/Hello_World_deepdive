@@ -11,7 +11,8 @@ using Random = UnityEngine.Random;
 /// <summary>
 /// 망원경 컨닝. 창문 밖 밤하늘의 별자리를 한붓그리기로 이으면, 별들이 흩어졌다 모여 단어 모양의 별자리가 된다.
 /// 손을 떼거나 더 이을 선이 없으면 처음부터 다시 그린다.
-/// 1단계는 작은 별자리, 2단계는 아주 큰 별자리, 3단계는 두 줄로 이어져 두 번 지나가야 하는 별이 있는 별자리, 4단계는 별이 움직이는 아주 큰 별자리이고, 5단계는 거기에 구름까지 지나가며 별을 가린다.
+/// 1단계는 별 모양, 2단계는 시작할 별이 반짝이는 작은 별자리, 3단계는 작은 별자리, 4단계는 두 줄로 이어져 두 번 지나가야 하는 별자리, 5단계는 아주 큰 별자리이다.
+/// 6, 7, 8단계는 작은 별자리, 두 줄 별자리, 아주 큰 별자리의 별이 움직이고, 9단계는 움직이는 아주 큰 별자리를 구름까지 가린다.
 /// </summary>
 public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPointerUpHandler
 {
@@ -28,8 +29,10 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     // 두 별을 잇는 선이 여러 줄일 때 선 사이의 간격
     private const float LineGap = 16f;
 
-    private const int MovingStage = 4;
-    private const int CloudStage = 5;
+    private const int StartHintStage = 2;
+    private const int MovingStage = 6;
+    private const int CloudStage = 9;
+    private const int SkippedStage = 6;
 
     // 이웃한 별까지의 거리 가운데 한 별이 차지하는 비율
     private const float NeighborRatio = 0.45f;
@@ -60,15 +63,19 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         public Vector2Int[] lines;
     }
 
-    [Tooltip("1단계에서 나오는 별자리")]
+    [Tooltip("임시. 켜 두면 6단계 대신 마지막 단계(9단계)가 나온다. 지금 손님들로는 망원경이 6단계에서 끝나기 때문이다")]
+    [SerializeField] private bool skipsToLastStage = true;
+    [Tooltip("1단계에서 나오는 별 모양")]
+    [SerializeField] private Constellation[] starShapes;
+    [Tooltip("2, 3, 6단계에서 나오는 작은 별자리")]
     [SerializeField] private Constellation[] constellations;
-    [Tooltip("2단계와 4, 5단계에서 나오는 아주 큰 별자리")]
+    [Tooltip("5, 8, 9단계에서 나오는 아주 큰 별자리")]
     [SerializeField] private Constellation[] largeConstellations;
-    [Tooltip("3단계에서 나오는 별자리. 같은 선을 두 번 넣으면 두 줄로 보이고, 두 번 지나가야 한다")]
+    [Tooltip("4, 7단계에서 나오는 별자리. 같은 선을 두 번 넣으면 두 줄로 보이고, 두 번 지나가야 한다")]
     [SerializeField] private Constellation[] doubleConstellations;
-    [Tooltip("4단계부터 별이 제자리에서 벗어나는 거리")]
+    [Tooltip("6단계부터 별이 제자리에서 벗어나는 거리")]
     [SerializeField, Min(0f)] private float driftDistance = 22f;
-    [Tooltip("5단계에서 별을 가리며 지나가는 구름")]
+    [Tooltip("9단계에서 별을 가리며 지나가는 구름")]
     [SerializeField] private DriftingClouds clouds;
     [Tooltip("별자리가 놓이는 영역")]
     [SerializeField] private RectTransform sky;
@@ -149,6 +156,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     // 별자리를 완성한 뒤 글자로 변하는 동안에는 이미 답을 얻은 것으로 본다.
     public override bool IsPlaying => base.IsPlaying && !isSolved;
 
+    public override int NextStage => skipsToLastStage && base.NextStage == SkippedStage ? LastStage : base.NextStage;
+
     public override TutorialStep? Step
     {
         get
@@ -159,8 +168,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
             }
             if (current < 0)
             {
-                int start = Enumerable.Range(0, stars.Count).First(CanStart);
-                return TutorialStep.Circle(0, startGuide, stars[start].transform.position, HighlightRadius, 0.3f);
+                return TutorialStep.Circle(0, startGuide, stars[FirstStart()].transform.position, HighlightRadius, 0.3f);
             }
             Vector3 from = stars[current].transform.position;
             int next = FindNextStar(current, (bool[])isDrawn.Clone(), drawnCount);
@@ -185,8 +193,9 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
 
         Constellation[] choices = Stage switch
         {
-            1 => constellations,
-            3 => doubleConstellations,
+            1 => starShapes,
+            2 or 3 or 6 => constellations,
+            4 or 7 => doubleConstellations,
             _ => largeConstellations,
         };
         Constellation[] fresh = choices.Where(each => each.name != lastName).ToArray();
@@ -510,9 +519,10 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     // 지금 별에서 이을 수 있는 별은 크게 숨 쉬듯 빛나, 다음에 갈 곳을 알려 준다.
     private void RefreshHalo(int star, float twinkle)
     {
-        // 튜토리얼에서는 처음 누를 별도 알려 준다. 축복을 받으면 그뿐 아니라 끝까지 이을 수 있는 길만 알려 준다.
+        // 튜토리얼과 2단계에서는 처음 누를 별 하나를 크게 반짝여 알려 준다. 축복을 받으면 그뿐 아니라 끝까지 이을 수 있는 길만 알려 준다.
         bool isGuiding = Blessings.Has(BlessingKind.StarGuide);
-        bool isNext = current < 0 ? (IsLearning || isGuiding) && wrongLeft <= 0f && CanStart(star)
+        bool isStartHint = current < 0 && wrongLeft <= 0f && !isGuiding && (IsGuided || Stage == StartHintStage) && star == FirstStart();
+        bool isNext = current < 0 ? isStartHint || isGuiding && wrongLeft <= 0f && CanStart(star)
             : isResting ? star == current
             : isGuiding ? star == guided
             : CanReach(star);
@@ -521,7 +531,7 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
         // 튜토리얼에서 시간이 멈춰도 빛은 마저 바뀐다.
         color.a = Mathf.MoveTowards(halos[star].color.a, alpha * (1f + 0.2f * twinkle), Time.unscaledDeltaTime * 5f);
         halos[star].color = color;
-        halos[star].rectTransform.localScale = Vector3.one * (isNext ? 1.25f + 0.15f * twinkle : 1f);
+        halos[star].rectTransform.localScale = Vector3.one * (isNext ? 1.25f + (isStartHint ? 0.45f : 0.15f) * twinkle : 1f);
     }
 
     private void RefreshLine(int line)
@@ -558,6 +568,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     {
         return IsOdd(star) || !Enumerable.Range(0, stars.Count).Any(IsOdd);
     }
+
+    private int FirstStart() => Enumerable.Range(0, stars.Count).First(CanStart);
 
     private bool IsOdd(int star) => constellation.lines.Count(line => line.x == star || line.y == star) % 2 != 0;
 
