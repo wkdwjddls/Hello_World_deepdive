@@ -128,6 +128,8 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
     // 글자를 이루는 별마다 다른 크기
     private float[] dustScales = Array.Empty<float>();
     private Constellation constellation;
+    // 바로 앞에 나온 별자리의 이름. 실패하고 다시 해도 이어서 나오지 않도록 씬이 바뀌어도 남겨 둔다.
+    private static string lastName;
     private bool[] isDrawn;
     private bool[] isLit;
     // 두 별을 잇는 선이 여러 줄일 때, 선마다 옆으로 비켜난 거리
@@ -187,7 +189,13 @@ public class TelescopeGame : CheatGame, IPointerDownHandler, IDragHandler, IPoin
             3 => doubleConstellations,
             _ => largeConstellations,
         };
+        Constellation[] fresh = choices.Where(each => each.name != lastName).ToArray();
+        if (fresh.Length > 0)
+        {
+            choices = fresh;
+        }
         constellation = choices[Random.Range(0, choices.Length)];
+        lastName = constellation.name;
         nameText.text = constellation.name;
         nameText.alpha = 1f;
         isDrawn = new bool[constellation.lines.Length];
