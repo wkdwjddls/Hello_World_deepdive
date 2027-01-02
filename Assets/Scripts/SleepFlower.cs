@@ -54,6 +54,21 @@ public class SleepFlower : MonoBehaviour
 
     public State Current { get; private set; }
 
+    /// <summary>손님이 없어도 한 번 눌러 볼 수 있는지 여부. 누르면 꺼진다.</summary>
+    public bool IsPracticing { get; set; }
+
+    private bool CanUse => Current == State.Bloom && (IsPracticing || sleep.CanSleep);
+
+    /// <summary>연습을 마치고, 첫 손님에게 쓸 수 있도록 다시 피운다.</summary>
+    public void EndPractice()
+    {
+        IsPracticing = false;
+        if (Current != State.Bloom)
+        {
+            Bloom();
+        }
+    }
+
     private void Awake()
     {
         bloom.hint = SageTutorialLines.Read("SleepFlower", "bloom", bloom.hint);
@@ -79,7 +94,7 @@ public class SleepFlower : MonoBehaviour
                 Grow();
             }
         }
-        button.interactable = Current == State.Bloom && sleep.CanSleep;
+        button.interactable = CanUse;
     }
 
     private void OnTargetChanged(Target target)
@@ -92,7 +107,7 @@ public class SleepFlower : MonoBehaviour
 
     private void Use()
     {
-        if (Current != State.Bloom || !sleep.CanSleep)
+        if (!CanUse)
         {
             return;
         }
@@ -100,6 +115,11 @@ public class SleepFlower : MonoBehaviour
         SetState(State.Withered, witheredDuration);
         particles.Emit(blossom.position, petals);
         particles.Emit(blossom.position, pollen);
+        if (IsPracticing)
+        {
+            IsPracticing = false;
+            return;
+        }
         sleep.FallAsleep();
     }
 

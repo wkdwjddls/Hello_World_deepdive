@@ -321,8 +321,30 @@ public class CheatDesk : MonoBehaviour
         noticeTimer = null;
     }
 
-    // 고서에서 책갈피를 고르는 것까지 익히도록, 처음 펼친 편에 글귀가 없는 키워드를 쓴다.
-    private const string PracticeKeyword = "옛 왕국";
+    // 연습에서는 물건마다 키워드를 하나씩 보여준다. 물건을 풀면 손님의 키워드처럼 물러난다.
+    private void ShowPracticeKeyword(string keyword)
+    {
+        if (!keywordPanel) BuildKeywordPanel();
+        if (!keywordPanel) return;
+        totals[0] = 1;
+        collected[0] = 0;
+        researched[0] = false;
+        keywordPanel.gameObject.SetActive(true);
+        keywordLabels[1].transform.parent.gameObject.SetActive(false);
+        var card = (RectTransform)keywordLabels[0].transform.parent;
+        card.gameObject.SetActive(true);
+        keywordLabels[0].text = keyword;
+        UpdateInk(0);
+        card.anchoredPosition = new Vector2(-keywordOffset.x - card.sizeDelta.x - 16f, 0f);
+        StartCoroutine(AnimateKeyword(0, card));
+    }
+
+    private void FinishPracticeKeyword()
+    {
+        collected[0] = totals[0];
+        researched[0] = true;
+        UpdateInk(0);
+    }
 
     // 연습에서 찾은 방울로 완성하는 문장
     private static readonly string[] PracticeSentence =
@@ -330,42 +352,59 @@ public class CheatDesk : MonoBehaviour
         "별이 쏟아지던 밤", "운명처럼", "세상 어딘가에서", "역사에 남을", "가짜 현자가 태어났다",
     };
 
-    // 연습하는 순서와, 그때 나타나는 문장의 조각
-    private static readonly (Type game, string word)[] Practices =
+    // 연습하는 순서와, 그때 나타나는 문장의 조각과 키워드.
+    // 고서에서 책갈피를 고르는 것까지 익히도록, 고서의 키워드는 처음 펼친 편에 글귀가 없는 것을 쓴다. (BookSections.csv)
+    private static readonly (Type game, string word, string keyword)[] Practices =
     {
-        (typeof(BookGame), PracticeSentence[3]), (typeof(TelescopeGame), PracticeSentence[0]), (typeof(GlobeGame), PracticeSentence[2]),
-        (typeof(CandleGame), PracticeSentence[1]), (typeof(CrystalBallGame), PracticeSentence[4]),
+        (typeof(BookGame), PracticeSentence[3], "옛 왕국"),
+        (typeof(TelescopeGame), PracticeSentence[0], "내일 날씨"),
+        (typeof(GlobeGame), PracticeSentence[2], "먼 나라"),
+        (typeof(CandleGame), PracticeSentence[1], "운명의 징조"),
+        (typeof(CrystalBallGame), PracticeSentence[4], "얽힌 인연"),
     };
+
+    // 꽃잎이 지거나 고양이가 나타난 것을 지켜보는 시간(초). 그 뒤에 혼잣말로 설명한다.
+    private const float PracticeWatchTime = 1f;
 
     private GameObject skipButton;
     private bool isPracticeSkipped;
 
     // 지금 집어 들어 익혀야 하는 물건. 혼잣말하는 동안에는 null.
     private CheatGame practiceGame;
+    // 지금 눌러야 하는 것과 그 이름. 수면초와 실타래도 포함한다.
+    private RectTransform practiceItem;
+    private string practiceId;
+    private string practiceKeyword;
 
     /// <summary>첫 손님이 오기 전에 물건을 하나씩 익히는 중인지 여부.</summary>
     public bool IsPracticing { get; private set; }
 
     /// <summary>익힐 물건을 집기를 기다리는 중인지 여부.</summary>
-    public bool IsWaitingPractice => practiceGame != null && openGame == null && !practiceGame.IsFound;
+    public bool IsWaitingPractice => practiceItem != null && openGame == null && (practiceGame == null || !practiceGame.IsFound);
+
+    /// <summary>집을 물건과 함께 비출 키워드. 없으면 null.</summary>
+    public RectTransform PracticeKeywordCard => practiceGame != null && keywordPanel && keywordPanel.gameObject.activeSelf
+        ? (RectTransform)keywordLabels[0].transform.parent : null;
 
     /// <summary>연습에서 모은 방울을 눌러 문장으로 합치기를 기다리는 중인지 여부.</summary>
     public bool IsMergingPractice { get; private set; }
 
     /// <summary>익힐 물건을 집으라는 안내와, 물건마다 다른 번호.</summary>
-    public string PracticeGuide => SageTutorialLines.Read("Practice", practiceGame.GetType().Name + "Pick", "이 물건을 집어 보자.");
-    public int PracticeIndex => Array.FindIndex(Practices, each => each.game == practiceGame.GetType());
+    public string PracticeGuide => SageTutorialLines.Read("Practice", practiceId + "Pick", "이 물건을 눌러 보자.").Replace("{0}", practiceKeyword);
+    public int PracticeIndex { get; private set; }
 
-    /// <summary>혼잣말을 하며 물건을 하나씩 집어 1단계를 풀고, 모은 방울로 문장을 완성한다. 모두 풀거나 건너뛰면 첫 손님은 2단계부터 시작한다.</summary>
+    /// <summary>혼잣말을 하며 물건을 하나씩 집어 1단계를 풀고, 사이사이에 수면초와 고양이를 불러 본 뒤, 모은 방울로 문장을 완성한다. 모두 풀거나 건너뛰면 첫 손님은 2단계부터 시작한다.</summary>
     internal IEnumerator Practice()
     {
         IsPracticing = true;
         isPracticeSkipped = false;
         puzzle.BeginPractice(PracticeSentence);
+        var flower = FindFirstObjectByType<SleepFlower>();
+        var yarn = FindFirstObjectByType<CatFood>();
         BuildSkipButton();
         yield return new WaitForSeconds(1f);
         yield return Mutter("start", "손님이 오기 전에 스승님의 물건부터 손에 익혀 두자.");
-        foreach ((Type type, string word) in Practices)
+        foreach ((Type type, string word, string keyword) in Practices)
         {
             Cheat cheat = Array.Find(cheats, each => each.game.GetType() == type);
             if (cheat == null)
@@ -380,10 +419,12 @@ public class CheatDesk : MonoBehaviour
             if (cheat.game is BookGame book)
             {
                 var label = display.SpeechBubble.GetComponentInChildren<TMPro.TMP_Text>(true);
-                book.SetSubject(PracticeKeyword, label != null ? label.font : null);
+                book.SetSubject(keyword, label != null ? label.font : null);
             }
             cheat.game.Prepare(word);
             practiceGame = cheat.game;
+            SetPracticeItem((RectTransform)cheat.button.transform, type.Name, keyword);
+            ShowPracticeKeyword(keyword);
             RefreshButtons();
             // 도중에 내려놓아도 다 풀 때까지 다시 집게 한다.
             while (!isPracticeSkipped && (!cheat.game.IsFound || openGame != null))
@@ -391,7 +432,16 @@ public class CheatDesk : MonoBehaviour
                 yield return null;
             }
             practiceGame = null;
+            practiceItem = null;
             RefreshButtons();
+            if (type == typeof(GlobeGame) && flower != null)
+            {
+                yield return PracticeFlower(flower);
+            }
+            else if (type == typeof(CandleGame) && yarn != null)
+            {
+                yield return PracticeCat(yarn);
+            }
         }
         yield return MergePractice();
         yield return Mutter("finish", "이 정도면 흉내는 낼 수 있겠어.");
@@ -403,8 +453,77 @@ public class CheatDesk : MonoBehaviour
         }
         // 건너뛰었을 때 남은 방울이 손님의 조각과 섞이지 않게 한다.
         puzzle.EndPractice();
+        FinishPracticeKeyword();
+        if (flower != null)
+        {
+            flower.EndPractice();
+        }
+        if (yarn != null)
+        {
+            yarn.IsPracticing = false;
+            yarn.Visitor.EndPractice();
+        }
         IsPracticing = false;
         RefreshButtons();
+    }
+
+    private void SetPracticeItem(RectTransform item, string id, string keyword)
+    {
+        practiceItem = item;
+        practiceId = id;
+        practiceKeyword = keyword;
+        PracticeIndex++;
+    }
+
+    // 수면초를 눌러 꽃잎이 지는 것을 본다. 재울 손님이 없으므로 어떻게 되는지는 말로 설명한다.
+    private IEnumerator PracticeFlower(SleepFlower flower)
+    {
+        yield return Mutter("SleepFlower", null);
+        if (isPracticeSkipped)
+        {
+            yield break;
+        }
+        flower.IsPracticing = true;
+        SetPracticeItem((RectTransform)flower.transform, "SleepFlower", string.Empty);
+        while (!isPracticeSkipped && flower.IsPracticing)
+        {
+            yield return null;
+        }
+        practiceItem = null;
+        yield return WaitInPractice(PracticeWatchTime);
+        yield return Mutter("SleepFlowerDone", null);
+    }
+
+    // 실타래를 눌러 고양이를 부르고, 머리를 내민 동안 설명한 뒤 돌려보낸다.
+    private IEnumerator PracticeCat(CatFood yarn)
+    {
+        yield return Mutter("CatFood", null);
+        if (isPracticeSkipped)
+        {
+            yield break;
+        }
+        yarn.IsPracticing = true;
+        SetPracticeItem((RectTransform)yarn.transform, "CatFood", string.Empty);
+        while (!isPracticeSkipped && yarn.IsPracticing)
+        {
+            yield return null;
+        }
+        practiceItem = null;
+        while (!isPracticeSkipped && !yarn.Visitor.IsSettled)
+        {
+            yield return null;
+        }
+        yield return WaitInPractice(PracticeWatchTime);
+        yield return Mutter("CatFoodDone", null);
+        yarn.Visitor.EndPractice();
+    }
+
+    private IEnumerator WaitInPractice(float duration)
+    {
+        for (float left = duration; left > 0f && !isPracticeSkipped; left -= Time.deltaTime)
+        {
+            yield return null;
+        }
     }
 
     // 모은 방울을 안내에 따라 순서대로 누르고, 방울이 터지면 완성한 문장을 현자가 읽는다.
@@ -507,8 +626,9 @@ public class CheatDesk : MonoBehaviour
     public CheatGame OpenGame => openGame;
 
     /// <summary>지금 집을 수 있는 물건들.</summary>
-    public IEnumerable<RectTransform> UsableItems =>
-        cheats.Where(cheat => cheat.button.interactable).Select(cheat => (RectTransform)cheat.button.transform);
+    public IEnumerable<RectTransform> UsableItems => IsPracticing && practiceItem != null
+        ? new[] { practiceItem }
+        : cheats.Where(cheat => cheat.button.interactable).Select(cheat => (RectTransform)cheat.button.transform);
 
     /// <summary>아직 찾지 못한 조각이 있는지 여부.</summary>
     public bool HasPiecesLeft => remaining.Count > 0;
@@ -749,6 +869,7 @@ public class CheatDesk : MonoBehaviour
         // 연습에서 찾은 조각도 방울로 떠오르지만, 손님에게 할 대답이 아니므로 기록하지 않는다.
         if (IsPracticing)
         {
+            FinishPracticeKeyword();
             waiting.Add(puzzle.Add(game.Piece, FindCheat(game).button.transform.position, game.BubbleTint));
             if (openGame == game) StartCoroutine(FinishCheat(game, openSerial));
             return;

@@ -98,6 +98,35 @@ public class CatVisit : MonoBehaviour
         StartCoroutine(Visit());
     }
 
+    /// <summary>머리를 다 내밀고 앞발을 얹었는지 여부.</summary>
+    public bool IsSettled => IsHere && isRising && height >= 1f;
+
+    /// <summary>손님이 없을 때 불러 본다. EndPractice()를 부를 때까지 머무른다.</summary>
+    public void CallForPractice()
+    {
+        IsWaiting = true;
+        StartCoroutine(Peek());
+    }
+
+    /// <summary>불러 본 고양이를 돌려보낸다. 아직 오는 중이면 오지 않는다.</summary>
+    public void EndPractice()
+    {
+        if (IsWaiting)
+        {
+            StopAllCoroutines();
+            IsWaiting = false;
+        }
+        Leave();
+    }
+
+    private IEnumerator Peek()
+    {
+        yield return new WaitForSeconds(waitDuration);
+        IsWaiting = false;
+        IsHere = true;
+        yield return Move(1f);
+    }
+
     private IEnumerator Visit()
     {
         // 축복을 받은 고양이는 기다리지 않고 바로 달려온다.

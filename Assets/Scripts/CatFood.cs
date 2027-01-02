@@ -37,7 +37,15 @@ public class CatFood : MonoBehaviour
 
     private bool IsReady => timeLeft <= 0f && !visit.IsBusy;
 
-    private bool IsLocked => suspicion.Value < requiredSuspicion;
+    private bool IsLocked => !IsPracticing && suspicion.Value < requiredSuspicion;
+
+    private bool CanUse => IsReady && !IsLocked && (IsPracticing || visit.CanCall);
+
+    /// <summary>손님이 없고 의심도가 낮아도 한 번 눌러 볼 수 있는지 여부. 누르면 꺼진다.</summary>
+    public bool IsPracticing { get; set; }
+
+    /// <summary>실타래를 보고 찾아오는 고양이.</summary>
+    public CatVisit Visitor => visit;
 
     private void Awake()
     {
@@ -51,7 +59,7 @@ public class CatFood : MonoBehaviour
     private void Update()
     {
         timeLeft -= Time.deltaTime;
-        button.interactable = IsReady && !IsLocked && visit.CanCall;
+        button.interactable = CanUse;
         icon.color = !IsReady && !visit.IsWaiting ? usedColor : IsReady && IsLocked ? lockedColor : usableColor;
         tooltip.Hint = IsReady ? ReadyHint() : visit.IsWaiting ? waitingHint : emptyHint;
     }
@@ -69,13 +77,20 @@ public class CatFood : MonoBehaviour
 
     private void Use()
     {
-        if (!IsReady || IsLocked || !visit.CanCall)
+        if (!CanUse)
         {
             return;
         }
 
         motion.Hop();
         particles.Emit(icon.transform.position, crumbs);
+        if (IsPracticing)
+        {
+            // 첫 손님에게 쓸 수 있도록 기다리는 시간은 두지 않는다.
+            IsPracticing = false;
+            visit.CallForPractice();
+            return;
+        }
         timeLeft = cooldown;
         visit.Call();
     }

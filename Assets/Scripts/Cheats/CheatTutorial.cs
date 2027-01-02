@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 첫 손님이 오기 전에는 물건을 하나씩 집게 하고 쓰는 방법을 짚어 준 뒤, 모은 방울을 눌러 문장을 완성하게 한다. (CheatDesk.Practice) 이때는 시간이 아주 느리게 흐르다가, 플레이어가 행동해야 할 때 완전히 멈춘다.
+/// 첫 손님이 오기 전에는 키워드와 함께 물건을 하나씩 집게 하고 쓰는 방법을 짚어 준 뒤, 모은 방울을 눌러 문장을 완성하게 한다. (CheatDesk.Practice) 이때는 시간이 아주 느리게 흐르다가, 플레이어가 행동해야 할 때 완전히 멈춘다.
 /// 튜토리얼 손님을 맞는 동안에는 손님을 대하는 방법만 짚어 주고, 물건을 쓰는 방법은 다시 말하지 않는다.
 /// 멈춘 동안에는 행동할 자리만 남기고 화면이 어두워지고, 그 가까이에 할 일이 글로 나타난다. 행동하면 다시 느리게 흐른다.
 /// 손님이 들어오면 먼저 손님의 말을 짚어 주고, 플레이어가 읽고 화면을 클릭할 때까지 기다린다.
@@ -56,6 +56,9 @@ public class CheatTutorial : MonoBehaviour, IPointerDownHandler, IPointerClickHa
 
     // 질문을 고르는 동안 함께 밝히는 말풍선 둘레로 넓히는 크기. 꼬리까지 담는다.
     private const float SpeechMargin = 24f;
+
+    // 연습에서 물건과 함께 밝히는 키워드 둘레로 넓히는 크기
+    private const float KeywordMargin = 8f;
 
     // 말 걸기 버튼과 선택지, 방울 둘레로 넓히는 크기
     private const float TalkMargin = 14f;
@@ -152,7 +155,7 @@ public class CheatTutorial : MonoBehaviour, IPointerDownHandler, IPointerClickHa
     private Vector4 area;
     private float angle;
     private float corner;
-    // 함께 밝히는 말풍선의 가운데(xy)와 절반 크기(zw), 밝은 정도
+    // 함께 밝히는 말풍선이나 키워드의 가운데(xy)와 절반 크기(zw), 밝은 정도
     private Vector4 speechArea;
     private float speechShown;
     private bool isSpeechRead;
@@ -276,7 +279,18 @@ public class CheatTutorial : MonoBehaviour, IPointerDownHandler, IPointerClickHa
         // 다음 안내를 기다리는 짧은 동안에는 밝기가 출렁이지 않도록 그대로 둔다.
         float goal = isShown ? 1f : step.HasValue ? shown : 0f;
         shown = Mathf.MoveTowards(shown, goal, Time.unscaledDeltaTime / fadeDuration);
-        LightSpeech(lesson == Lesson.Ask);
+        if (lesson == Lesson.Ask)
+        {
+            LightSide(display.SpeechBubble, SpeechMargin);
+            // 겹쳐서 덮으면 밝은 자리까지 어두워진다.
+            Color dim = talkDim.color;
+            dim.a = 0f;
+            talkDim.color = dim;
+        }
+        else
+        {
+            LightSide(lesson == Lesson.Pick && desk.IsPracticing ? desk.PracticeKeywordCard : null, KeywordMargin);
+        }
         Apply();
     }
 
@@ -290,21 +304,17 @@ public class CheatTutorial : MonoBehaviour, IPointerDownHandler, IPointerClickHa
         return display.IsTyping ? Lesson.None : lesson;
     }
 
-    private void LightSpeech(bool isLit)
+    // 행동할 자리와 함께 읽어야 하는 것을 비춘다. 없으면 null.
+    private void LightSide(RectTransform side, float margin)
     {
-        speechShown = Mathf.MoveTowards(speechShown, isLit ? 1f : 0f, Time.unscaledDeltaTime / fadeDuration);
-        if (!isLit)
+        speechShown = Mathf.MoveTowards(speechShown, side != null ? 1f : 0f, Time.unscaledDeltaTime / fadeDuration);
+        if (side == null)
         {
             return;
         }
-        RectTransform speech = display.SpeechBubble;
-        Vector2 center = transform.InverseTransformPoint(speech.TransformPoint(speech.rect.center));
-        Vector2 half = speech.rect.size * 0.5f + Vector2.one * SpeechMargin;
+        Vector2 center = transform.InverseTransformPoint(side.TransformPoint(side.rect.center));
+        Vector2 half = side.rect.size * 0.5f + Vector2.one * margin;
         speechArea = new Vector4(center.x, center.y, half.x, half.y);
-        // 겹쳐서 덮으면 밝은 자리까지 어두워진다.
-        Color dim = talkDim.color;
-        dim.a = 0f;
-        talkDim.color = dim;
     }
 
     private Lesson FindLesson(CheatGame game)
@@ -487,7 +497,7 @@ public class CheatTutorial : MonoBehaviour, IPointerDownHandler, IPointerClickHa
             ? center.y - offset < LowestText
             : lesson != Lesson.Talk && center.y + offset + size.y * 0.5f <= screen.yMax - ScreenMargin;
         float limit = Mathf.Max(0f, screen.width * 0.5f - ScreenMargin - size.x * 0.5f);
-        float right = (isGuest || lesson == Lesson.Pick) && isAbove ? Mathf.Min(limit, BubbleLeft - size.x * 0.5f) : limit;
+        float right = (isGuest || lesson == Lesson.Pick && !desk.IsPracticing) && isAbove ? Mathf.Min(limit, BubbleLeft - size.x * 0.5f) : limit;
         float y = center.y + (isAbove ? offset : -offset);
         if (lesson == Lesson.Speech && !isAbove)
         {
